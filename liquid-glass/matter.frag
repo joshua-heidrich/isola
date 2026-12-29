@@ -276,11 +276,13 @@ void main() {
 
         vec3  own  = clamp(decode(drawn.rgb / max(drawn.a, 1e-4)), 0.0, 1.0);
         vec3  tint = own;
+        // (a color on a desk of the same color: then it is the brightness that tells)
+        vec3  sky0 = turned > 0.0 ? decode(glow(vec2(0.0))) : vec3(0.0);
         float hue  = max(tint.r, max(tint.g, tint.b)) - min(tint.r, min(tint.g, tint.b));
         // on the other side: black for white, and a color in another depth
         // (objects have their own colors: from 0.56 on it stays what it is)
         turned *= 1.0 - smoothstep(0.52, 0.55, most);
-        vec3  deeper = light > 0.5 ? mix(tint / max(max(tint.r, max(tint.g, tint.b)), 0.1), vec3(1.0), 0.25) : tint * tint * 0.50;
+        vec3  deeper = light > 0.5 ? mix(tint / max(max(tint.r, max(tint.g, tint.b)), 0.1), vec3(1.0), 0.25 + 0.40 * smoothstep(0.1, 0.4, dot(normalize(tint + 0.01), normalize(sky0 + 0.01)) - 0.55)) : tint * tint * 0.50;
         tint = mix(tint, mix(vec3(1.0) - tint, deeper, smoothstep(0.04, 0.30, hue)), turned);
         float dyed = smoothstep(0.04, 0.30, hue);
         if (day > 0.0 && haze > 0.0) tint = mix(tint, mix(vec3(1.0), deskHue(desk), 0.75) * 0.17, day * haze * (1.0 - dyed) * (1.0 - smoothstep(0.2, 0.5, dot(tint, LUMA))));
@@ -368,7 +370,7 @@ void main() {
         dense *= mix(mix(0.70, 0.55, mass), 1.0, full);
         c = mix(c, tint, dense);
         // Thin glass: most of what lies behind comes straight through
-        c = mix(c, mix(seen, ground, haze), (1.0 - full) * (mix(0.24, 0.32, day) + 0.44 * mass + 0.20 * (1.0 - haze)) * (1.0 - smoothstep(0.52, 0.55, most)));
+        c = mix(c, mix(seen, ground, haze), (1.0 - full) * (mix(0.24, 0.32, day) + 0.44 * mass + 0.36 * (1.0 - haze)) * (1.0 - smoothstep(0.52, 0.55, most)));
         // On a dark picture full glass still has to glow, or on would look like off
         float floor2 = dot(ground, LUMA) + 0.30 - dot(c, LUMA);
         if (haze > 0.0 && floor2 > 0.0) c += floor2 * mix(air, vec3(1.0), 0.35) * full * mass * (1.0 - day) * (1.0 - dyed) * haze;
