@@ -68,13 +68,17 @@ IslandPanel {
             scale: mtArea.pressed ? 0.95 : 1
             Behavior on scale { Spring { kind: "press" } }
 
+            readonly property bool glyphic: Theme.skin.glyphic ?? false
+            emblem: glyphic ? icon : ""; near: mtArea.containsMouse
             HoverCard { onAccent: mt.on; reach: 150 }
 
             ColumnLayout {
-                anchors.centerIn: parent
+                anchors.centerIn: mt.glyphic ? undefined : parent
+                x: 20; y: parent.height - height - 14      // at the foot, over the emblem
                 spacing: 6
                 Text {
                     Layout.alignment: Qt.AlignHCenter
+                    visible: !mt.glyphic
                     text: mt.icon
                     color: mt.on ? Theme.accentFg : Theme.idle
                     Behavior on color { ColorAnimation { duration: Theme.animBase; easing.type: Easing.OutCubic } }
@@ -83,9 +87,9 @@ IslandPanel {
                 Text {
                     Layout.alignment: Qt.AlignHCenter
                     text: mt.label
-                    color: mt.on ? Theme.accentFg : Theme.textDim
+                    color: mt.on ? Theme.accentFg : mt.glyphic ? Theme.text : Theme.textDim
                     Behavior on color { ColorAnimation { duration: Theme.animBase; easing.type: Easing.OutCubic } }
-                    font { family: Theme.font; pixelSize: Theme.fontCaption; bold: mt.on }
+                    font { family: Theme.font; pixelSize: mt.glyphic ? Theme.islandFontSize : Theme.fontCaption; bold: mt.on || mt.glyphic }
                 }
             }
             MouseArea {

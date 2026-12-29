@@ -69,7 +69,7 @@ Item {
             text: chip.turning ? (chip.since ? "Updating" : "Loading")
                 : (chip.offline ? "Offline" : "Not reachable") + (chip.stamp && chip.showAge ? "  ·  as of " + chip.stamp : "")
             color: chip.turning ? Theme.textDim : chip.warn
-            font { family: Theme.headFont; pixelSize: Theme.fontEyebrow; bold: true }
+            font { family: Theme.eyebrowFont; pixelSize: Theme.fontEyebrow; bold: true }
         }
     }
     MouseArea {

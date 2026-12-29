@@ -111,7 +111,7 @@ Plate {
                         : rail.backend.checking ? "CHECKING" : "NOT CHECKED"
                     color: rail.backend.tone
                     Behavior on color { ColorAnimation { duration: 400 } }
-                    font { family: Theme.headFont; pixelSize: Theme.fontEyebrow; bold: true; letterSpacing: 3 }
+                    font { family: Theme.eyebrowFont; pixelSize: Theme.fontEyebrow; bold: true; letterSpacing: 3 }
                 }
             }
         }

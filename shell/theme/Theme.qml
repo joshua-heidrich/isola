@@ -67,11 +67,13 @@ Singleton {
     readonly property bool lightScheme: colorScheme === "light"
     // CRT screen filter over everything (toggle-crt.sh state file)
     property bool crtFilter: false
-    // The look of the shell (bar-style.sh state file): pills, tiles, runes, or
-    // one of the user's own. services/Looks.qml loads it and hands its values
+    // The look of the shell (bar-style.sh state file): pills, tiles, glyphs,
+    // village, galaxy, circus or one of the user's own. services/Looks.qml loads it and hands its values
     // in as `skin`; without one everything below is as written here
     property string barStyle: "pills"
     property var skin: ({})
+    // What a look acts out on the desk (toggle-effects.sh state file, Stage.qml)
+    property bool effects: true
     // Rounded screen corners (toggle-corners.sh state file, ScreenCorners.qml)
     property bool screenCorners: false
     // Until there is a palette (first login): the one of the default wallpaper
@@ -159,7 +161,8 @@ Singleton {
     // ---- Typography & metrics ----
     // Glass: the same letters, with signs of its own (liquid-glass/font.py)
     readonly property string font: liquid ? "Isola Glass" : skin.font ?? "JetBrainsMono Nerd Font"
-    readonly property string headFont: liquid ? font : skin.headFont ?? font     // titles, eyebrows, large figures
+    readonly property string headFont: liquid ? font : skin.headFont ?? font     // titles, large figures
+    readonly property string eyebrowFont: skin.eyebrowFont ?? headFont           // small labels
     readonly property int fontSize: liquid ? 21 : 17
     // Islands render larger type than the bar
     readonly property int islandFontSize: 20
@@ -280,7 +283,8 @@ Singleton {
         onFileChanged: reload()
         onLoaded: {
             const look = text().trim();
-            root.barStyle = /^[a-z0-9-]+$/.test(look) ? look : "pills";
+            // An earlier design became the glyphs
+            root.barStyle = look === "runes" ? "glyphs" : /^[a-z0-9-]+$/.test(look) ? look : "pills";
         }
         onLoadFailed: {}
     }
@@ -291,6 +295,14 @@ Singleton {
         watchChanges: true
         onFileChanged: reload()
         onLoaded: root.crtFilter = text().trim() === "on"
+        onLoadFailed: {}
+    }
+    // Acts on the desk (toggle-effects.sh)
+    FileView {
+        path: root.stateDir + "/effects"
+        watchChanges: true
+        onFileChanged: reload()
+        onLoaded: root.effects = text().trim() !== "off"
         onLoadFailed: {}
     }
     // Rounded screen corners (toggle-corners.sh)

@@ -36,6 +36,7 @@
 //   auth           cancel   (an open password prompt)
 //   notifications  toggle | dnd | closeLatest | closeAll   (toggle: the center)
 //   ai             toggle | ask <prompt>
+//   stage          opened | closed | switched | noticed | passed | finished   (debug)
 // =============================================================================
 import QtQuick
 import Quickshell
@@ -73,7 +74,7 @@ ShellRoot {
         if (except !== softwareUpdate && softwareUpdate.shown) softwareUpdate.close();
     }
     // `pill` names the trigger pill of an island, `part` its tile when the
-    // bar is made of tiles or runes; sheets have none
+    // bar is made of tiles or glyphs; sheets have none
     function modalToggle(p, pill, part) {
         closeOverlays(p);
         if (pill === undefined) p.toggle();
@@ -194,6 +195,7 @@ ShellRoot {
         onPromptOpened: root.closeOverlays(null)
     }
     Maintenance { updater: softwareUpdate; auditor: securityAudit }   // weekly update, audits
+    Stage { id: stage; bar: bar; updater: softwareUpdate; notifStore: notifStore }   // what a look acts out on the desk
     ScreenCorners {}               // rounded screen corners (quick settings, DISPLAY chip)
 
     // Close open islands when the compositor moves attention elsewhere
@@ -236,6 +238,15 @@ ShellRoot {
             root.closeOverlays(launcher);
             launcher.openClipboard(root.aim(launcher, "center", "launcher"));
         }
+    }
+    IpcHandler {
+        target: "stage"          // debug: opened x y w h | closed x y w h | switched | noticed | passed | finished
+        function opened(x: int, y: int, w: int, h: int): void { stage.scene?.opened(Qt.rect(x, y, w, h), ""); }
+        function closed(x: int, y: int, w: int, h: int): void { stage.scene?.closed(Qt.rect(x, y, w, h)); }
+        function switched(way: int): void { stage.scene?.switched(way); }
+        function noticed(): void { stage.scene?.noticed(); }
+        function passed(): void { stage.scene?.passed(); }
+        function finished(): void { stage.scene?.finished(); }
     }
     IpcHandler {
         target: "wallpaper"

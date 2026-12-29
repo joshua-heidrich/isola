@@ -1,5 +1,5 @@
 // Detail page: how everything looks. Drawn previews for the surface, the
-// design (pills, tiles, runes, the user's own), the theme, the CRT filter and the
+// design (services/Looks.qml), the theme, the CRT filter and the
 // contrast of opaque surfaces (LookTile), then the display: scale (whole desktop, like GNOME's setting), rounded corners
 // and HDR. State comes from the watched state files; the scripts set it.
 // HDR and scale end up in the one monitor rule (monitor_apply in lib.sh).
@@ -69,7 +69,19 @@ QsPage {
         }
     }
 
-    Eyebrow { Layout.leftMargin: 6; Layout.topMargin: 12; text: "DESIGN" }
+    RowLayout {
+        Layout.fillWidth: true
+        Layout.topMargin: 12
+        spacing: 8
+        Eyebrow { Layout.fillWidth: true; Layout.leftMargin: 6; text: "DESIGN" }
+        // What a design acts out on the desk (Stage.qml)
+        HeaderChip {
+            visible: !!Looks.current?.stage
+            label: "󰁨 Effects"
+            on: Theme.effects
+            onClicked: page.run("toggle-effects.sh", Theme.effects ? "off" : "on")
+        }
+    }
     GridLayout {
         Layout.fillWidth: true
         columns: 3

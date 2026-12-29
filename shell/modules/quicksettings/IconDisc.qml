@@ -11,6 +11,7 @@ Plate {
     property string icon: ""
     property bool on: false
     property bool clickable: false
+    readonly property bool lit: clickable && area.containsMouse
     signal clicked()
 
     implicitWidth: Theme.liquid ? 54 : 46

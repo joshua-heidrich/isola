@@ -6,6 +6,12 @@ import QtQuick
 Rectangle {
     id: plate
     property string kind: ""        // sunk: a recess (track, text field) | fill: the filled part of a track
+    // For looks whose surfaces carry their icon themselves, large and cut by the
+    // edge (skin.glyphic, drawn by the trim)
+    property string emblem: ""
+    property string emblemAt: "right"   // left center right
+    property real emblemLit: 0          // 1: switched on
+    property bool near: false           // the pointer is on it
     readonly property bool disc: Math.abs(width - height) < 3 && radius >= height / 2 - 1
     // 1: a state in the accent (or a warning), 0: a quiet surface
     readonly property real strong: Math.max(0, Math.min(1, (color.a - 0.35) / 0.5))

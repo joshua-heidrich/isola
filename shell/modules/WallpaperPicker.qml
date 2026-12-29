@@ -363,7 +363,7 @@ Scope {
                                             anchors.centerIn: parent
                                             text: "CURRENT"
                                             color: Theme.solidAccentFg
-                                            font { family: Theme.headFont; pixelSize: Theme.fontEyebrow - 2; bold: true; letterSpacing: 2 }
+                                            font { family: Theme.eyebrowFont; pixelSize: Theme.fontEyebrow - 2; bold: true; letterSpacing: 2 }
                                         }
                                     }
                                 }
@@ -437,7 +437,7 @@ Scope {
                                                     text: side.modelData
                                                     color: Theme.liquid ? (side.on ? Theme.text : Theme.textDim) : side.on && cell.selected ? Theme.solidAccentFg : side.on || sideArea.containsMouse ? "#ffffff" : Qt.rgba(1, 1, 1, 0.65)
                                                     Behavior on color { ColorAnimation { duration: Theme.animFast; easing.type: Easing.OutCubic } }
-                                                    font { family: Theme.headFont; pixelSize: Theme.fontEyebrow; bold: true }
+                                                    font { family: Theme.eyebrowFont; pixelSize: Theme.fontEyebrow; bold: true }
                                                 }
                                                 MouseArea {
                                                     id: sideArea

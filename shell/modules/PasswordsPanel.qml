@@ -183,7 +183,7 @@ IslandPanel {
                 color: Theme.textDim
                 opacity: vault.status === "" ? 1 : 0
                 Behavior on opacity { NumberAnimation { duration: Theme.animBase; easing.type: Easing.OutCubic } }
-                font { family: Theme.headFont; pixelSize: Theme.fontEyebrow }
+                font { family: Theme.eyebrowFont; pixelSize: Theme.fontEyebrow }
             }
         }
 
@@ -327,7 +327,7 @@ IslandPanel {
                             Behavior on color { ColorAnimation { duration: Theme.animBase; easing.type: Easing.OutCubic } }
                             opacity: row.copied || row.current ? 1 : 0
                             Behavior on opacity { NumberAnimation { duration: Theme.animFast; easing.type: Easing.OutCubic } }
-                            font { family: Theme.headFont; pixelSize: Theme.fontEyebrow; bold: row.copied }
+                            font { family: Theme.eyebrowFont; pixelSize: Theme.fontEyebrow; bold: row.copied }
                         }
                     }
                 }
@@ -389,7 +389,7 @@ IslandPanel {
                 color: Theme.accent
                 opacity: parent.counting ? 1 : 0
                 Behavior on opacity { NumberAnimation { duration: Theme.animBase; easing.type: Easing.OutCubic } }
-                font { family: Theme.headFont; pixelSize: Theme.fontEyebrow; bold: true }
+                font { family: Theme.eyebrowFont; pixelSize: Theme.fontEyebrow; bold: true }
             }
             // The draining hairline
             Rectangle {

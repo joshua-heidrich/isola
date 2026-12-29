@@ -19,13 +19,19 @@ Plate {
 
     HoverGlow { onAccent: chip.on; reach: 90 }
 
-    Text {
-        id: hcLabel
-        anchors.centerIn: parent
-        text: chip.label
+    // The sign and the word apart: the first may come from another font
+    component Part: Text {
         color: chip.on ? Theme.accentFg : Theme.idle
         Behavior on color { ColorAnimation { duration: Theme.animBase; easing.type: Easing.OutCubic } }
         font { family: Theme.font; pixelSize: Theme.islandFontSize - 2; bold: chip.on }
+    }
+    readonly property int cut: /^[\uD800-\uDBFF\uE000-\uF8FF]/.test(label) ? label.indexOf(" ") : -1
+    Row {
+        id: hcLabel
+        anchors.centerIn: parent
+        spacing: 7
+        Part { visible: chip.cut > 0; text: chip.label.slice(0, Math.max(0, chip.cut)); anchors.verticalCenter: parent.verticalCenter }
+        Part { text: chip.label.slice(chip.cut + 1) }
     }
     MouseArea {
         anchors.fill: parent

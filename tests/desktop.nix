@@ -2,9 +2,10 @@
 # A fresh Isola system from boot to every island: logs in at the login screen
 # with an empty home, waits for the shell, and opens what the shell can open.
 # The screenshots end up in the result.
-# Two halves that can run side by side:
-#   nix build .#checks.x86_64-linux.desktop-{islands,sheets} -L
+# Three parts that can run side by side:
+#   nix build .#checks.x86_64-linux.desktop-{islands,designs,sheets} -L
 #   islands  what opens out of the bar
+#   designs  every design of the shell, and what they act out on the desk
 #   sheets   the fullscreen sheets, the wallpapers and the terminal
 # =============================================================================
 { pkgs, isola, part }:
@@ -12,6 +13,7 @@
 let
   targets = {
     islands = [ "launcher" "calendar" "weather" "media" "notifications" "quicksettings" "capture" "power" ];
+    designs = [ ];
     sheets = [ "shortcuts" "activity" "update" "wallpaper" "speedtest" ];
   }.${part};
 in
@@ -112,12 +114,12 @@ pkgs.testers.runNixOSTest {
             user(f"qs ipc call {target} toggle")
             machine.sleep(1)
 
-  '' + pkgs.lib.optionalString (part == "islands") ''
-    with subtest("the designs: tiles, runes, one of the user's own"):
+  '' + pkgs.lib.optionalString (part == "designs") ''
+    with subtest("the designs, and one of the user's own"):
         user("mkdir -p ~/.config/isola/looks/plain; cp /etc/own-look.qml ~/.config/isola/looks/plain/Look.qml")
         user("systemctl --user restart quickshell")
-        machine.sleep(5)
-        for look in ["plain", "tiles", "runes"]:
+        machine.sleep(6)
+        for look in ["plain", "tiles", "glyphs", "village", "galaxy", "circus"]:
             user(f"~/.config/isola/scripts/bar-style.sh {look}")
             machine.sleep(3)
             machine.screenshot(f"2-{look}")
@@ -127,11 +129,54 @@ pkgs.testers.runNixOSTest {
                 machine.screenshot(f"2-{look}-{target}")
                 user(f"qs ipc call {target} toggle")
                 machine.sleep(1)
-        log = machine.succeed("journalctl _UID=$(id -u alice) --no-pager | grep -E '((tiles|runes|modules/Bar|LookPage)[^ ]*\\.qml.*(Error|Unable|Cannot|loop)|Look [a-z]+:)' || true")
-        assert log == "", log
-        user("~/.config/isola/scripts/bar-style.sh pills")
-        machine.sleep(2)
 
+    import time
+    def playing():
+        return "isola-stage" in user("hyprctl layers")
+    def plays(what):
+        for _ in range(100):
+            if playing():
+                return
+            time.sleep(0.1)
+        raise Exception(f"nothing plays for {what}")
+    def over():
+        for _ in range(120):
+            if not playing():
+                return
+            time.sleep(0.5)
+        raise Exception("the act does not end")
+
+    with subtest("windows are built and torn down"):
+        for look in ["village", "galaxy", "circus"]:
+            user(f"~/.config/isola/scripts/bar-style.sh {look}")
+            machine.sleep(6)
+            over()
+            user("systemd-run --user --quiet --collect --unit=pane uwsm app -- kitty")
+            plays(f"a window that opens ({look})")
+            machine.sleep(1)
+            machine.screenshot(f"3-{look}-opens")
+            over()
+            machine.succeed("pkill -u alice kitty")
+            plays(f"a window that closes ({look})")
+            machine.screenshot(f"3-{look}-closes")
+            over()
+            for n, act in enumerate(["switched 1", "noticed", "finished"]):
+                user(f"qs ipc call stage {act}")
+                plays(act)
+                machine.sleep(1)
+                machine.screenshot(f"3-{look}-{n}")
+                over()
+        # Switched off, nothing plays
+        user("~/.config/isola/scripts/toggle-effects.sh off")
+        machine.sleep(2)
+        user("systemd-run --user --quiet --collect --unit=pane uwsm app -- kitty")
+        machine.sleep(3)
+        assert not playing(), "the effects are off, but something plays"
+        machine.succeed("pkill -u alice kitty")
+        log = machine.succeed("journalctl _UID=$(id -u alice) --no-pager | grep -E '((tiles|glyphs|village|galaxy|circus|stage|modules/Bar|modules/Stage|LookPage)[^ ]*\\.qml.*(Error|Unable|Cannot|loop)|Look [a-z]+:)' || true")
+        assert log == "", log
+
+  '' + pkgs.lib.optionalString (part == "islands") ''
     with subtest("the glass look"):
         user("~/.config/isola/scripts/surface-set.sh glass")
         user("systemd-run --user --quiet --unit=pane uwsm app -- kitty")
@@ -157,9 +202,9 @@ pkgs.testers.runNixOSTest {
         log = machine.succeed("cat /run/user/$(id -u alice)/hypr/*/hyprland.log; journalctl _UID=$(id -u alice) --no-pager")
         assert "liquid glass shader failed" not in log, "the glass shader does not compile"
         user("qs ipc call quicksettings toggle")
-        user("~/.config/isola/scripts/bar-style.sh runes")
+        user("~/.config/isola/scripts/bar-style.sh glyphs")
         machine.sleep(3)
-        machine.screenshot("2-glass-runes")
+        machine.screenshot("2-glass-glyphs")
         user("~/.config/isola/scripts/bar-style.sh pills")
         machine.succeed("pkill -u alice kitty")
         user("~/.config/isola/scripts/surface-set.sh blur")

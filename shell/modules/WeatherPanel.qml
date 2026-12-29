@@ -252,7 +252,7 @@ IslandPanel {
                             Text {
                                 text: detail.modelData[0] + " " + detail.modelData[1]
                                 color: Theme.textDim
-                                font { family: Theme.headFont; pixelSize: Theme.fontEyebrow }
+                                font { family: Theme.eyebrowFont; pixelSize: Theme.fontEyebrow }
                             }
                             Text {
                                 text: detail.modelData[2]

@@ -11,5 +11,5 @@ Text {
 
     color: accent ? Theme.accent : Theme.textDim
     Behavior on color { ColorAnimation { duration: Theme.animBase; easing.type: Easing.OutCubic } }
-    font { family: Theme.headFont; pixelSize: Theme.fontEyebrow; bold: true; letterSpacing: 3 }
+    font { family: Theme.eyebrowFont; pixelSize: Theme.fontEyebrow; bold: true; letterSpacing: 3 }
 }

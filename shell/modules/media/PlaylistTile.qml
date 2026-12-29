@@ -86,7 +86,7 @@ Item {
         color: Theme.textDim
         elide: Text.ElideRight
         horizontalAlignment: name.horizontalAlignment
-        font { family: Theme.headFont; pixelSize: Theme.fontEyebrow - 1 }
+        font { family: Theme.eyebrowFont; pixelSize: Theme.fontEyebrow - 1 }
     }
     MouseArea {
         id: area

@@ -1,4 +1,4 @@
-// What the updates and the newest audit say, for the tiles and the runes.
+// What the updates and the newest audit say, for every design made of tiles.
 import QtQuick
 import "../theme"
 QtObject {

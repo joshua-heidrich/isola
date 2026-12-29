@@ -22,17 +22,21 @@ Plate {
     Behavior on color { ColorAnimation { duration: Theme.animBase; easing.type: Easing.OutCubic } }
     scale: area.pressed ? 0.94 : 1
     Behavior on scale { Spring { kind: "press" } }
+    readonly property bool glyphic: Theme.skin.glyphic ?? false
+    emblem: glyphic ? icon : ""; emblemAt: "center"; near: area.containsMouse
     HoverGlow { onAccent: tile.on; reach: 110 }
 
     onOnChanged: if (visible) kick.restart()
     onIconChanged: if (visible) kick.restart()
 
     Column {
-        anchors.centerIn: parent
+        anchors.horizontalCenter: parent.horizontalCenter
+        y: tile.glyphic ? parent.height - height - 9 : (parent.height - height) / 2
         spacing: Theme.liquid ? 0 : 3
         Text {
             id: glyph
             anchors.horizontalCenter: parent.horizontalCenter
+            visible: !tile.glyphic
             text: tile.icon
             color: tile.on ? Theme.accentFg : Theme.idle
             Behavior on color { ColorAnimation { duration: Theme.animBase; easing.type: Easing.OutCubic } }
@@ -46,9 +50,9 @@ Plate {
         Text {
             anchors.horizontalCenter: parent.horizontalCenter
             text: tile.label
-            color: tile.on ? Theme.accentFg : Theme.textDim
+            color: tile.on ? Theme.accentFg : tile.glyphic ? Theme.text : Theme.textDim
             Behavior on color { ColorAnimation { duration: Theme.animBase; easing.type: Easing.OutCubic } }
-            font { family: Theme.headFont; pixelSize: Theme.fontEyebrow; bold: tile.on }
+            font { family: Theme.eyebrowFont; pixelSize: Theme.fontEyebrow; bold: tile.on || tile.glyphic }
         }
     }
     MouseArea { id: area; anchors.fill: parent; hoverEnabled: true; onClicked: tile.clicked() }

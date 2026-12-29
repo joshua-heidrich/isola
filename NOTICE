@@ -43,10 +43,20 @@ Nerd Fonts (https://github.com/ryanoasis/nerd-fonts)
   liquid-glass/font.py: its letters, with signs of our own and another name.
   SIL Open Font License 1.1, and so is the result.
 
-Alegreya Sans (https://github.com/huertatipografica/Alegreya-Sans)
-  shell/runes/fonts/IsolaRuneText-*.ttf are made from it by shell/runes/font.py,
-  with other figures, icons and name. SIL Open Font License 1.1, full text in
-  shell/runes/fonts/OFL-AlegreyaSans.txt.
+Typefaces of the designs, all under the SIL Open Font License 1.1 unless noted;
+the full texts lie next to the fonts
+  Geist (https://github.com/vercel/geist-font): shell/glyphs/fonts/IsolaGrotesk-*.ttf
+    are made from it by shell/glyphs/font.py, with other figures and name.
+  Cinzel (https://github.com/NDISCOVER/Cinzel) and Alegreya
+    (https://github.com/huertatipografica/Alegreya): shell/village/fonts/IsolaKeep*.ttf
+    are made from them by shell/village/fonts.py, with icons of our own and
+    another name.
+  Fredoka (https://github.com/hafontia/Fredoka-One): shell/circus/fonts/IsolaCircus-*.ttf
+    are made from it by shell/circus/fonts.py, with other figures and name.
+  Rye (Sorkin Type Co) and Lilita One (Juan Montoreano): shell/circus/fonts,
+    unchanged.
+  DejaVu Sans Condensed (https://dejavu-fonts.github.io): shell/galaxy/fonts,
+    unchanged, under its own license (LICENSE.txt there).
 
 Not part of this repository, but downloaded by it: lanzaboote
 (modules/secure-boot.nix), GPL-3.0.

@@ -4,7 +4,7 @@
 // genuinely morphs into its panel).
 // Strip: workspace pills | app-workspace pill ... center pill ... tools
 // pill | load pill | health pill | system pill. The pills live in bar/*, polling in
-// SystemState. A look (services/Looks.qml: tiles, runes, or one of the user's)
+// SystemState. A look (services/Looks.qml: tiles, glyphs …, or one of the user's)
 // puts a group of its own in the place of every pill: each place in the strip
 // is a Slot that holds the one or the other, both with the same names, so the
 // layout and the islands don't care.
@@ -294,6 +294,7 @@ Scope {
                     Slot {
                         id: healthPill
                         part: "health"
+                        name: "health"
                         anchors { right: parent.right; rightMargin: stats.slide; verticalCenter: parent.verticalCenter }
                         pill: Component {
                             HealthPill {
@@ -309,6 +310,7 @@ Scope {
                     Slot {
                         id: loadPill
                         part: "load"
+                        name: "load"
                         anchors { right: healthPill.left; rightMargin: pillRow.spacing; verticalCenter: parent.verticalCenter }
                         pill: Component {
                             LoadPill {
