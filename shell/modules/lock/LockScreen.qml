@@ -102,7 +102,7 @@ Item {
     readonly property string timeText: Qt.formatDateTime(clock.date, "HH:mm")
 
     readonly property font clockFont: Qt.font({ family: Theme.font, pixelSize: glass ? figure : 150, weight: glass ? Font.Bold : Font.Light, letterSpacing: glass ? -0.05 * figure : -6 })
-    readonly property font dateFont: Qt.font({ family: Theme.font, pixelSize: glass ? Math.max(1, 0.078 * figure) : 15, bold: true, letterSpacing: glass ? 0 : 3 })
+    readonly property font dateFont: Qt.font({ family: Theme.font, pixelSize: glass ? Math.max(1, 0.13 * figure) : 15, bold: true, letterSpacing: glass ? 0 : 3 })
     // Glass: the clock is the picture's lens, as large as the screen can take
     readonly property int figure: Math.max(1, Math.round(Math.min(height * 0.36, width * 0.22)))
     FontMetrics { id: clockFm; font: scr.clockFont }
@@ -115,7 +115,7 @@ Item {
     // The stack, top to bottom: date, 44 px, digits, 56 px, pill. Centered
     // a little above the middle (the optical center) - without the pill
     // while it is hidden, with it while it is up
-    readonly property real gapDate: glass ? 0.16 * figure : 44
+    readonly property real gapDate: glass ? 0.18 * figure : 44
     readonly property real gapPill: glass ? 0.17 * figure : 56
     readonly property real optical: 30
     readonly property real stackIdle: capInk + gapDate + digitInk
@@ -146,7 +146,7 @@ Item {
     }
     Loader {
         active: scr.glass
-        sourceComponent: Cut { of: date; desk: deskView; field: scr; tone: Theme.clear; dark: Theme.lightBase; body: 4 }
+        sourceComponent: Cut { of: date; desk: deskView; field: scr; tone: Theme.clear; dark: Theme.lightBase; body: 9 }
     }
 
     Item {

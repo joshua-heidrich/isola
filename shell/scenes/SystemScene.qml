@@ -20,7 +20,7 @@ Scene {
     // ---- The answer ----
     Flight {
         id: hero
-        x: s.side - 16; y: 150
+        x: s.side + 40; y: 150
         width: figure.implicitWidth; height: 400
         Vessel {
             id: figure
@@ -28,7 +28,7 @@ Scene {
             y: -84
             text: s.asking ? "󰌾" : s.d.busy ? Math.round(100 * s.d.progressShown) : s.d.mode === "restart" ? "󰜉" : s.d.mode === "failed" ? "󰀦" : s.d.mode === "paused" ? "󰏤"
                 : s.d.mode === "available" ? s.d.count : s.d.mode === "current" ? "󰄬" : "󰏗"
-            value: s.d.busy ? s.d.progressShown : 1
+            value: s.d.busy ? s.d.progressShown : 1.3      // (signs reach beyond the digits)
             tone: s.d.tone
             font { pixelSize: 440; weight: Font.ExtraBold; letterSpacing: sign ? 0 : -28 }
         }

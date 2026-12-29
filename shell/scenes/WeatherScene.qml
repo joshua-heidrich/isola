@@ -22,7 +22,7 @@ Scene {
     // ---- Now ----
     Flight {
         id: hero
-        x: s.side - 20; y: 210
+        x: s.side + 52; y: 210
         width: heroRow.width; height: heroRow.height
         Row {
             id: heroRow
@@ -82,10 +82,11 @@ Scene {
             width: strip.width * strip.spun; height: strip.height
             clip: true
             opacity: Math.min(1, 3 * strip.spun)
+            layer { enabled: true; smooth: true; effect: Mask { ends: 340 } }
             Shape {
                 width: strip.width; height: strip.height
                 preferredRendererType: Shape.CurveRenderer
-                ShapePath { strokeColor: Theme.text; strokeWidth: 9; fillColor: "transparent"; capStyle: ShapePath.RoundCap; PathSvg { path: strip.line } }
+                ShapePath { strokeColor: Theme.trace(Theme.text, 0.34); strokeWidth: 9; fillColor: "transparent"; capStyle: ShapePath.RoundCap; PathSvg { path: strip.line } }
             }
         }
         Repeater {

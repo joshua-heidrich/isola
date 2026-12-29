@@ -153,12 +153,12 @@ Item {
     readonly property int dotCount: Math.min(st.password.length, 10)
     property real glideCount: dotCount
     Behavior on glideCount { NumberAnimation { duration: 260; easing.type: Easing.OutCubic } }
-    readonly property real step: bare ? 40 : 22
+    readonly property real step: bare ? 58 : 22
 
     Item {
         id: drops
         anchors { fill: parent; leftMargin: -room; rightMargin: -room }
-        readonly property real room: pill.bare ? 80 : 0
+        readonly property real room: pill.bare ? 180 : 0
         // Glass has no capsule: a thread, until there is something typed
         Rectangle {
             visible: pill.bare
@@ -179,7 +179,7 @@ Item {
                 property real presence: lit ? 1 : 0
                 Behavior on presence { NumberAnimation { duration: dot.lit ? 240 : 200; easing.type: Easing.OutCubic } }
 
-                width: pill.bare ? 26 : 10
+                width: pill.bare ? 42 : 10
                 height: width
                 radius: width / 2
                 x: drops.room + (pill.width - width) / 2 + (index - (pill.glideCount - 1) / 2) * pill.step
@@ -196,7 +196,7 @@ Item {
     Loader {
         active: pill.bare && pill.desk !== null
         sourceComponent: Cut {
-            of: drops; desk: pill.desk; field: pill.field; dark: Theme.lightBase; body: 12
+            of: drops; desk: pill.desk; field: pill.field; dark: Theme.lightBase; body: 20
             shift: Qt.point(pill.x, pill.y)
             tone: Theme.blend(Theme.clear, Theme.level(1), pill.flush)
         }

@@ -6,7 +6,6 @@
 import QtQuick
 import Quickshell
 import Quickshell.Services.Mpris
-import Quickshell.Widgets
 import "../theme"
 import "../liquid"
 import "../modules"
@@ -41,10 +40,10 @@ Scene {
             property real rest: s.d.playing ? 1 : 0.94
             scale: rest
             Behavior on scale { Spring { kind: "float" } }
-            ClippingRectangle {
+            Item {
                 anchors { fill: parent; margins: 37 }
-                radius: width / 2
-                color: "transparent"
+                clip: true
+                layer { enabled: true; smooth: true; effect: Mask { circle: 1 } }
                 opacity: Theme.objectA      // the cover is glass as well: a lens with the picture in it
                 Image {
                     id: art

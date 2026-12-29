@@ -139,10 +139,11 @@ Scene {
             width: strip.width * strip.spun; height: strip.height
             clip: true
             opacity: Math.min(1, 3 * strip.spun)
+            layer { enabled: true; smooth: true; effect: Mask { ends: 340 } }
             Shape {
                 width: strip.width; height: strip.height
                 preferredRendererType: Shape.CurveRenderer
-                ShapePath { strokeColor: s.tone; strokeWidth: 8; fillColor: "transparent"; capStyle: ShapePath.RoundCap; joinStyle: ShapePath.RoundJoin; PathSvg { path: strip.line } }
+                ShapePath { strokeColor: Theme.trace(s.tone, 0.34); strokeWidth: 9; fillColor: "transparent"; capStyle: ShapePath.RoundCap; joinStyle: ShapePath.RoundJoin; PathSvg { path: strip.line } }
             }
         }
     }

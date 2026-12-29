@@ -28,7 +28,7 @@ Scene {
 
     Flight {
         id: hero
-        x: s.side; y: 420
+        x: s.side + 34; y: 420
         width: bell.implicitWidth; height: bell.implicitHeight
         Morph {
             id: bell

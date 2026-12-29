@@ -49,6 +49,20 @@ WIFI = "M2.6 9.6 C8 4 16 4 21.4 9.6 M6.2 13.6 C9.6 10.4 14.4 10.4 17.8 13.6 @ 12
 BOX = "M12 2.8 L20.4 7.4 V16.6 L12 21.2 L3.6 16.6 V7.4 Z "
 MOON = "F M20.4 14.2 C12.6 17 6.6 10.8 9.6 3.4 C5.6 4.8 3 8.2 3 12.2 C3 17.2 7 21 12 21 C15.8 21 19 18.4 20.4 14.2 Z"
 LOOP = "M6 13.6 V10 C6 7.6 7.2 6.4 9.6 6.4 H19.6 M16.2 3 L19.8 6.4 L16.2 9.8 M18 10.4 V14 C18 16.4 16.8 17.6 14.4 17.6 H4.4 M7.8 14.2 L4.2 17.6 L7.8 21"
+def again(r=8.2, start=28, end=292, head=4.7, x=12, y=12.7):
+    """Clockwise around and into the head of an arrow, which stands across its way"""
+    at = lambda d, q=r: (x + q * math.cos(math.radians(d)), y + q * math.sin(math.radians(d)))
+    path, n, k = "M%.3f %.3f " % at(start), 4, 0
+    for i in range(n):
+        a, b = (start + (end - start) * j / n for j in (i, i + 1))
+        k = 4 / 3 * math.tan(math.radians(b - a) / 4) * r
+        (ax, ay), (bx, by) = at(a), at(b)
+        ta, tb = math.radians(a), math.radians(b)
+        path += "C%.3f %.3f %.3f %.3f %.3f %.3f " % (ax - k * math.sin(ta), ay + k * math.cos(ta), bx + k * math.sin(tb), by - k * math.cos(tb), bx, by)
+    (px, py), t = at(end), math.radians(end)
+    tip = (px - 1.25 * head * math.sin(t), py + 1.25 * head * math.cos(t))
+    return path + "F M%.3f %.3f L%.3f %.3f L%.3f %.3f Z" % (*at(end, r - 0.86 * head), *tip, *at(end, r + 0.86 * head))
+AGAIN = again()
 NOTE = "M9.2 17.4 V5.8 L20.2 3.6 V15.4 @ 6.4 17.4 3 @ 17.4 15.4 3"
 SKIP = "F M4.6 4.6 L15 12 L4.6 19.4 Z M19.4 5 V19"
 SIGNS = {
@@ -82,8 +96,8 @@ SIGNS = {
     0xF0425: "M12 2.6 V11.6 M7 5.6 C0.4 10.4 3.4 20.8 12 20.8 C20.6 20.8 23.6 10.4 17 5.6",
     0xF044A: "O 12 12 9 @ 12 12 4.6",
     0xF0450: "M4.4 9.4 C5.6 5.8 8.6 3.6 12 3.6 C15 3.6 17.6 5.2 19.2 7.8 M19.8 3.4 V8.2 H15 M19.6 14.6 C18.4 18.2 15.4 20.4 12 20.4 C9 20.4 6.4 18.8 4.8 16.2 M4.2 20.6 V15.8 H9",
-    0xF0453: "M19.4 8 C17.8 5.2 15.2 3.6 12 3.6 C7.3 3.6 3.6 7.3 3.6 12 C3.6 16.7 7.3 20.4 12 20.4 C15.8 20.4 19 18 20 14.6 M20 3.4 V8.4 H15",
-    0xF0709: "M19.4 8 C17.8 5.2 15.2 3.6 12 3.6 C7.3 3.6 3.6 7.3 3.6 12 C3.6 16.7 7.3 20.4 12 20.4 C15.8 20.4 19 18 20 14.6 M20 3.4 V8.4 H15",
+    0xF0453: AGAIN,
+    0xF0709: AGAIN,
     0xF0456: LOOP, 0xF0458: LOOP + " @ 12 12 1.9",
     0xF0483: "F " + SHIELD, 0xF0ECC: SHIELD + " M12 7.6 V12.4 @ 12 16 1.4",
     0xF049D: "M3 6.4 H6 C9.2 6.4 11 9 12 12 C13 15 14.8 17.6 18 17.6 H20.6 M3 17.6 H6 C7.6 17.6 8.8 17 9.8 15.9 M14.2 8.1 C15.2 7 16.4 6.4 18 6.4 H20.6 M17.8 3.4 L20.9 6.4 L17.8 9.4 M17.8 14.6 L20.9 17.6 L17.8 20.6",

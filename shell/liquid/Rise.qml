@@ -37,7 +37,7 @@ Item {
         const at = rise.mapToItem(scene.stage, width / 2, height / 2);
         const x = at.x - scene.origin.x, y = at.y - scene.origin.y, far = Math.max(1, Math.hypot(x, y));
         dx = -x / far * 70; dy = -y / far * 70;
-        hold.duration = wait >= 0 ? wait : scene.settled ? 0 : Math.max(105 + Math.min(170, far / 14), passed(at));
+        hold.duration = wait >= 0 ? wait : scene.settled ? 0 : Math.max(150 + Math.min(150, far / 16), passed(at));
         come.start();
     }
     // ms until the main figure has flown by, if its way leads over this place

@@ -254,7 +254,7 @@ void main() {
         float deep = bulk.g > 1e-4 ? 100.0 * bulk.r / bulk.g : R * R;
         float mass = smoothstep(12.6, 16.0, sqrt(deep) / scale);
         // a headline: one light over the line, none for every letter
-        float head = smoothstep(4.0, 7.5, sqrt(deep) / scale) * (1.0 - mass);
+        float head = smoothstep(6.0, 8.5, sqrt(deep) / scale) * (1.0 - mass);
         // One volume, not a plate with a rim: it curves over the better part of
         // the stroke and comes to rest in a nearly flat middle. A slender stroke
         // is a single soft dome
@@ -298,7 +298,7 @@ void main() {
         // The glass is the lens: in it the desk stays in focus. At the edges the
         // light comes from further inside, and red a little less far than blue
         float gap  = (4.0 + 58.0 * mass) * scale;
-        float blur = mix(mix(0.90, 0.42, smoothstep(2.0, 8.0, R / scale)), 0.25, mass);
+        float blur = mix(mix(0.90, 0.42, smoothstep(2.0, 8.0, R / scale)), mix(0.25, 0.36, haze), mass);
         vec3  into = refract(vec3(0.0, 0.0, -1.0), n, 1.0 / 1.5);
         vec2  go   = into.xy / max(-into.z, 0.3) * gap * bend;
         // A large figure is a lens as a whole as well: it draws what is behind it
@@ -309,11 +309,28 @@ void main() {
                              texture(castTex, workUV(vec2(0.0, e))).a - texture(castTex, workUV(vec2(0.0, -e))).a);
             go += mid * 46.0 * scale * mass * bend;
         }
+        // Whatever is as large as a word holds a whole picture: seen much smaller
+        // than it is, and from where the light is, not the bit of sky behind it
+        float shown = max(mass, head) * haze;
+        if (shown > 0.0) {
+            float sum = 1e-3, mid = 0.0;
+            for (int i = -8; i <= 8; i++) {
+                float y = float(i) * 62.0 * scale, w = texture(castTex, workUV(vec2(0.0, y))).a * exp(-float(i * i) * 0.03);
+                sum += w; mid += w * y;
+            }
+            mid /= sum;                      // from here to the middle of the figure
+            float to = px.y + mid - mid * mix(3.4, 2.1, mass);
+            to += (source.y - (px.y + mid)) * 0.86 * bright;
+            float low = 0.03 * sizePx.y, high = 0.97 * sizePx.y;
+            to = low + abs(to - low); to = high - abs(high - to);
+            go.y += (to - px.y) * shown;
+        }
         vec3  seen;
         float split = 0.10 * dispersion * mass;
-        if (split * length(go) > 0.4) {
-            seen = vec3(backdrop(go * (1.0 - split), blur).r, backdrop(go, blur).g, backdrop(go * (1.0 + split), blur).b);
-            seen = mix(seen, backdrop(go * (1.0 + 0.5 * split), blur), 0.35);
+        vec2  bent = go * mix(1.0, min(1.0, 70.0 * scale / max(length(go), 1.0)), shown);
+        if (split * length(bent) > 0.4) {
+            seen = vec3(backdrop(go - bent * split, blur).r, backdrop(go, blur).g, backdrop(go + bent * split, blur).b);
+            seen = mix(seen, backdrop(go + bent * 0.5 * split, blur), 0.35);
         } else
             seen = backdrop(go, blur);
         // Type is lit as a whole: a letter must not look chosen because something
@@ -324,17 +341,18 @@ void main() {
             around2 = min(decode(around2), 1.0);
             if (haze > 0.0) {
                 float lum = dot(around2, LUMA);
-                around2 = mix(around2, desk, 0.74 * haze);
-                around2 *= mix(lum, scene, 0.75 * haze) / max(dot(around2, LUMA), 0.02);
+                around2 = mix(around2, desk, 0.86 * haze);
+                around2 *= mix(lum, scene, 0.86 * haze) / max(dot(around2, LUMA), 0.02);
             }
-            seen = mix(mix(around2, seen, 0.22), seen, mass);
+            seen = mix(mix(around2, seen, mix(0.22, 0.80, head * haze)), seen, mass);
         }
         float rich = dot(seen, LUMA);
 
         // ---- the body ----
         // Light enters where the lamp is and gathers across from it
         float gather = smoothstep(-0.2, 1.0, -face) * smoothstep(0.0, 0.5, tilt) * (1.0 - smoothstep(0.80, 0.98, tilt));
-        vec3  air    = mix(vec3(1.0), deskHue(seen), 0.45);
+        // (what is dark in the picture glows in the color of the light, not in gray)
+        vec3  air    = mix(mix(vec3(1.0), deskHue(desk * vec3(1.0, 0.86, 1.0)), 0.80), mix(vec3(1.0), deskHue(seen), 0.45), haze > 0.0 ? smoothstep(0.02, 0.34, rich) : 1.0);
         vec3  lucid = mix(vec3(rich), seen, 1.18) * (1.22 + 0.75 * gather) + mix(air, ray, 0.6 * gather) * (0.19 + 0.26 * gather);
         // By day it holds the picture itself, darkened the way colored glass does:
         // it swallows light, so what is white in it stays the brightest and takes
@@ -354,23 +372,16 @@ void main() {
         float other = mix(1.0 - smoothstep(0.12, 0.62, value), smoothstep(0.35, 0.85, value), day);
         c = mix(c, mix(seen * 0.16 + tint * 0.5, mix(seen, vec3(1.0), 0.72), day), other);
         c = mix(c, filtered, dyed);
-        // Slender type carries more of its own color, or it would not read; the
-        // side away from the lamp lets more through
-        float lean  = 0.5 + 0.5 * face * min(tilt * 1.6, 1.0);
-        // the same for the letter as a whole: from the glass around it follows
-        // where in the letter this is
-        vec2  half2 = sun * 7.0 * scale;
-        float upper = texture(colorTex, workUV(-half2)).a - texture(colorTex, workUV(half2)).a;
-        if (head > 0.0) {
-            vec2  far2 = sun * 26.0 * scale;
-            upper = mix(upper, 0.9 * (texture(castTex, workUV(-far2)).a - texture(castTex, workUV(far2)).a), head);
-        }
-        lean = clamp(mix(lean, 0.5 + 1.1 * upper, mix(0.5, 0.9, head)), 0.0, 1.0);
-        float dense = mix(mix(mix(0.34, 0.40, head), mix(1.0, 0.78, head), smoothstep(0.12, 0.88, lean)), 0.10 + 0.06 * dyed, mass);
+        // Slender type carries more of its own color, or it would not read. The
+        // light lies over the line as a whole, no letter has one of its own: from
+        // the glass around it follows where in the line this is
+        vec2  far2  = sun * 26.0 * scale;
+        float upper = texture(castTex, workUV(-far2)).a - texture(castTex, workUV(far2)).a;
+        float dense = mix(mix(0.80, 0.56, head), 0.10 + 0.06 * dyed, mass) + 0.16 * upper * (1.0 - mass);
         dense *= mix(mix(0.70, 0.55, mass), 1.0, full);
         c = mix(c, tint, dense);
         // Thin glass: most of what lies behind comes straight through
-        c = mix(c, mix(seen, ground, haze), (1.0 - full) * (mix(0.24, 0.32, day) + 0.44 * mass + 0.36 * (1.0 - haze)) * (1.0 - smoothstep(0.52, 0.55, most)));
+        c = mix(c, mix(seen, ground, haze), (1.0 - full) * (mix(0.24, 0.32, day) + 0.44 * mass + 0.29 * (1.0 - haze)) * (1.0 - smoothstep(0.52, 0.55, most)));
         // On a dark picture full glass still has to glow, or on would look like off
         float floor2 = dot(ground, LUMA) + 0.30 - dot(c, LUMA);
         if (haze > 0.0 && floor2 > 0.0) c += floor2 * mix(air, vec3(1.0), 0.35) * full * mass * (1.0 - day) * (1.0 - dyed) * haze;
@@ -378,13 +389,13 @@ void main() {
         // falls through it, softened, whatever color it has
         float object = smoothstep(0.52, 0.56, most);
         if (object > 0.0) {
-            vec3  soft = backdrop(go * 0.6, 0.62);
+            vec3  soft = backdrop(bent * 0.6, 0.62);
             float glows = dot(soft, LUMA);
             vec3  stained = own * mix(0.72 + 0.42 * gather + 0.55 * glows, 0.80 + 0.30 * gather, day) + soft * mix(vec3(0.10) + 0.20 * own, 0.16 * own, day);
             c = mix(c, mix(stained, mix(soft * 1.2 + 0.05, soft, day), 0.13), object);
         }
 
-        if (clear > 0.0) c = mix(c, mix(mix(backdrop(go, 0.35), ground * 1.08 + 0.015, haze), c, 0.10), clear);
+        if (clear > 0.0) c = mix(c, mix(mix(backdrop(bent, 0.35), mix(ground * 1.04, seen, 0.24), haze), c, 0.10), clear);
 
         // ---- the edge ----
         // Nothing is painted on, no line, window, spot or stripe. What the glass
@@ -399,9 +410,10 @@ void main() {
         float facing = pow(max(face, 0.0), 3.2);
         float core   = 1.0 - smoothstep(0.7 * scale, 1.9 * scale, d);
         float fall2  = exp(-d / (6.0 * scale));
-        c = mix(c, ray, clamp(facing * (0.85 * core + 0.42 * fall2) * mix(0.75, 1.0, mass) * shine * mix(1.0, 0.7, day), 0.0, 1.0));
+        float rim = mix(smoothstep(2.6, 4.6, R / scale) * 0.5, 1.0, mass);
+        c = mix(c, mix(vec3(1.0), ray, mix(0.35, 1.0, mass)), clamp(facing * (0.85 * core + 0.42 * fall2 * mass) * rim * shine * mix(1.0, 0.7, day), 0.0, 1.0));
         // a little of it comes out again across from there
-        c += (1.0 - c) * ray * pow(max(-face, 0.0), 4.0) * fall2 * 0.26 * mix(0.5, 1.0, mass) * shine;
+        c += (1.0 - c) * ray * pow(max(-face, 0.0), 4.0) * fall2 * 0.26 * mass * shine;
         float near2 = pointerLight > 0.0 ? exp(-dot(px - pointer, px - pointer) / (62500.0 * scale * scale)) * pointerLight : 0.0;
         c = mix(c, mix(vec3(1.0), around, 0.4), 0.7 * near2 * core);
 

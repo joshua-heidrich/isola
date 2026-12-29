@@ -4,7 +4,6 @@
 // desk. L or Space changes between the still and the moving one.
 // =============================================================================
 import QtQuick
-import Quickshell.Widgets
 import "../theme"
 import "../liquid"
 
@@ -73,11 +72,11 @@ Scene {
                 Item {
                     id: body
                     anchors.fill: parent
-                    ClippingRectangle {
+                    Item {
                         anchors.fill: parent
-                        radius: width / 2
-                        color: "transparent"
+                        layer { enabled: true; smooth: true; mipmap: true; effect: Mask { circle: 1; sharp: lens.size } }
                         opacity: Theme.objectA
+                        clip: true
                         Image {
                             anchors.fill: parent
                             source: s.d.thumbsReady ? "file://" + s.d.thumbsDir + "/" + s.d.fileName(lens.modelData.still || lens.modelData.live) + ".jpg" : ""

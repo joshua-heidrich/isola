@@ -167,6 +167,9 @@ Item {
         }
     }
 
+    // Second to the time, but it has to be read over any picture
+    readonly property color second: Theme.blend(Theme.textDim, Theme.text, 0.55)
+
     // ---- Middle: the time ----
     SystemClock { id: time; precision: SystemClock.Minutes }
     Item {
@@ -185,7 +188,7 @@ Item {
         Morph {
             anchors { right: clock.left; rightMargin: 34; verticalCenter: parent.verticalCenter }
             text: Qt.locale("en_US").toString(time.date, "ddd d MMM")
-            color: Theme.textDim
+            color: gb.second
             font { family: Theme.font; pixelSize: 24; weight: Font.Bold }
             opacity: clock.opacity
         }
@@ -201,7 +204,7 @@ Item {
             spacing: 10
             opacity: gb.shell.hiddenParts.includes("weather") ? 0 : SystemState.weatherText === "" || SystemState.weatherStale ? 0.6 : 1
             Morph { anchors.verticalCenter: parent.verticalCenter; text: SystemState.weatherText.split(" ")[0] || "󰖐"; color: Theme.text; font { family: Theme.font; pixelSize: 34; weight: Font.Bold } }
-            Morph { anchors.verticalCenter: parent.verticalCenter; text: SystemState.weatherTemp + (SystemState.weatherText === "" ? "°" : ""); color: Theme.textDim; font { family: Theme.font; pixelSize: 24; weight: Font.Bold } }
+            Morph { anchors.verticalCenter: parent.verticalCenter; text: SystemState.weatherTemp + (SystemState.weatherText === "" ? "°" : ""); color: gb.second; font { family: Theme.font; pixelSize: 24; weight: Font.Bold } }
         }
         Touch { anchors.fill: weather; of: weather; onClicked: gb.shell.weatherRequested() }
     }

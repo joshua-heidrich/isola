@@ -75,15 +75,15 @@ Scene {
             width: half.run * half.width; height: 260
             clip: true
             visible: half.lane.samples.length > 0
+            layer { enabled: true; smooth: true; effect: Mask { ends: 36 } }
             Shape {
                 width: half.width; height: 260
                 preferredRendererType: Shape.CurveRenderer
                 ShapePath { strokeColor: half.live ? Theme.accent : Theme.text; strokeWidth: 12; fillColor: "transparent"; capStyle: ShapePath.RoundCap; PathSvg { path: half.line } }
             }
         }
-        Hoop { x: half.run * half.width - 6; y: half.py(half.lane.samples[half.lane.samples.length - 1] ?? 0) - 6; width: 12; height: 12; tone: half.live ? Theme.accent : Theme.text; visible: half.lane.samples.length > 0; Behavior on y { NumberAnimation { duration: 1000 } } }
         // the way it still has
-        Rectangle { x: half.lane.samples.length > 0 ? half.run * half.width + 22 : 0; y: 208; width: Math.max(0, half.width - x); height: 5; radius: 3; color: Theme.trace(Theme.text, 0.25) }
+        Rectangle { x: half.lane.samples.length > 0 ? half.run * half.width + 6 : 0; y: 208; width: Math.max(0, half.width - x); height: 5; radius: 3; color: Theme.trace(Theme.text, 0.25) }
         Row {
             y: 276
             spacing: 24

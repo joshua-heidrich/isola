@@ -6,7 +6,6 @@
 // =============================================================================
 import QtQuick
 import Quickshell
-import Quickshell.Widgets
 import "../theme"
 import "../liquid"
 import "../services"
@@ -97,10 +96,10 @@ FocusScope {
                     id: disc
                     x: 0; y: 14
                     width: field.cw - 56; height: width
-                    ClippingRectangle {
+                    Item {
                         anchors.fill: parent
-                        radius: width / 2
-                        color: "transparent"
+                        clip: true
+                        layer { enabled: true; smooth: true; effect: Mask { circle: 1 } }
                         opacity: Theme.objectA
                         visible: art.status === Image.Ready
                         Image { id: art; anchors.fill: parent; source: list.modelData.art ?? ""; sourceSize: Qt.size(400, 400); fillMode: Image.PreserveAspectCrop; asynchronous: true; mipmap: true }

@@ -7,7 +7,7 @@ layout(std140, binding = 0) uniform buf {
     mat4  qt_Matrix;
     float qt_Opacity;
     vec4  full;        // premultiplied, as Qt hands colors over
-    vec4  rest;
+    vec4  rest;        // (as well)
     vec2  size;        // px
     float level;       // 0..1
     float slosh;       // px
@@ -22,9 +22,9 @@ void main() {
     vec2  p = qt_TexCoord0 * size;
     float y = mix(ground, crest, level) * size.y;
     y += slosh * (0.65 * sin(p.x * 0.055 + phase) + 0.35 * sin(p.x * 0.11 - 1.7 * phase));
-    // Liquid glass of a color: clear at the surface, deeper further down
-    float under = clamp((p.y - y) / (0.5 * size.y), 0.0, 1.0);
-    vec4  wet = full * mix(0.52, 0.62, under);
+    // Liquid glass of a color, whatever density the color brings along: the
+    // picture runs on through it
+    vec4  wet = full / max(full.a, 0.01) * 0.50;
     vec4  ink = mix(rest, wet, smoothstep(-0.7, 0.7, p.y - y));
     fragColor = ink * body * qt_Opacity;
 }

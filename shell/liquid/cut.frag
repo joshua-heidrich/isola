@@ -14,7 +14,7 @@ layout(std140, binding = 0) uniform buf {
     vec2  size;        // px
     vec4  place;       // this item in `behind`, as x y w h of 0..1
     float body;        // px, half a stroke
-    float light;       // 1: the light scheme. It decides in between, else the picture
+    float light;       // 1: the light scheme (its tones are dark)
 };
 layout(binding = 1) uniform sampler2D source;
 layout(binding = 2) uniform sampler2D behind;  // with mipmaps
@@ -60,7 +60,10 @@ void main() {
     flame /= most; sunAt /= most;
     float scene  = dot(all, LUMA);
     float bright = smoothstep(0.03, 0.22, dot(flame, LUMA) - scene);
-    float day    = smoothstep(-0.03, 0.03, scene - mix(0.62, 0.42, light));
+    // what lies behind the whole of it decides, never a single letter
+    float near = 0.0;
+    for (int i = 0; i < 5; i++) near += dot(textureLod(behind, place.xy + vec2((float(i) + 0.5) / 5.0, 0.5) * place.zw, 5.5).rgb, LUMA) / 5.0;
+    float day    = smoothstep(-0.02, 0.02, near - mix(0.62, 0.68, mass));
 
     // ---- where it touches there is a little shade ----
     float ga   = textureLod(source, qt_TexCoord0, 0.0).a;
@@ -106,8 +109,15 @@ void main() {
     vec2  go   = into.xy / max(-into.z, 0.3) * mix(4.0, 110.0, mass);
     // (a figure is a lens as a whole: it draws the picture towards its middle)
     go *= 1.0 + 0.6 * mass;
-    vec3  seen = soft(go, mix(60.0, 15.0, mass));
-    if (mass > 0.0) seen = mix(seen, vec3(soft(go * 0.95, 15.0).r, seen.g, soft(go * 1.05, 15.0).b), 0.6);
+    // As large as it is it holds a whole picture: seen smaller than it is, from
+    // where the light is
+    if (mass > 0.0) {
+        float mid = (0.5 - qt_TexCoord0.y) * size.y;                    // from here to its middle
+        float at  = (place.y + 0.5 * place.w) * field.y;
+        go.y += (-0.85 * mid + (sunAt.y * field.y - at) * 0.7 * bright) * mass;
+    }
+    vec3  seen = soft(go, mix(60.0, 6.0, mass));
+    if (mass > 0.0) seen = mix(seen, vec3(soft(go * 0.96, 6.0).r, seen.g, soft(go * 1.04, 6.0).b), 0.6);
     seen = mix(mix(soft(vec2(0.0), 150.0), seen, 0.25), seen, mass);
     float rich = dot(seen, LUMA);
 
@@ -120,9 +130,10 @@ void main() {
     clear += max(want - dot(clear, LUMA), 0.0) * mix(air, vec3(1.0), 0.55);
     vec3  pane  = hueOf(mix(soft(vec2(0.0), 220.0), all, 0.4));
     pane = clamp(1.0 + (pane - 1.0) * 1.9, 0.0, 1.0);
-    vec3  smoke = mix(vec3(rich), seen, 1.1) * exp(-(1.0 - pane) * 1.2) * (0.50 + 0.30 * gather);
-    float above = dot(smoke, LUMA) - max(under - 0.34, 0.12);
-    smoke *= 1.0 - clamp(above / max(dot(smoke, LUMA), 0.02), 0.0, 0.85);
+    // (it never swallows all of it: colored glass, not coal)
+    vec3  smoke = mix(vec3(rich), seen, 1.25) * exp(-(1.0 - pane) * 0.9) * (0.66 + 0.30 * gather);
+    float goal = clamp(under * 0.52, 0.17, 0.40), is = max(dot(smoke, LUMA), 0.02);
+    smoke = mix(smoke * goal / is, smoke, 0.35 * smoothstep(0.0, 0.1, goal - is + 0.1)) + pane * max(goal - is, 0.0) * 0.4;
     vec3  c = mix(clear, smoke, day);
 
     vec3  tint = tone.rgb;
@@ -142,6 +153,8 @@ void main() {
     c = mix(c, ray, clamp(pow(max(face, 0.0), 3.2) * (0.85 * core + 0.42 * fall) * mix(1.0, 0.7, day), 0.0, 1.0) * mix(0.4, 1.0, mass));
     c += (1.0 - c) * ray * pow(max(-face, 0.0), 4.0) * fall * 0.26 * mass;
 
+    // no part of it burns out
+    c = c / max(1.0, max(c.r, max(c.g, c.b)) / 0.97);
     c += (hash(gl_FragCoord.xy) - 0.5) / 255.0;
     fragColor = (vec4(clamp(c, 0.0, 1.0), 1.0) * ga + vec4(0.0, 0.0, 0.0, shade)) * qt_Opacity;
 }

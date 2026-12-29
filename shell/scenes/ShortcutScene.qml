@@ -66,7 +66,7 @@ Scene {
     // ---- The sign, and what is asked ----
     Flight {
         id: hero
-        x: s.side - 6; y: 176
+        x: s.side + 24; y: 176
         width: sign.implicitWidth; height: sign.implicitHeight
         Word { id: sign; text: "󰌌"; size: 170; font.letterSpacing: 0 }
     }
@@ -140,9 +140,9 @@ Scene {
                                 tone: key.mod && key.on ? Theme.accent : Theme.text
                             }
                             Word {
-                                y: 124; width: key.long2 ? 4 * key.width : key.width - 14
+                                y: 124; width: key.long2 ? 4 * key.width : key.width - 8
                                 text: key.same ? "" : key.entry?.label ?? ""
-                                size: 22.5; dim: true
+                                size: 21.5; dim: true
                                 wrapMode: Text.WordWrap; maximumLineCount: 2
                             }
                         }
@@ -174,7 +174,7 @@ Scene {
                     id: otherRow
                     spacing: 18
                     Word { text: other.modelData.key.charAt(0) + other.modelData.key.slice(1).toLowerCase(); size: 36 }
-                    Word { anchors.verticalCenter: parent.verticalCenter; text: other.modelData.label; size: 22.5; dim: true }
+                    Word { anchors.verticalCenter: parent.verticalCenter; text: other.modelData.label; size: 21.5; dim: true }
                 }
             }
         }
