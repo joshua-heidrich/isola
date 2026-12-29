@@ -25,6 +25,7 @@ struct SWallpaper {
     SP<Render::IFramebuffer>  sharp;   // with mipmaps
     SP<Render::IFramebuffer>  half;
     SP<Render::IFramebuffer>  light;   // light.frag
+    SP<Render::IFramebuffer>  deep;    // the milk: see soften()
     SPyramid                  pyramid;
     GlassRenderer::SSampleMap map;
 };
@@ -38,6 +39,10 @@ void                            queueCapture(Render::CRenderContext& ctx);
 [[nodiscard]] const SWallpaper* wallpaper(MONITORID monitor);
 void                            forget(MONITORID monitor);
 
+// The blur of a pane, much deeper and more even than the pyramid it comes from. `caller`
+// is bound again afterwards
+void soften(Render::CRenderContext& ctx, const SPyramid& pyramid, SP<Render::IFramebuffer>& deep, const SP<Render::IFramebuffer>& caller);
+
 // Which part of `panes` (global logical) has a window behind it, framebuffer px: from
 // the highest such window down. Nullopt: none, the wallpaper is all there is
 [[nodiscard]] std::optional<CBox> windowsBehind(PHLMONITOR monitor, const CRegion& panes);
@@ -45,16 +50,16 @@ void                            forget(MONITORID monitor);
 // few boxes and not a new one in every frame
 [[nodiscard]] CBox sampleBox(PHLMONITOR monitor, const CBox& behind);
 
-// Where the panes of a layer end and how stout its type is, at a fraction of its size
+// Where the panes of a layer end and its figures have their middle, at a fraction of its size
 struct SFilm {
     SP<Render::IFramebuffer> quarter, eighth;
-    SP<Render::IFramebuffer> size, sizeRaw, middle; // 1/16
+    SP<Render::IFramebuffer> between, far, middle; // 1/16
     CBox                     box;
 };
 
 struct SDraw {
     const SWallpaper&         wall;
-    const SPyramid*           live = nullptr; // with the windows; null: there are none behind
+    SP<Render::IFramebuffer>  live;           // with the windows; null: there are none behind
     GlassRenderer::SSampleMap liveMap;
     float                     liveFrom = 0.0f; // px from the top of the box: no window is behind what lies above
     SP<Render::IFramebuffer>  target;

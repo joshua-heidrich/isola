@@ -79,6 +79,15 @@ IslandPanel {
         return iso ? new Date(iso + "T12:00:00").toLocaleDateString(Qt.locale("en_US"), "dddd") : "";
     }
 
+    // "Tomorrow", "In 12 days", "3 weeks ago"
+    function fromToday(iso) {
+        if (!iso) return "";
+        const n = Math.round((new Date(iso + "T12:00:00") - new Date(todayIso + "T12:00:00")) / 86400000), a = Math.abs(n);
+        if (a === 1) return n > 0 ? "Tomorrow" : "Yesterday";
+        const [count, unit] = a < 21 ? [a, "days"] : a < 60 ? [Math.round(a / 7), "weeks"] : [Math.round(a / 30.4), "months"];
+        return n > 0 ? "In " + count + " " + unit : count + " " + unit + " ago";
+    }
+
     // ---- Now: moves on while the island is open ----
     property date now: new Date()
     Timer { interval: 20000; repeat: true; running: cal.shown; onTriggered: cal.now = new Date() }
@@ -237,7 +246,7 @@ IslandPanel {
                         elide: Text.ElideRight
                     text: Qt.locale("en_US").monthName(cal.viewMonth) + " " + cal.viewYear
                         color: Theme.text
-                        font { family: Theme.headFont; pixelSize: Theme.islandFontSize + 6; bold: true }
+                        font { family: Theme.headFont; pixelSize: Theme.islandFontSize + (Theme.milk ? 2 : 6); bold: true }
                     }
 
                     // Back to today, once it is out of sight or not selected
@@ -403,7 +412,15 @@ IslandPanel {
                     Layout.rightMargin: 6
                     Layout.preferredHeight: 44
                     spacing: 12
+                    // Milk: the figure below says it, this only names it
+                    Eyebrow {
+                        visible: Theme.milk
+                        Layout.fillWidth: true
+                        accent: cal.selectedDate === cal.todayIso
+                        text: cal.selectedDate === cal.todayIso ? "TODAY" : cal.fromToday(cal.selectedDate).toUpperCase()
+                    }
                     Text {
+                        visible: !Theme.milk
                         Layout.fillWidth: true
                         text: cal.selectedDate === cal.todayIso ? "Today" : cal.weekday(cal.selectedDate)
                         color: Theme.text
@@ -421,9 +438,44 @@ IslandPanel {
                     }
                 }
                 Eyebrow {
+                    visible: !Theme.milk
                     Layout.leftMargin: 4
                     Layout.bottomMargin: 4
                     text: cal.prettyDate(cal.selectedDate).toUpperCase()
+                }
+
+                // Milk: the day as a figure to look through, its name beside it
+                RowLayout {
+                    visible: Theme.milk
+                    Layout.fillWidth: true
+                    Layout.topMargin: -30
+                    Layout.bottomMargin: -18
+                    spacing: 20
+                    RollingText {
+                        text: String(Number(cal.selectedDate.slice(8)))
+                        color: Theme.figure
+                        font { family: Theme.font; pixelSize: 124; weight: Font.ExtraBold; letterSpacing: -6 }
+                    }
+                    ColumnLayout {
+                        Layout.fillWidth: true
+                        Layout.topMargin: 10
+                        spacing: 2
+                        Text {
+                            Layout.fillWidth: true
+                            text: cal.weekday(cal.selectedDate)
+                            color: Theme.figure
+                            elide: Text.ElideRight
+                            font { family: Theme.font; pixelSize: 34; weight: Font.ExtraBold }
+                        }
+                        Text {
+                            Layout.fillWidth: true
+                            text: cal.dayEvents.length === 0 ? cal.prettyDate(cal.selectedDate).replace(/^.*, (?=[A-Z])/, "")
+                                : cal.dayEvents.length + (cal.dayEvents.length === 1 ? " event" : " events")
+                            color: Theme.textDim
+                            elide: Text.ElideRight
+                            font { family: Theme.font; pixelSize: Theme.fontCaption }
+                        }
+                    }
                 }
 
                 // Glass: the day as a figure to look through. Another one melts into it

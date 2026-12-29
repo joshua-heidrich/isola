@@ -14,15 +14,16 @@ precision highp float;
 // antialiased edge is read as exactly the mixture it is. All in it lies over nothing
 //   pane    black, alpha 0.30
 //   chip    black on a pane, together 0.50
-//   dyed    the dye (brightest channel 1) at 0.20, together alpha 0.625
-//   type    alpha 0.90, white or its dye (brightest channel 1); less for quiet type
+//   dyed    the dye (brightest channel 1) at 0.20, together alpha 0.70
+//   type    alpha 0.90, white or its dye (brightest channel 1); less for quiet type.
+//           A figure, large enough to look through, has a little less blue than white
 //   picture alpha 1: stays as it is painted
 // For type of coverage t over a ground (k, A): max(rgb) = t + (1-t) k, alpha = t + (1-t) A.
 // Hence (1 - max) / (1 - alpha) = (1-k) / (1-A), whatever t is: the ground is known, and
 // with it t.
 //
-// FILM: the small passes before it, which find out where the panes end and how stout
-// the type is.
+// FILM: the small passes before it, which find out where the panes end and where the
+// middle of a figure is.
 
 uniform sampler2D drawnTex;  // what the shell painted, framebuffer coordinates
 uniform float fade;          // the layer's own alpha
@@ -32,6 +33,7 @@ in vec2 v_texcoord;
 layout(location = 0) out vec4 fragColor;
 layout(location = 1) out vec4 fragCopy;   // for screen sharing: always gamma encoded
 
+// DYED: what 1 - (1-A) / (1-k) gives for a dyed chip
 const float PANE = 0.30, CHIP = 0.50, DYED = 0.625, DYE = 0.20, TYPE = 0.90;
 const vec3  LUMA = vec3(0.2126, 0.7152, 0.0722);
 
@@ -84,13 +86,9 @@ void main() {
     } else if (mode == 1) {     // 1/8
         fragColor = 0.25 * (texture(tex, v_texcoord + texel * vec2(-0.75, -0.75)) + texture(tex, v_texcoord + texel * vec2(0.75, -0.75))
                           + texture(tex, v_texcoord + texel * vec2(-0.75, 0.75)) + texture(tex, v_texcoord + texel * vec2(0.75, 0.75)));
-    } else if (mode == 2) {     // 1/16: the type weighted with itself, and as it is. Of a slender
-        vec4 sum = vec4(0.0);   // stroke not much is left at 1/8, of a stout one everything
-        for (int i = 0; i < 4; i++) {
-            vec4 s = texture(tex, v_texcoord + texel * vec2(i < 2 ? -0.5 : 0.5, (i & 1) == 0 ? -0.5 : 0.5));
-            sum += 0.25 * vec4(s.r * s.r, s.r, s.g, 1.0);
-        }
-        fragColor = sum;
+    } else if (mode == 2) {     // 1/16
+        fragColor = 0.25 * (texture(tex, v_texcoord + texel * vec2(-0.5, -0.5)) + texture(tex, v_texcoord + texel * vec2(0.5, -0.5))
+                          + texture(tex, v_texcoord + texel * vec2(-0.5, 0.5)) + texture(tex, v_texcoord + texel * vec2(0.5, 0.5)));
     } else if (mode == 3) {     // blurred
         vec4 sum = texture(tex, v_texcoord) * 4.0;
         for (int i = 0; i < 4; i++) {
@@ -99,13 +97,21 @@ void main() {
             sum += texture(tex, v_texcoord + texel * (i < 2 ? vec2(x * 2.0 * y, 0.0) : vec2(0.0, 2.0 * y)));
         }
         fragColor = sum / 16.0;
+    } else if (mode == 5) {     // the milk itself: a wide, even blur along `texel`
+        vec3  sum = vec3(0.0);
+        float weight = 0.0;
+        for (int i = -5; i <= 5; i++) {
+            float x = float(i) * 1.7, w = exp(-x * x / 20.0);
+            sum += w * texture(tex, v_texcoord + texel * x).rgb; weight += w;
+        }
+        fragColor = vec4(sum / weight, 1.0);
     } else {                    // the way to the middle of the figure around, px
         vec2  way = vec2(0.0);
         float sum = 1e-4;
         for (int y = -7; y <= 7; y++)
             for (int x = -3; x <= 3; x++) {
                 vec2  at = vec2(float(x), float(y)) * reach;
-                float w = texture(tex, v_texcoord + at / 16.0 * texel).g * exp(-0.03 * float(y * y) - 0.12 * float(x * x));
+                float w = texture(tex, v_texcoord + at / 16.0 * texel).r * exp(-0.03 * float(y * y) - 0.12 * float(x * x));
                 way += w * at; sum += w;
             }
         fragColor = vec4(way / sum, 0.0, 1.0);
@@ -118,7 +124,7 @@ uniform sampler2D wallTex;   // the wallpaper in focus, with its mipmaps
 uniform sampler2D wallDeep;  // and blurred
 uniform sampler2D liveDeep;  // what is really behind, windows and all, blurred
 uniform sampler2D lightTex;  // x 0: where the wallpaper is brightest and how much; x 1: its mean
-uniform sampler2D filmTex, sizeTex, middleTex;
+uniform sampler2D filmTex, farTex, middleTex;  // type, pane, chip at 1/4 and 1/16; mode 4
 
 uniform vec2  sizePx;        // the drawn box
 uniform vec2  origin;        // and where it lies in the framebuffer, px
@@ -158,7 +164,7 @@ vec3 fit(vec3 c) {
 // The hue of a dye at full strength
 vec3 pure(vec3 c) {
     float high = peak(c), low = min(c.r, min(c.g, c.b));
-    return high - low > 0.04 ? mix(c / max(high, 1e-3), (c - low) / (high - low), 0.45) : vec3(1.0);
+    return high > 0.004 && high - low > 0.05 * high ? mix(c / high, (c - low) / (high - low), 0.6 * smoothstep(0.05, 0.25, (high - low) / high)) : vec3(1.0);
 }
 
 // At least this contrast against a ground of luminance `on`: exact, whatever comes in
@@ -179,14 +185,42 @@ void main() {
     vec2 px = v_texcoord * sizePx, at = px + origin, uv = at / frame;
     vec4 d  = painted(uv);
     vec4 film = texture(filmTex, v_texcoord);
-    vec4 far  = texture(sizeTex, v_texcoord);
     vec2 fall = vec2(0.0, 6.0 * scale / sizePx.y);
-    float fallen = texture(sizeTex, v_texcoord - fall).b;
+    float fallen = texture(farTex, v_texcoord - fall).g;
     if (d.a < 0.004 && fallen < 0.004) { fragColor = fragCopy = vec4(0.0); return; }
 
     Code  c = read(d);
     vec4  source = texelFetch(lightTex, ivec2(0, 0), 0);
     vec3  mean   = texelFetch(lightTex, ivec2(1, 0), 0).rgb;
+
+    // Of two things only the surroundings tell. Quiet type is as thin all over as strong
+    // type is at an edge: `most` is the most there is around. And what lies under a letter
+    // can only be read beside it
+    float most = c.type;
+    vec3  dye  = d.rgb;
+    vec4  bare = d;
+    Code  under = c;
+    float beside = 1.0;    // alpha of the ground next to a picture
+    bool  framed = false;
+    if ((c.type > 0.003 || d.a > 0.72) && c.picture < 1.0) {
+        for (int i = 0; i < 8; i++) {
+            float turn = float(i) * 0.7854 + 0.39;
+            vec4  o  = painted((at + vec2(cos(turn), sin(turn)) * 1.9 * scale) / frame);
+            Code  oc = read(o);
+            beside = min(beside, o.a);
+            if (oc.picture > 0.5) { framed = true; continue; }
+            if (oc.type > most) { most = oc.type; dye = o.rgb; }
+            if (oc.type < under.type) { under = oc; bare = o; }
+        }
+        float seen = 1.0 - smoothstep(0.55, 0.9, under.type);
+        c.chip = mix(film.b, under.chip, seen);
+        c.dyed = under.dyed;
+        // the edge of a picture looks like type of its color
+        if (framed) { c.picture = clamp((d.a - beside) / max(1.0 - beside, 1e-3), 0.0, 1.0); c.type = 0.0; }
+    }
+    dye /= max(peak(dye), 1e-3);
+    float large = step(0.905, dye.b) * step(dye.b, 0.975) * step(abs(dye.r - dye.g), 0.012) * step(0.02, c.type);
+    if (large > 0.0) dye = vec3(1.0);
 
     // ---- the shadow ----
     float shade = fallen * fallen * mix(0.42, 0.20, light) * (1.0 - c.pane);
@@ -201,25 +235,28 @@ void main() {
             float to = smoothstep(live.x, live.x + live.y, px.y);
             if (to > 0.0) behind = mix(behind, decode(smoothly(liveDeep, at * liveMap.zw + liveMap.xy)), to);
         }
-        behind = min(mix(behind, mean, 0.28), 1.0);
+        behind = min(mix(behind, mean, 0.14), 1.0);
         float y = dot(behind, LUMA);
         vec3  own = behind - y;
+        // Dimmed, a white cloud would turn to mud: what has little color of its own takes that of the whole
+        float ym  = max(dot(mean, LUMA), 0.02);
+        own = mix(own, (mean - ym) * y / ym, 0.75 * smoothstep(0.30, 0.06, (peak(own) + peak(-own)) / max(y, 0.05)));
         vec3  milk;
         if (light > 0.5) {
             float to = mix(0.80 + 0.13 * y, 0.955, 0.70 * c.chip);
             milk = to + own * mix(0.50, 0.34, c.chip);
         } else {
-            float to = 0.115 + 0.225 * pow(y, 0.85) + 0.072 * c.chip;
+            float to = 0.165 + 0.215 * pow(y, 0.8) + 0.066 * c.chip;
             milk = to + own * min(1.25 * to / max(y, 0.06), 1.7);
         }
         if (c.dyed > 0.0) {
-            // (over a word the dye is what is left when the word is taken away)
-            vec3 dye = pure(max(d.rgb - c.type * TYPE * d.rgb / max(peak(d.rgb), 1e-3) * step(0.3, c.type), vec3(1e-3)));
-            float to = mix(0.40, 0.76, light) + 0.10 * (y - 0.4);
-            vec3 deep = fit(to + (dye - dot(dye, LUMA)) * mix(0.62, 0.42, light));
-            milk = mix(milk, deep, 0.88 * c.dyed);
+            vec3 on = pure(max(bare.rgb - under.type * TYPE, 0.0) + 1e-4);
+            float to = mix(0.42, 0.72, light) + 0.08 * (y - 0.4);
+            milk = mix(milk, fit(to + (on - dot(on, LUMA)) * mix(0.70, 0.60, light)), 0.92 * c.dyed);
         }
         milk = fit(milk);
+        // White has to stand out on it, whatever is behind
+        if (light < 0.5) milk *= pow(min(1.0, 0.172 / max(lum(milk), 1e-4)), 1.0 / 2.2);
 
         // ---- the edge ----
         // One hairline, bright where it faces the brightest place of the wallpaper
@@ -246,17 +283,6 @@ void main() {
 
         // ---- clear ----
         if (c.type > 0.003) {
-            // Quiet type is as thin all over; at an edge the same number means something else.
-            // What tells is the most there is around
-            float most = c.type;
-            for (int i = 0; i < 8; i++) {
-                vec2 way = vec2(cos(float(i) * 0.7854 + 0.39), sin(float(i) * 0.7854 + 0.39));
-                vec4 o = painted((at + way * 1.9 * scale) / frame);
-                if (o.a < 0.99) most = max(most, read(o).type);
-            }
-            float stout = far.g > 0.004 ? far.r / far.g : 0.0;
-            float large = smoothstep(0.58, 0.80, stout);
-            vec3  dye   = d.rgb / max(peak(d.rgb), 1e-3);
             float dyed  = smoothstep(0.06, 0.24, 1.0 - min(dye.r, min(dye.g, dye.b)));
             float on    = lum(ground);
 
@@ -266,7 +292,7 @@ void main() {
             vec3  tint = pure(air + 0.02);
             vec3  small = light > 0.5 ? fit(vec3(0.085) + (tint - dot(tint, LUMA)) * 0.10)
                                       : fit(vec3(0.955) + (tint - dot(tint, LUMA)) * 0.16);
-            small = mix(small, light > 0.5 ? fit(0.30 + (pure(dye) - dot(pure(dye), LUMA)) * 0.62) : fit(max(dot(dye, LUMA), 0.72) + (dye - dot(dye, LUMA)) * 1.05), dyed);
+            small = mix(small, light > 0.5 ? fit(0.30 + (pure(dye) - dot(pure(dye), LUMA)) * 0.62) : fit(max(dot(dye, LUMA), 0.80) + (dye - dot(dye, LUMA)) * 0.80), dyed);
             vec3  ink = small;
 
             if (large > 0.0) {
@@ -282,7 +308,8 @@ void main() {
                 // All its tones, moved to where they stand out: dark places of the picture
                 // stay the darkest of the word, but never fall into the milk
                 float least = pow(clamp((light > 0.5 ? (on + 0.05) / 3.4 - 0.05 : 3.4 * (on + 0.05) - 0.05), 0.0, 1.0), 1.0 / 2.2);
-                float tone  = ys * 1.35 / (ys + 0.35);
+                // (half of it against its own surroundings, or a bright sky would be one white)
+                float tone  = clamp(mix(ys * 1.35 / (ys + 0.35), 0.55 + 1.5 * (ys - ya), 0.5), 0.0, 1.0);
                 float to2   = light > 0.5 ? mix(0.05, least, tone) : mix(least, 1.0, tone);
                 vec3  view  = fit(to2 + hue * clamp(to2 / max(ys, 0.10), 0.9, 2.4));
                 vec3  stain = light > 0.5 ? fit(mix(0.18, 0.40, tone) + (pure(dye) - dot(pure(dye), LUMA)) * 0.62) : fit(to2 + (dye - dot(dye, LUMA)) * 1.1 + hue * 0.35);
@@ -291,8 +318,8 @@ void main() {
                 // the milk has a thickness: at the side of the light its edge throws a little shade
                 vec2  sun = source.xy * frame - at;
                 sun /= max(length(sun), 200.0 * scale);
-                float wall = texture(filmTex, v_texcoord + sun * 3.2 * scale / sizePx).r;
-                ink *= 1.0 - 0.16 * large * (1.0 - wall) * (1.0 - light);
+                float wall = texture(filmTex, v_texcoord + sun * 2.4 * scale / sizePx).r;
+                ink *= 1.0 - 0.08 * (1.0 - wall) * (1.0 - light);
             }
             // (quiet type steps back only as far as it can still be read)
             float full = smoothstep(0.45, 0.95, most);
@@ -302,7 +329,7 @@ void main() {
             ground = mix(ground, ink, clamp(c.type / max(most, 0.02), 0.0, 1.0) * smoothstep(0.0, 0.30, most));
         }
         ground += (hash(gl_FragCoord.xy) - 0.5) / 255.0;
-        ground = mix(ground, d.rgb / max(d.a, 1e-3), c.picture);
+        ground = mix(ground, clamp(d.rgb / max(c.picture, 1e-3), 0.0, 1.0), c.picture);
         float whole = max(solid, c.type);
         col   = clamp(ground, 0.0, 1.0) * whole + col * (1.0 - whole);
         alpha = whole + shade * (1.0 - whole);

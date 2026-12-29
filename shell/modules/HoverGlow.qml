@@ -5,6 +5,7 @@
 // no outline of its own inside. It watches the pointer by itself. Tall cards
 // take HoverCard, list rows and grid cells HoverField. In the bar's pills it
 // covers only what a click would hit (GroupPill, bar/Hotspot.qml).
+// Milk: no light, the glass there is a chip.
 // =============================================================================
 import QtQuick
 import "../theme"
@@ -54,7 +55,10 @@ Rectangle {
         const a = level(pos(k) * width);
         return Qt.rgba(tint.r, tint.g, tint.b, a);
     }
-    gradient: Gradient {
+    color: !Theme.milk ? "transparent" : onAccent ? Qt.rgba(1, 1, 1, 0.12) : Theme.chip
+    gradient: Theme.milk ? null : light
+    Gradient {
+        id: light
         orientation: Gradient.Horizontal
         GradientStop { position: glow.pos(-1); color: glow.shade(-1) }
         GradientStop { position: glow.pos(-0.8); color: glow.shade(-0.8) }

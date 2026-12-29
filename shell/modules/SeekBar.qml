@@ -62,7 +62,7 @@ Item {
         height: bar.hot && bar.able ? 18 : 10
         Behavior on height { Spring { kind: "snappy" } }
         radius: Theme.pill
-        color: Theme.trace(Theme.text, 0.16)
+        color: Theme.milk ? Theme.cardTrack : Theme.trace(Theme.text, 0.16)
 
         HoverGlow { watch: bar; reach: 110; active: bar.able && !bar.dragging }
 

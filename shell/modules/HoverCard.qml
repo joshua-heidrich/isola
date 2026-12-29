@@ -45,18 +45,21 @@ Shape {
     Behavior on opacity { NumberAnimation { duration: glow.lit ? Theme.animFast : 2 * Theme.animSheet; easing.type: Easing.OutCubic } }
     preferredRendererType: Shape.CurveRenderer
 
+    RadialGradient {
+        id: light
+        centerX: glow.cx; centerY: glow.cy; centerRadius: glow.reach
+        focalX: glow.cx; focalY: glow.cy
+        GradientStop { position: 0; color: glow.shade(1) }
+        GradientStop { position: 0.25; color: glow.shade(0.85) }
+        GradientStop { position: 0.5; color: glow.shade(0.5) }
+        GradientStop { position: 0.75; color: glow.shade(0.15) }
+        GradientStop { position: 1; color: glow.shade(0) }
+    }
     ShapePath {
         strokeColor: "transparent"
         strokeWidth: -1
-        fillGradient: RadialGradient {
-            centerX: glow.cx; centerY: glow.cy; centerRadius: glow.reach
-            focalX: glow.cx; focalY: glow.cy
-            GradientStop { position: 0; color: glow.shade(1) }
-            GradientStop { position: 0.25; color: glow.shade(0.85) }
-            GradientStop { position: 0.5; color: glow.shade(0.5) }
-            GradientStop { position: 0.75; color: glow.shade(0.15) }
-            GradientStop { position: 1; color: glow.shade(0) }
-        }
+        fillColor: glow.onAccent ? Qt.rgba(1, 1, 1, 0.12) : Theme.chip
+        fillGradient: Theme.milk ? null : light
         PathRectangle { width: glow.width; height: glow.height; radius: Math.min(glow.radius, glow.width / 2, glow.height / 2) }
     }
 }

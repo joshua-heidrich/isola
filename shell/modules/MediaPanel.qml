@@ -28,7 +28,7 @@ IslandPanel {
 
     panelWidth: Theme.islandWide
     cascade: deck
-    readonly property int deckHeight: Theme.liquid ? 330 : 232
+    readonly property int deckHeight: Theme.liquid ? 330 : Theme.milk ? 252 : 232
     readonly property int browseHeight: 420
     panelHeight: player === null ? 200 : deckHeight + (browsing ? browseHeight : 0)
     focusTarget: content
@@ -93,7 +93,7 @@ IslandPanel {
         }
 
         // ---- Ambient backdrop: the album art, heavily blurred and veiled.
-        // Glass/blur only - solid and flat keep their clean opaque base.
+        // Blur and designs only - solid and flat keep their clean opaque base, milk is its own.
         ClippingRectangle {
             // Grows and shrinks together with the box around it
             width: parent.width
@@ -101,8 +101,8 @@ IslandPanel {
             Behavior on height { enabled: media.expanded; Spring { kind: "smooth" } }
             radius: Theme.islandRadius
             color: "transparent"
-            visible: media.player !== null && opacity > 0
-            opacity: Theme.translucent && !Theme.liquid ? 1 : 0
+            visible: media.player !== null && opacity > 0 && !Theme.milk
+            opacity: Theme.translucent && !Theme.clearType ? 1 : 0
             Behavior on opacity { NumberAnimation { duration: Theme.animBase; easing.type: Easing.OutCubic } }
 
             // Larger than the island: a blur fades out towards its own edges
@@ -111,11 +111,11 @@ IslandPanel {
                 y: -80
                 width: parent.width + 160
                 height: media.deckHeight + media.browseHeight + 160
-                source: media.player?.trackArtUrl ?? ""
+                source: Theme.clearType ? "" : media.player?.trackArtUrl ?? ""
                 fillMode: Image.PreserveAspectCrop
                 asynchronous: true
                 retainWhileLoading: true
-                layer.enabled: true
+                layer.enabled: !Theme.clearType
                 layer.effect: MultiEffect {
                     blurEnabled: true
                     blur: 1.0
@@ -187,14 +187,14 @@ IslandPanel {
             visible: media.player !== null
             anchors { left: parent.left; right: parent.right; top: parent.top; margins: 18 }
             height: media.deckHeight - 36
-            spacing: Theme.liquid ? 44 : 22
+            spacing: Theme.liquid ? 44 : Theme.milk ? 28 : 22
 
             // Cover with crossfade on track change; it steps back a little
             // while the music rests, and comes forward again with it
             Item {
                 Layout.alignment: Qt.AlignVCenter
                 Layout.minimumWidth: implicitWidth
-                implicitWidth: Theme.liquid ? 276 : 196
+                implicitWidth: Theme.liquid ? 276 : Theme.milk ? 216 : 196
                 implicitHeight: implicitWidth
                 scale: media.playing ? 1 : 0.88
                 Behavior on scale { Spring { kind: "sheet" } }
@@ -277,8 +277,8 @@ IslandPanel {
                 Text {
                     Layout.fillWidth: true
                     text: media.player?.trackTitle || "Nothing playing"
-                    color: Theme.text
-                    font { family: Theme.headFont; pixelSize: Theme.liquid ? 62 : Theme.fontTitle; bold: true }
+                    color: Theme.figure
+                    font { family: Theme.headFont; pixelSize: Theme.liquid ? 62 : Theme.milk ? 42 : Theme.fontTitle; weight: Theme.milk ? Font.ExtraBold : Font.Bold }
                     elide: Text.ElideRight
                 }
                 Text {
@@ -328,8 +328,8 @@ IslandPanel {
                     GlyphButton { text: "󰒮"; onClicked: media.player?.previous() }
 
                     Plate {
-                        implicitWidth: 50
-                        implicitHeight: 50
+                        implicitWidth: Theme.milk ? 56 : 50
+                        implicitHeight: implicitWidth
                         radius: Theme.pill
                         color: Theme.fill
                         scale: playArea.pressed ? 0.88 : (playArea.containsMouse ? 1.06 : 1)

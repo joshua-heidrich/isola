@@ -48,6 +48,7 @@ Item {
             radius: field.radius
             color: Theme.veil(Theme.textDim, 0.14)
             HoverCard {
+                visible: opacity > 0 && !Theme.milk
                 lit: !sense.spent || sense.pressed
                 pressed: sense.pressed
                 reach: field.reach

@@ -39,6 +39,7 @@ struct SWall {
     uint64_t   frame    = 0, wanted = 0;
 };
 std::unordered_map<MONITORID, SWall> g_walls;
+SP<Render::IFramebuffer>             g_between; // of soften(), of no use after it
 
 bool                                      compileAll() {
     return compile(g_milk, MILK_FRAG, nullptr) && compile(g_film, MILK_FRAG, "FILM") && compile(g_light, LIGHT_FRAG, nullptr);
@@ -56,7 +57,7 @@ bool film(Render::CRenderContext& ctx, const SDraw& data, const CRegion& damage,
     const auto at = [](int size, int by) { return std::max((size + by - 1) / by, 1); };
     const bool fresh = f.box != data.box || !f.quarter;
     if (!allocate(f.quarter, at(w, 4), at(h, 4), DRM_FORMAT_ABGR8888) || !allocate(f.eighth, at(w, 8), at(h, 8), DRM_FORMAT_ABGR8888) ||
-        !allocate(f.sizeRaw, at(w, 16), at(h, 16), DRM_FORMAT_ABGR16161616F) || !allocate(f.size, at(w, 16), at(h, 16), DRM_FORMAT_ABGR16161616F) ||
+        !allocate(f.between, at(w, 16), at(h, 16), DRM_FORMAT_ABGR16161616F) || !allocate(f.far, at(w, 16), at(h, 16), DRM_FORMAT_ABGR16161616F) ||
         !allocate(f.middle, at(w, 16), at(h, 16), DRM_FORMAT_ABGR16161616F))
         return false;
     f.box = data.box;
@@ -92,9 +93,9 @@ bool film(Render::CRenderContext& ctx, const SDraw& data, const CRegion& damage,
     glUniform2f(g_film.at("uvOffset"), data.box.x / data.drawn->m_size.x, data.box.y / data.drawn->m_size.y);
     pass(0, data.drawn, f.quarter, 4, 8);
     pass(1, f.quarter, f.eighth, 8, 16);
-    pass(2, f.eighth, f.sizeRaw, 16, 32);
-    pass(3, f.sizeRaw, f.size, 16, 64);
-    pass(4, f.size, f.middle, 16, 64);
+    pass(2, f.eighth, f.between, 16, 32);
+    pass(3, f.between, f.far, 16, 64);
+    pass(4, f.far, f.middle, 16, 64);
 
     g_pHyprOpenGL->scissor(ctx, nullptr);
     glBindVertexArray(0);
@@ -127,6 +128,7 @@ void capture(Render::CRenderContext& ctx, const PHLMONITOR& monitor, const SP<Re
     buildPyramid(ctx, wall.half, wall.map, wall.pyramid, 1.0f, wall.sharp, source);
     if (!wall.pyramid.ready())
         return;
+    soften(ctx, wall.pyramid, wall.deep, source);
 
     scissorOff();
     bindTexture(0, wall.sharp->getTexture(), GL_LINEAR_MIPMAP_LINEAR);
@@ -239,11 +241,40 @@ void queueCapture(Render::CRenderContext& ctx) {
 
 const SWallpaper* wallpaper(MONITORID monitor) {
     const auto it = g_walls.find(monitor);
-    return it != g_walls.end() && it->second.picture.light && it->second.picture.pyramid.ready() ? &it->second.picture : nullptr;
+    return it != g_walls.end() && it->second.picture.light && it->second.picture.deep ? &it->second.picture : nullptr;
 }
 
 void forget(MONITORID monitor) {
     g_walls.erase(monitor);
+}
+
+void soften(Render::CRenderContext& ctx, const SPyramid& pyramid, SP<Render::IFramebuffer>& deep, const SP<Render::IFramebuffer>& caller) {
+    const auto& from = pyramid.steps[3];
+    if (!from || !from->getTexture() || !compileAll())
+        return;
+    const int width = static_cast<int>(from->m_size.x), height = static_cast<int>(from->m_size.y);
+    if (!allocate(g_between, width, height, DRM_FORMAT_ABGR16161616F) || !allocate(deep, width, height, DRM_FORMAT_ABGR16161616F))
+        return;
+
+    Diagnostics::CScopedStageTimer stageTimer(ctx, Diagnostics::EStage::BlurBackground);
+    scissorOff();
+    g_pHyprRenderer->blend(false);
+    auto shader = g_pHyprOpenGL->useShader(g_film.shader);
+    shader->setUniformMatrix3fv(SHADER_PROJ, 1, GL_FALSE, FULLSCREEN);
+    glBindVertexArray(shader->getUniformLocation(SHADER_SHADER_VAO));
+    g_pHyprOpenGL->setViewport(0, 0, width, height);
+    glUniform1i(g_film.at("tex"), 0);
+    glUniform1i(g_film.at("mode"), 5);
+    for (int i = 0; i < 2; i++) {
+        g_pHyprOpenGL->bindFramebuffer(GL_FRAMEBUFFER, fbId(i == 0 ? g_between : deep));
+        bindTexture(0, (i == 0 ? from : g_between)->getTexture());
+        glUniform2f(g_film.at("texel"), i == 0 ? 1.0f / width : 0.0f, i == 0 ? 0.0f : 1.0f / height);
+        glDrawArrays(GL_TRIANGLE_STRIP, 0, 4);
+    }
+    glBindVertexArray(0);
+    g_pHyprRenderer->blend(true);
+    g_pHyprOpenGL->bindFramebuffer(GL_FRAMEBUFFER, fbId(caller));
+    g_pHyprOpenGL->setViewport(0, 0, static_cast<int>(caller->m_size.x), static_cast<int>(caller->m_size.y));
 }
 
 std::optional<CBox> windowsBehind(PHLMONITOR monitor, const CRegion& panes) {
@@ -311,14 +342,14 @@ bool draw(Render::CRenderContext& ctx, const SDraw& data, const SResolveContext&
         bindTexture(unit, from->getTexture(), filter);
         glUniform1i(at(name), unit++);
     };
-    const auto& deep = data.wall.pyramid.steps[2];
+    const auto& deep = data.wall.deep;
     bind("drawnTex", data.drawn);
     bind("wallTex", data.wall.sharp, GL_LINEAR_MIPMAP_LINEAR);
     bind("wallDeep", deep);
-    bind("liveDeep", data.live ? data.live->steps[2] : deep);
+    bind("liveDeep", data.live ? data.live : deep);
     bind("lightTex", data.wall.light);
     bind("filmTex", data.film.quarter);
-    bind("sizeTex", data.film.size);
+    bind("farTex", data.film.far);
     bind("middleTex", data.film.middle);
     g_pHyprOpenGL->setActiveTexture(GL_TEXTURE0);
 
@@ -354,6 +385,7 @@ void destroy() {
         *program = {};
     }
     g_walls.clear();
+    g_between.reset();
 }
 
 } // namespace Liquid::Milk

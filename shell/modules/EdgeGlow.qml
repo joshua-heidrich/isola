@@ -21,7 +21,7 @@ Shape {
     function shade(a) { return Qt.rgba(tint.r, tint.g, tint.b, a * strength); }
 
     opacity: on ? 1 : 0
-    visible: opacity > 0 && !Theme.liquid
+    visible: opacity > 0 && !Theme.clearType
     Behavior on opacity { NumberAnimation { duration: glow.on ? Theme.animBase : 2 * Theme.animSheet; easing.type: Easing.OutCubic } }
     preferredRendererType: Shape.CurveRenderer
 

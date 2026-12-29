@@ -41,7 +41,8 @@ Singleton {
     //   pane   Theme.bg, only ever over nothing
     //   chip   chip, card, veil(): a control on a pane. fill, dye(): one that is on
     //   type   text, accent, level(), glass(): white or a pure color, always light,
-    //          in the light scheme too. trace() for tracks and lines
+    //          in the light scheme too. figure for what is as large as a headline,
+    //          trace() for tracks and lines
     // What keeps its own colors (covers, app icons) is painted opaque, and what lies
     // on such a picture takes the solid colors.
     // SCENES: no panes, letters, digits and signs are cut from glass themselves
@@ -66,13 +67,16 @@ Singleton {
     readonly property color pane: Qt.rgba(0, 0, 0, 0.30)
     readonly property color chip: Qt.rgba(0, 0, 0, 0.2857)
     readonly property real quiet: 0.62   // type that steps back
+    // Letters and digits large enough to hold a picture: milk.frag looks right through
+    // them. From about 30 px on, extra bold
+    readonly property color figure: milk ? Qt.rgba(1, 1, 0.94, 0.9) : text
     // A color at full strength: its brightest channel is 1
     function type(c, strength) {
         const m = Math.max(c.r, c.g, c.b);
         return m < 0.02 ? Qt.rgba(1, 1, 1, 0.9 * strength) : Qt.rgba(c.r / m, c.g / m, c.b / m, 0.9 * strength);
     }
     // A chip dyed in it
-    function dye(c) { const m = Math.max(c.r, c.g, c.b, 0.02); return Qt.rgba(0.431 * c.r / m, 0.431 * c.g / m, 0.431 * c.b / m, 0.4643); }
+    function dye(c) { const m = Math.max(c.r, c.g, c.b, 0.02); return Qt.rgba(0.35 * c.r / m, 0.35 * c.g / m, 0.35 * c.b / m, 0.5714); }
     // A track, a grid line: something thin that has to stay
     function trace(c, a) { return milk ? type(c, Math.min(0.62, 1.5 * a)) : liquid ? Qt.rgba(c.r, c.g, c.b, 0.06 + 0.44 * Math.min(0.6, 1.9 * a)) : Qt.rgba(c.r, c.g, c.b, a); }
     // A color that only glows on the desk: `a` is 0..1
