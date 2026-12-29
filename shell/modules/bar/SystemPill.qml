@@ -113,10 +113,8 @@ GroupPill {
         }
 
 
-        MouseArea {
+        Hotspot {
             id: sysArea
-            anchors.fill: parent
-            hoverEnabled: true
             onClicked: sys.clicked()
         }
     }

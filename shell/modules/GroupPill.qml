@@ -4,6 +4,9 @@
 // side). `present` fades and scales the pill in and out instead of a hard
 // show/hide - trigger pills that hide behind their island override opacity
 // directly and stay laid out.
+// The hover light lies on what a click would hit, not on the whole pill: the
+// Hotspot under the pointer reports itself in `spot`, and the light takes its
+// place and springs from one to the next.
 // With `glide`, the selection is one accent capsule that springs from
 // segment to segment (like an iOS segmented control) instead of each
 // selected segment painting its own fill: point `selected` at the selected
@@ -26,6 +29,9 @@ Rectangle {
     // easing on top of that lags behind, and labels spill over the edge
     property bool easeWidth: true
     property Item selected: null
+    property Item spot: null        // the Hotspot under the pointer
+    readonly property real edgeLeft: leftFilled ? 0 : 8
+    readonly property real edgeRight: rightFilled ? 0 : 8
 
     // How much of a segment's label the capsule covers right now (0..1,
     // faded with the capsule). Bind a Seg's fg to it to invert the label
@@ -72,7 +78,7 @@ Rectangle {
     // A little breathing room at the outer left/right edges - except
     // next to a filled edge segment, which forms the pill cap itself
     implicitWidth: grpRow.implicitWidth
-        + (leftFilled ? 0 : 8) + (rightFilled ? 0 : 8)
+        + edgeLeft + edgeRight
     Behavior on implicitWidth { enabled: grp.easeWidth; NumberAnimation { duration: Theme.animFast; easing.type: Easing.OutCubic } }
 
     visible: present || opacity > 0
@@ -86,9 +92,38 @@ Rectangle {
         anchors.fill: parent
     }
 
-    // One light for the whole pill: it glides across the segments and runs
-    // to the pill's own edge
-    HoverGlow {}
+    // ---- The light ----
+    // Position of something inside the pill, following every move on the way
+    function within(item) {
+        let x = 0;
+        for (let i = item; i && i !== grp; i = i.parent) x += i.x;
+        return x;
+    }
+    HoverGlow {
+        id: light
+        // The last spot, kept while the light goes out
+        property Item target: null
+        property bool gliding: false
+
+        anchors.fill: undefined
+        x: target ? grp.within(target) : 0
+        width: target ? target.width - target.cut : 0
+        height: grp.height
+        radius: 999
+        watch: grp
+        offset: x
+        aimed: grp.spot !== null
+        rest: 0.17
+        Behavior on x { enabled: light.gliding; Spring { kind: "snappy" } }
+        Behavior on width { enabled: light.gliding; Spring { kind: "snappy" } }
+        Timer { id: lightGlide; interval: Theme.springs.snappy.ms; onTriggered: light.gliding = false }
+    }
+    onSpotChanged: {
+        if (!spot || spot === light.target) return;
+        light.gliding = light.target !== null && light.opacity > 0.3;
+        if (light.gliding) lightGlide.restart();
+        light.target = spot;
+    }
 
     // ---- Gliding selection capsule ----
     Rectangle {
@@ -115,6 +150,13 @@ Rectangle {
         Behavior on x { enabled: thumb.gliding; Spring { kind: "snappy" } }
         Behavior on width { enabled: thumb.gliding; Spring { kind: "snappy" } }
 
+        // On the filled segment the light is white, like on every accent fill
+        HoverGlow {
+            watch: grp
+            offset: thumb.x
+            onAccent: true
+            aimed: grp.spot !== null && grp.spot.segment === thumb.target
+        }
         Timer {
             id: glideEnd
             interval: Theme.springs.snappy.ms
@@ -135,7 +177,7 @@ Rectangle {
 
     Row {
         id: grpRow
-        x: grp.leftFilled ? 0 : 8
+        x: grp.edgeLeft
         anchors.verticalCenter: parent.verticalCenter
         spacing: 5
         Behavior on x { NumberAnimation { duration: Theme.animFast; easing.type: Easing.OutCubic } }

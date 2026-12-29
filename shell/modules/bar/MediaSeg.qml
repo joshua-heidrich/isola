@@ -86,6 +86,13 @@ Rectangle {
         Spring { target: seg; property: "roll"; to: 0; kind: "smooth" }
     }
 
+    // Below the buttons: everything else opens the island
+    Hotspot {
+        id: area
+        cut: seg.control * controls.width      // the buttons have a capsule of their own
+        onClicked: seg.clicked()
+    }
+
     // Labels never spill over the pill while the width is on its way
     Item {
         anchors.fill: parent
@@ -102,14 +109,6 @@ Rectangle {
             font { family: Theme.font; pixelSize: Theme.fontSize + 1; bold: true }
             opacity: seg.open ? 0 : 1
             Behavior on opacity { NumberAnimation { duration: Theme.animBase; easing.type: Easing.OutCubic } }
-        }
-
-        // Below the buttons: everything else opens the island
-        MouseArea {
-            id: area
-            anchors.fill: parent
-            hoverEnabled: true
-            onClicked: seg.clicked()
         }
 
         // ---- The display ----

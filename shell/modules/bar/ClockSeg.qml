@@ -33,5 +33,5 @@ Item {
             font: day.font
         }
     }
-    MouseArea { anchors.fill: parent; hoverEnabled: true; onClicked: seg.clicked() }
+    Hotspot { onClicked: seg.clicked() }
 }

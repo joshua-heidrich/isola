@@ -116,6 +116,7 @@ GroupPill {
             // the hover of the segments below it
             visible: opacity > 0
             enabled: center.volOsd
+            clickable: false
             Behavior on opacity { NumberAnimation { duration: Theme.animBase; easing.type: Easing.OutCubic } }
             readonly property real v: center.sinkAudio?.volume ?? 0
             readonly property bool m: center.sinkAudio?.muted ?? false

@@ -46,15 +46,29 @@ Rectangle {
     implicitWidth: row.implicitWidth + 32
     Behavior on implicitWidth { NumberAnimation { duration: Theme.animFast; easing.type: Easing.OutCubic } }
 
-    // Below the button: a click on the rest
-    MouseArea {
-        id: area
-        anchors.fill: parent
-        hoverEnabled: true
-        onClicked: ev => seg.tail !== "" && ev.x > row.x + tailGlyph.x ? seg.tailClicked() : seg.clicked()
+    // Beside the button, which has an area of its own on top: what is going on
+    // before it, the second value behind it. Without an action the state
+    // itself belongs to the first of the two
+    readonly property bool acting: actionIcon !== ""
+    readonly property real border: row.x + divider.x + divider.width / 2
+    Hotspot {
+        id: main
+        anchors { fill: undefined; top: parent.top; bottom: parent.bottom }
+        x: -seg.edge
+        width: Math.max(0, seg.edge + (seg.acting ? row.x + button.x - button.leftPad
+            : seg.tail !== "" ? seg.border : seg.width + seg.edge))
+        visible: width > 8
+        onClicked: seg.clicked()
     }
-    // The button has an area of its own on top
-    readonly property bool hovered: area.containsMouse || button.over
+    Hotspot {
+        id: second
+        anchors { fill: undefined; top: parent.top; bottom: parent.bottom }
+        x: seg.acting ? row.x + button.x + button.width + button.rightPad : seg.border
+        width: seg.width + seg.edge - x
+        visible: seg.tail !== ""
+        onClicked: seg.tailClicked()
+    }
+    readonly property bool hovered: main.containsMouse || second.containsMouse || button.over
 
     Row {
         id: row
@@ -167,6 +181,7 @@ Rectangle {
         // The process and what it is about on one side, the second value on
         // the other
         Rectangle {
+            id: divider
             anchors.verticalCenter: parent.verticalCenter
             visible: seg.tail !== ""
             opacity: button.hot ? 0 : 1      // the capsule reaches over it

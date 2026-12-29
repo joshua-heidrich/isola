@@ -82,9 +82,7 @@ Rectangle {
     }
 
 
-    MouseArea {
-        anchors.fill: parent
-        hoverEnabled: true
+    Hotspot {
         onClicked: bell.clicked()
     }
 }

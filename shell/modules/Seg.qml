@@ -1,9 +1,10 @@
 // =============================================================================
 // One segment of a GroupPill: bold text, optional fill (`segBg`, e.g. the
-// active workspace), the hover light is the GroupPill's. Colors and width animate.
+// active workspace), the hover light is the GroupPill's (Hotspot). Colors and width animate.
 // =============================================================================
 import QtQuick
 import "../theme"
+import "./bar"
 
 Rectangle {
     id: seg
@@ -19,6 +20,7 @@ Rectangle {
     property bool fgAnimated: true
     readonly property real labelWidth: segLabel.implicitWidth
     readonly property alias hovered: segArea.containsMouse
+    property bool clickable: true
     signal clicked()
 
     radius: 999
@@ -41,11 +43,9 @@ Rectangle {
         font.bold: true
     }
 
-
-    MouseArea {
+    Hotspot {
         id: segArea
-        anchors.fill: parent
-        hoverEnabled: true
+        enabled: seg.clickable
         onClicked: seg.clicked()
     }
 }

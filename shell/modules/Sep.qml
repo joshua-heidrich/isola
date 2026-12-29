@@ -5,6 +5,7 @@ import QtQuick
 import "../theme"
 
 Rectangle {
+    readonly property bool divider: true
     width: 1
     height: 20
     anchors.verticalCenter: parent.verticalCenter

@@ -135,8 +135,11 @@ the power row in quick settings waits for the pointer), and
 hovering lights it up: a soft accent light under the pointer that trails it.
 A press makes it flare, letting go puts it out until the pointer moves on
 (`HoverSense.qml`).
-`HoverGlow.qml` is for pills and flat surfaces (one per `GroupPill`, white on
-accent fills), `HoverCard.qml` for tall cards. List rows, app icons and
+`HoverGlow.qml` is for pills and flat surfaces (white on accent fills),
+`HoverCard.qml` for tall cards. In the bar the light covers what a click would
+hit, not the whole pill: every target is a `bar/Hotspot.qml`, which takes the
+click and gives the light its shape, and the light springs from one to the
+next. List rows, app icons and
 calendar days have no surface at rest; there `HoverField.qml` fades in a
 bounded field with the same light. On the volume and microphone sliders and
 the song's position the light goes out while they are dragged, and the right edge of the fill glows
