@@ -7,10 +7,12 @@ import QtQuick
 import QtQuick.Layouts
 import Quickshell
 import "../theme"
+import "../scenes"
 
 IslandPanel {
     id: menu
     sign: "power"
+    scene: Component { PowerScene { panel: menu } }
 
     panelWidth: 640
     panelHeight: 176

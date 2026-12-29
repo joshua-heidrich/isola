@@ -16,6 +16,7 @@ import Quickshell
 import Quickshell.Services.Mpris
 import Quickshell.Widgets
 import "../theme"
+import "../scenes"
 import "../liquid"
 import "../services"
 import "./media"
@@ -23,6 +24,7 @@ import "./media"
 IslandPanel {
     id: media
     sign: "media"
+    scene: Component { MediaScene { panel: media } }
 
     panelWidth: Theme.islandWide
     cascade: deck
@@ -37,11 +39,12 @@ IslandPanel {
     // ---- The lower half ----
     readonly property bool canBrowse: player?.supportedUriSchemes?.includes("spotify") ?? false
     property bool wantBrowse: false
+    property Item stageBrowse: null      // the one of the glass scene
     readonly property bool browsing: wantBrowse && canBrowse
     function openBrowse(text) {
         if (!canBrowse) return;
         wantBrowse = true;
-        browse.start(text);
+        (stageBrowse ?? browse).start(text);
     }
     function closeBrowse() {
         wantBrowse = false;

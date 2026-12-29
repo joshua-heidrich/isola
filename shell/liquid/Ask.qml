@@ -1,0 +1,69 @@
+// =============================================================================
+// Glass look: a line to type in, as large as a headline and without a field
+// around it. What the text would become (`ghost`) already stands behind it in
+// thin glass. Keys it has no use for go to `keyed`.
+// =============================================================================
+import QtQuick
+import "../theme"
+
+FocusScope {
+    id: ask
+
+    property alias text: input.text
+    property string hint: ""
+    property string ghost: ""           // the whole of it, not only the rest
+    property real size: 110
+    signal edited(string text)
+    signal keyed(var event)
+    readonly property string rest: text !== "" && ghost.toLowerCase().startsWith(text.toLowerCase()) ? ghost.slice(text.length) : ""
+
+    implicitHeight: 1.3 * size
+    focus: true
+    Word {
+        anchors.verticalCenter: parent.verticalCenter
+        width: parent.width
+        text: ask.hint
+        size: ask.size
+        dim: true
+        opacity: input.text === "" ? 1 : 0
+        visible: opacity > 0
+        Behavior on opacity { NumberAnimation { duration: 160 } }
+    }
+    Word {
+        anchors.verticalCenter: parent.verticalCenter
+        x: input.contentWidth + font.letterSpacing
+        width: Math.min(implicitWidth, ask.width - x)
+        visible: text !== "" && width > 60
+        text: ask.rest
+        size: ask.size
+        dim: true
+    }
+    TextInput {
+        id: input
+        anchors.verticalCenter: parent.verticalCenter
+        width: parent.width
+        focus: true
+        clip: contentWidth > width
+        color: Theme.text
+        selectionColor: Theme.trace(Theme.accent, 0.3)
+        selectedTextColor: Theme.accent
+        selectByMouse: true
+        renderType: Text.QtRendering
+        font { family: Theme.font; pixelSize: ask.size; weight: Font.ExtraBold; letterSpacing: -0.045 * ask.size }
+        onTextEdited: ask.edited(text)
+        Keys.onPressed: ev => ask.keyed(ev)
+        cursorDelegate: Rectangle {
+            id: cursor
+            width: 0.075 * ask.size; radius: width / 2
+            color: Theme.accent
+            visible: input.activeFocus && input.text !== ""
+            Behavior on x { SmoothedAnimation { velocity: -1; duration: 90 } }
+            SequentialAnimation on opacity {
+                running: cursor.visible; loops: Animation.Infinite
+                PauseAnimation { duration: 500 }
+                NumberAnimation { to: 0.25; duration: 420; easing.type: Easing.InOutQuad }
+                NumberAnimation { to: 1; duration: 420; easing.type: Easing.InOutQuad }
+            }
+        }
+    }
+}

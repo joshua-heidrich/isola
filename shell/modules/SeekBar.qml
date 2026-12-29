@@ -16,6 +16,7 @@ Item {
     property real length: 0
     property bool playing: false
     property bool able: true            // can be dragged
+    property real mag: 1                // glass: how much larger than in an island
     readonly property bool dragging: held >= 0
     // Where it stands for the reader: under the pointer while dragging
     readonly property real time: dragging ? held * length : position
@@ -38,7 +39,7 @@ Item {
     NumberAnimation { id: glide; target: bar; property: "flow" }
 
     readonly property bool hot: area.containsMouse || area.pressed
-    implicitHeight: 20
+    implicitHeight: 20 * mag
 
     // Glass: a thread with a bead that only comes up to be taken
     Thread {
@@ -47,7 +48,9 @@ Item {
         value: bar.dragging ? bar.held : bar.flow
         lively: bar.dragging
         held: bar.dragging
-        r: bar.dragging ? 12 : bar.hot && bar.able ? 10 : 6
+        height: 34 * bar.mag
+        thick: (bar.dragging ? 4 : 3) * bar.mag
+        r: (bar.dragging ? 12 : bar.hot && bar.able ? 10 : 6) * bar.mag
         opacity: bar.playing || bar.hot ? 1 : 0.7
         Behavior on opacity { NumberAnimation { duration: 2 * Theme.animSheet; easing.type: Easing.OutCubic } }
     }

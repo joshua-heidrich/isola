@@ -1,0 +1,9 @@
+GlassBar 1.0 GlassBar.qml
+CalendarScene 1.0 CalendarScene.qml
+WeatherScene 1.0 WeatherScene.qml
+MediaScene 1.0 MediaScene.qml
+NotificationScene 1.0 NotificationScene.qml
+LauncherScene 1.0 LauncherScene.qml
+PowerScene 1.0 PowerScene.qml
+CaptureScene 1.0 CaptureScene.qml
+PasswordScene 1.0 PasswordScene.qml

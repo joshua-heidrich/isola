@@ -18,6 +18,7 @@ import re
 import sys
 from pathlib import Path
 
+import pathops
 from fontTools import subset
 from fontTools.pens.ttGlyphPen import TTGlyphPen
 from fontTools.ttLib import TTFont
@@ -25,8 +26,10 @@ from fontTools.ttLib.tables._c_m_a_p import CmapSubtable
 from shapely.geometry import LineString, Point, Polygon
 from shapely.ops import unary_union
 
-# style: weight of the strokes of the signs, 1/1000 em
-WEIGHTS = {"Regular": 76, "Medium": 84, "SemiBold": 94, "Bold": 106, "ExtraBold": 118}
+# style: the letters it is made of, and the weight of the strokes of the signs in
+# 1/1000 em. Light needs a body to run through: what is regular here is as heavy
+# as the bold of other typefaces
+WEIGHTS = {"Regular": ("Bold", 106), "Medium": ("Bold", 110), "SemiBold": ("Bold", 112), "Bold": ("ExtraBold", 122), "ExtraBold": ("ExtraBold", 130)}
 UNIT = 39            # size of a step of the 24 box
 CENTER = (300, 357)  # of an advance of 600, halfway up the capitals
 
@@ -37,7 +40,7 @@ sun = lambda r, a, b, n=8, off=0: f"@ 12 12 {r} " + " ".join(
 SLASH = " ! M3.5 3.5 L20.5 20.5"     # `!`: cuts a gap into what is below, then draws
 CLOUD = "F M7 {b} C0.6 {b} 0.9 {m} 6.4 {m} C7.4 {t} 16.8 {t} 17.7 {n} C23.4 {n} 23 {b} 17.4 {b} Z"
 cloud = lambda dy=0: CLOUD.format(b=18.6 + dy, m=10.4 + dy, t=3.2 + dy, n=10.0 + dy)
-BELL = "F M12 3 C8.2 3 6 5.8 6 9.3 C6 13.6 4.6 15.4 3.6 16.8 H20.4 C19.4 15.4 18 13.6 18 9.3 C18 5.8 15.8 3 12 3 Z M12 3 V2 ! M9.8 20.6 C10.6 21.6 13.4 21.6 14.2 20.6"
+BELL = "F M12 2.6 C8.4 2.6 6.2 5.2 6.2 8.6 C6.2 12.4 5 14 4 15.4 H20 C19 14 17.8 12.4 17.8 8.6 C17.8 5.2 15.6 2.6 12 2.6 Z M10.6 21 H13.4"
 SHIELD = "M12 2.8 L20 5.7 V11.4 C20 16.4 16.8 19.8 12 21.6 C7.2 19.8 4 16.4 4 11.4 V5.7 Z"
 SPEAKER = "F M3.4 9.2 H7 L12 4.6 V19.4 L7 14.8 H3.4 Z "
 WAVE1, WAVE2 = "M15.6 9 C17.2 10.8 17.2 13.2 15.6 15 ", "M18.4 6 C21.8 9.5 21.8 14.5 18.4 18 "
@@ -68,7 +71,7 @@ SIGNS = {
     0xF030C: "R 2 5.4 20 13.4 3.8 @ 6.4 9.8 1.15 @ 10.1 9.8 1.15 @ 13.9 9.8 1.15 @ 17.6 9.8 1.15 M8 14.6 H16",
     0xF033E: "F R 4.6 10.4 14.8 10.8 3.6 M7.8 11 V7.6 C7.8 1.8 16.2 1.8 16.2 7.6 V11", 0xF033F: "F R 4.6 10.4 14.8 10.8 3.6 M7.8 11 V7.4 C7.8 2 14.6 1.2 16 5.6",
     0xF0349: "O 10.2 10.2 6.8 M15.4 15.4 L21 21",
-    0xF035B: "R 2.4 6.6 19.2 9.6 2.6 M7 9.8 V13 M12 9.8 V13 M17 9.8 V13 M6 16.2 V19.4 M10 16.2 V19.4 M14 16.2 V19.4 M18 16.2 V19.4",
+    0xF035B: "R 2.4 6.6 19.2 9.6 2.6 M7 9.8 V13 M12 9.8 V13 M17 9.8 V13 M7 16.2 V19.8 M12 16.2 V19.8 M17 16.2 V19.8",
     0xF0EE0: "R 5.6 5.6 12.8 12.8 3.2 F R 9.8 9.8 4.4 4.4 1.2 M9 5.6 V2.6 M15 5.6 V2.6 M9 21.4 V18.4 M15 21.4 V18.4 M2.6 9 H5.6 M2.6 15 H5.6 M18.4 9 H21.4 M18.4 15 H21.4",
     0xF08AE: "R 2.4 6 19.2 11.4 3 @ 8.8 11.7 2.9 M14.8 9.6 V13.8 M18 9.6 V13.8 M5.4 17.4 V20.6 M9 17.4 V20.6",
     0xF036C: "F R 8.6 2.4 6.8 12.2 3.4 M5 11.4 C5 19.8 19 19.8 19 11.4 M12 17.8 V21.4", 0xF036D: "F R 8.6 2.4 6.8 12.2 3.4 M5 11.4 C5 19.8 19 19.8 19 11.4 M12 17.8 V21.4" + SLASH,
@@ -96,8 +99,8 @@ SIGNS = {
     0xF0590: cloud(1), 0xF0591: cloud(-2.6) + " M5 20.6 H19", 0xF0593: cloud(-2.8) + " ! M13 11.4 L10 16.4 H14 L11.4 21.4",
     0xF0594: MOON, 0xF0904: MOON,
     0xF0595: "@ 15.8 8.2 3.6 M15.8 2.6 V1.6 M20.0 4.0 L20.8 3.2 M21.4 8.2 H22.4 M11.6 4.0 L10.8 3.2 ! " + cloud(2.2),
-    0xF0596: cloud(-2.8) + " M7 18.8 L5.8 21.6 M11 18.8 L9.8 21.6 M15 18.8 L13.8 21.6 M19 18.8 L17.8 21.6",
-    0xF0597: cloud(-2.8) + " M8.4 18.8 L7.2 21.6 M12.8 18.8 L11.6 21.6 M17.2 18.8 L16 21.6", 0xF0598: cloud(-2.8) + " @ 7.4 19.4 1.2 @ 12 21.2 1.2 @ 16.6 19.4 1.2",
+    0xF0596: cloud(-3.4) + " M6.8 19 L5.6 22.2 M12.6 19 L11.4 22.2 M18.4 19 L17.2 22.2",
+    0xF0597: cloud(-3.4) + " M9.4 19 L8.2 22.2 M15.8 19 L14.6 22.2", 0xF0598: cloud(-3.4) + " @ 7 20.2 1.5 @ 12 21.4 1.5 @ 17 20.2 1.5",
     0xF059B: "M2.8 16.6 H21.2 M6.6 20.8 H17.4 F M6.4 16.4 C6.4 9 17.6 9 17.6 16.4 Z M12 2.4 V7 M9.4 4.8 L12 7.2 L14.6 4.8", 0xF059C: "M2.8 16.6 H21.2 M6.6 20.8 H17.4 F M6.4 16.4 C6.4 9 17.6 9 17.6 16.4 Z M12 7.4 V2.8 M9.4 5 L12 2.6 L14.6 5",
     0xF059D: "M2.8 9 H13.6 C17.6 9 17.4 3.4 13.8 3.4 C12.4 3.4 11.4 4 11 5 M2.8 13.2 H18 C22.4 13.2 22.2 19 18.4 19 C17 19 16 18.4 15.6 17.4 M2.8 17.4 H10 C13 17.4 13 21.6 10.4 21.6 C9.4 21.6 8.6 21.2 8.2 20.4",
     0xF05A9: WIFI, 0xF0928: WIFI, 0xF092E: WIFI + SLASH,
@@ -248,14 +251,25 @@ def outline(shape, dx=0, dy=0):
     return pen.glyph()
 
 
-def build(source, target, style, w):
-    font = TTFont(source / f"JetBrainsMonoNerdFont-{style}.ttf")
+def build(source, target, style, letters, w):
+    font = TTFont(source / f"JetBrainsMonoNerdFont-{letters}.ttf")
     options = subset.Options(drop_tables=["DSIG", "PfEd", "FFTM"], layout_features=["kern", "mark", "mkmk", "ccmp", "locl", "zero"], name_IDs=["*"], notdef_outline=True, hinting=False)
     cutter = subset.Subsetter(options)
     # everything but the private use areas; brands and signs that are not drawn
     # here come from the Nerd Font, as fallback
     cutter.populate(unicodes=[c for c in font.getBestCmap() if c < 0x2C00])
     cutter.subset(font)
+    # Letters whose parts overlap show the seam: one outline each
+    glyphs = font.getGlyphSet()
+    for name in font.getGlyphOrder():
+        if font["glyf"][name].isComposite() or font["glyf"][name].numberOfContours < 2:
+            continue
+        path = pathops.Path()
+        glyphs[name].draw(path.getPen(glyphSet=glyphs))
+        path.simplify(clockwise=True)
+        pen = TTGlyphPen(None)
+        path.draw(pen)
+        font["glyf"][name] = pen.glyph()
     # The signs lie beyond the first plane, which needs a table of its own kind
     full = CmapSubtable.newSubtable(12)
     full.platformID, full.platEncID, full.language, full.cmap = 3, 10, 0, dict(font.getBestCmap())
@@ -266,15 +280,20 @@ def build(source, target, style, w):
         font["hmtx"][name] = (600, min((x for x, _ in font["glyf"][name].coordinates), default=0))
         full.cmap[code] = name
     font.setGlyphOrder(font["glyf"].glyphOrder)     # which has grown by the signs
+    weight = {"Regular": 400, "Medium": 500, "SemiBold": 600, "Bold": 700, "ExtraBold": 800}[style]
+    font["OS/2"].usWeightClass = weight
+    font["OS/2"].fsSelection = font["OS/2"].fsSelection & ~0b1100001 | {"Regular": 1 << 6, "Bold": 1 << 5}.get(style, 0)
+    font["head"].macStyle = int(style == "Bold")
     for record in font["name"].names:
-        if record.nameID in (1, 3, 4, 6, 16):
+        if record.nameID in (1, 2, 3, 4, 6, 16, 17):
             record.string = {1: "Isola Glass" if style in ("Regular", "Bold") else f"Isola Glass {style}", 16: "Isola Glass",
-                             6: f"IsolaGlass-{style}"}.get(record.nameID, f"Isola Glass {style}")
+                             6: f"IsolaGlass-{style}",
+                             2: "Bold" if style == "Bold" else "Regular", 17: style}.get(record.nameID, f"Isola Glass {style}")
     font.save(target / f"IsolaGlass-{style}.ttf")
 
 
 if __name__ == "__main__":
     source, target = Path(sys.argv[1]), Path(sys.argv[2])
     target.mkdir(parents=True, exist_ok=True)
-    for style, w in WEIGHTS.items():
-        build(source, target, style, w)
+    for style, made in WEIGHTS.items():
+        build(source, target, style, *made)

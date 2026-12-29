@@ -1,6 +1,7 @@
 // =============================================================================
-// A text or sign that melts into its successor instead of being swapped. In the
-// other looks it is just a Text that fades over.
+// A text or sign that gives way to its successor: the old one sinks back into
+// the glass and clears, the new one rises out of it. In the other looks the two
+// just fade over.
 // =============================================================================
 import QtQuick
 import "../theme"
@@ -11,26 +12,42 @@ Item {
     property string text: ""
     property color color: Theme.text
     property font font
-    property int ms: 420
+    property int ms: 560
+    property int way: 1                 // -1: the new one comes from above
     property string _old: ""
+    property string _shown: text
     property real t: 1
     readonly property bool moving: t < 1
+    readonly property real leave: Math.min(1, t / 0.45)
+    readonly property real come: Math.max(0, (t - 0.18) / 0.82)
+    readonly property real eased: 1 - Math.pow(1 - come, 3)
+    readonly property real step: Theme.liquid ? 0.20 * font.pixelSize * way : 0
 
     implicitWidth: now.implicitWidth
     implicitHeight: now.implicitHeight
 
-    // Room for what swells over the edge
-    Item {
-        anchors { fill: parent; margins: -12 }
-        layer.enabled: Theme.liquid && morph.moving
-        layer.effect: Melt { radius: Math.min(12, 0.24 * morph.font.pixelSize); amount: Math.sin(Math.PI * morph.t) }
-        Text { x: 12; y: 12; text: morph._old; font: morph.font; color: morph.color; opacity: 1 - morph.t; visible: morph.moving }
-        Text { id: now; x: 12; y: 12; text: morph.text; font: morph.font; color: morph.color; opacity: morph.t }
+    component Face: Text {
+        font: morph.font
+        color: morph.color
+        renderTypeQuality: morph.font.pixelSize >= 60 ? Text.VeryHighRenderTypeQuality : Text.DefaultRenderTypeQuality
     }
-    property string _shown: text
+    Face {
+        visible: morph.moving
+        text: morph._old
+        opacity: (1 - morph.leave) * (1 - morph.leave)
+        y: -morph.step * 0.7 * morph.leave
+        scale: 1 - 0.10 * morph.leave
+    }
+    Face {
+        id: now
+        text: morph.text
+        opacity: morph.eased
+        y: morph.step * (1 - morph.eased)
+        scale: 0.90 + 0.10 * morph.eased
+    }
     onTextChanged: {
         if (_shown !== "" && visible) { _old = _shown; run.restart(); }
         _shown = text;
     }
-    NumberAnimation { id: run; target: morph; property: "t"; from: 0; to: 1; duration: morph.ms; easing.type: Easing.InOutSine }
+    NumberAnimation { id: run; target: morph; property: "t"; from: 0; to: 1; duration: morph.ms }
 }

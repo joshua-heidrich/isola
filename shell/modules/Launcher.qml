@@ -16,12 +16,16 @@ import QtQuick.Layouts
 import Quickshell
 import Quickshell.Io
 import "../theme"
+import "../scenes"
 import "../services"
 import "./launcher"
 
 IslandPanel {
     id: launcher
     sign: "launcher"
+    scene: Component { LauncherScene { panel: launcher } }
+    readonly property alias results: filteredModel
+    property Item stageAi: null          // the AI view of the glass scene
 
     signal askAi(string prompt)
     signal resumeAi(string sessionId, string prompt)
@@ -210,7 +214,7 @@ IslandPanel {
     property bool previewLoading: false
 
     function loadPreview() {
-        const e = aiActive ? aiEntries[aiView.currentIndex] : null;
+        const e = aiActive ? aiEntries[(stageAi ?? aiView).currentIndex] : null;
         if (e && e.kind === "chat")
             transcriptProc.wanted = [String(e.pid)];
         else if (e && e.kind === "resume")

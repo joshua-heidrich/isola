@@ -1,4 +1,5 @@
 //@ pragma IconTheme Papirus-Dark
+//@ pragma Env QSG_DISTANCEFIELD_ANTIALIASING=gray
 // =============================================================================
 // Shell entry point (runs as the quickshell.service user unit, see modules/home.nix)
 // The pragma above picks the icon theme for Quickshell.iconPath (launcher).
@@ -132,6 +133,8 @@ ShellRoot {
             : (powerMenu.expanded || quickSettings.expanded) ? "right"
             : notifCenter.expanded ? "center"
             : ""
+        hiddenPart: calendarPanel.shown ? "calendar" : weatherPanel.shown ? "weather" : mediaPanel.shown ? "media"
+            : notifCenter.shown ? "notifications" : launcher.shown ? "launcher" : capturePanel.shown ? "capture" : passwordsPanel.shown ? "passwords" : ""
         // The pills left of an open right island slide out of its way
         rightIslandWidth: quickSettings.expanded ? quickSettings.panelWidth
             : powerMenu.expanded ? powerMenu.panelWidth : 0

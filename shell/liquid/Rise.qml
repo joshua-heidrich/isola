@@ -1,0 +1,60 @@
+// =============================================================================
+// Glass look: a part of a scene. It appears when the light from the scene's
+// origin reaches it: first only the light in it, then the body, while it glides
+// the last bit into place. It leaves with all the others at once.
+// Takes the size of what is in it, or the one it is given.
+// =============================================================================
+import QtQuick
+import "../theme"
+
+Item {
+    id: rise
+
+    property real depth: 1              // how near it is: moves with the pointer
+    property int wait: -1               // ms, instead of the way of the light
+    property bool present: true         // comes and goes by itself in an open scene
+    readonly property Item scene: { let p = parent; while (p && !p.isScene) p = p.parent; return p; }
+    readonly property bool wanted: (scene?.open ?? false) && present
+
+    property real body: 0
+    property real way: 0
+    property real dx: 0
+    property real dy: 0
+    implicitWidth: childrenRect.width
+    implicitHeight: childrenRect.height
+    opacity: body
+    visible: body > 0.004
+    transform: [
+        Scale { origin { x: rise.width / 2; y: rise.height / 2 } xScale: 0.90 + 0.10 * rise.way; yScale: xScale },
+        Translate {
+            x: rise.dx * (1 - rise.way) - (rise.scene?.px ?? 0) * 9 * rise.depth
+            y: rise.dy * (1 - rise.way) - (rise.scene?.py ?? 0) * 6 * rise.depth
+        }
+    ]
+
+    function play() {
+        leave.stop(); come.stop();
+        const at = rise.mapToItem(scene.stage, width / 2, height / 2);
+        const x = at.x - scene.origin.x, y = at.y - scene.origin.y, far = Math.max(1, Math.hypot(x, y));
+        dx = -x / far * 70; dy = -y / far * 70;
+        hold.duration = wait >= 0 ? wait : scene.settled ? 0 : Math.min(560, far / 4.4);
+        come.start();
+    }
+    // Its place is known one turn later
+    onWantedChanged: if (wanted) Qt.callLater(play); else { come.stop(); leave.start(); }
+    Component.onCompleted: if (wanted) Qt.callLater(play)
+
+    SequentialAnimation {
+        id: come
+        PauseAnimation { id: hold }
+        ParallelAnimation {
+            NumberAnimation { target: rise; property: "body"; to: 1; duration: 460; easing.type: Easing.OutQuad }
+            Spring { target: rise; property: "way"; to: 1; kind: "glide" }
+        }
+    }
+    ParallelAnimation {
+        id: leave
+        NumberAnimation { target: rise; property: "body"; to: 0; duration: 170; easing.type: Easing.OutQuad }
+        NumberAnimation { target: rise; property: "way"; to: 0.55; duration: 210; easing.type: Easing.InQuad }
+    }
+}

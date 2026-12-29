@@ -12,11 +12,13 @@ import QtQuick.Layouts
 import Quickshell
 import Quickshell.Io
 import "../theme"
+import "../scenes"
 import "../services"
 
 IslandPanel {
     id: weather
     sign: "weather"
+    scene: Component { WeatherScene { panel: weather } }
 
     panelWidth: Theme.islandWide
     cascade: weatherContent

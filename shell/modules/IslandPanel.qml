@@ -31,6 +31,10 @@ Scope {
     // What the island is about, for a look that draws it: launcher calendar
     // weather media notifications capture passwords net bt settings power
     property string sign: ""
+    // Glass look: a scene as large as the desk instead of a box (liquid/Scene.qml).
+    // It shows the same data; everything below about boxes does not concern it
+    property Component scene: null
+    readonly property bool staged: Theme.liquid && scene !== null
     // Fullscreen layer inside the bar window that hosts all islands
     property Item host: null
     default property alias contentData: slot.data
@@ -92,7 +96,7 @@ Scope {
             opening = true;
             if (homeRect.width > 0) originRect = homeRect;
             expanded = true;
-            if (focusTarget) focusTarget.forceActiveFocus();
+            if (focusTarget && !staged) focusTarget.forceActiveFocus();
         });
     }
 
@@ -118,7 +122,7 @@ Scope {
         id: fadeTimer
         // The smooth spring is within 3 % of the pill after ~125ms (it
         // settles fully at 230ms), so the crossfade can start there
-        interval: 125
+        interval: island.staged ? 250 : 125
         onTriggered: {
             island.fading = true;
             unloadTimer.restart();
@@ -139,13 +143,19 @@ Scope {
         width: parent ? parent.width : 0
         height: parent ? parent.height : 0
         visible: island.shown
-        readonly property rect reach: island.reach
+        readonly property rect reach: island.staged && island.shown ? Qt.rect(0, 0, width, height) : island.reach
         readonly property bool focused: island.expanded
 
         // Invisible scrim: clicking outside the panel closes it. It starts
         // below the bar strip so the other trigger pills stay clickable and
         // switch islands directly (the box swallows its own clicks).
+        Loader {
+            anchors.fill: parent
+            active: island.staged && island.shown
+            sourceComponent: island.scene
+        }
         MouseArea {
+            visible: !island.staged
             anchors { left: parent.left; right: parent.right; bottom: parent.bottom; top: parent.top }
             anchors.topMargin: Theme.barHeight
             onClicked: island.close()
@@ -153,6 +163,7 @@ Scope {
 
         Rectangle {
             id: box
+            visible: !island.staged
             // Content-driven width, by default never narrower than the
             // trigger pill: the pill itself grows into the panel
             readonly property real targetW: island.fitPill
@@ -213,17 +224,6 @@ Scope {
                 opacity: island.expanded ? 1 : 0
                 scale: island.expanded ? 1 : 0.94
                 transformOrigin: Item.Top
-                // Glass: it pours out of the pill as drops, and sets
-                property real melt: 0
-                layer.enabled: Theme.liquid && melt > 0.002
-                layer.effect: Melt { amount: slot.melt; radius: 15 }
-                Connections {
-                    target: island
-                    enabled: Theme.liquid
-                    function onExpandedChanged() { flow.stop(); flow.to = island.expanded ? 0 : 1; flow.duration = island.expanded ? 460 : 120; if (island.expanded) slot.melt = 1; flow.start(); }
-                }
-                NumberAnimation { id: flow; target: slot; property: "melt"; easing.type: Easing.OutCubic }
-
                 Behavior on opacity {
                     NumberAnimation { duration: island.opening ? 120 : 60; easing.type: Easing.OutCubic }
                 }

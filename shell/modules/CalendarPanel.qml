@@ -16,10 +16,12 @@ import Quickshell
 import Quickshell.Io
 import "../theme"
 import "../services"
+import "../scenes"
 
 IslandPanel {
     id: cal
     sign: "calendar"
+    scene: Component { CalendarScene { panel: cal } }
 
     panelWidth: Theme.islandWide
     cascade: daySide

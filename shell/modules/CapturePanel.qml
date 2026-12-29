@@ -10,11 +10,13 @@ import QtQuick
 import QtQuick.Layouts
 import Quickshell
 import "../theme"
+import "../scenes"
 import "../services"
 
 IslandPanel {
     id: cap
     sign: "capture"
+    scene: Component { CaptureScene { panel: cap } }
 
     panelWidth: 520
     // Neighboring system pill sits to the right - grow left instead
