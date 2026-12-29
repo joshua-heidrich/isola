@@ -10,6 +10,7 @@ import QtQuick.Layouts
 import Quickshell
 import Quickshell.Wayland
 import "../theme"
+import "../liquid"
 
 Scope {
     id: pc
@@ -63,6 +64,10 @@ Scope {
                     ev.accepted = true;
                 }
 
+                Focus {
+                    Component.onCompleted: amount = 1
+                    Behavior on amount { NumberAnimation { duration: Theme.animSheet; easing.type: Easing.OutCubic } }
+                }
                 // Dark scrim; clicking it means "not confirmed"
                 Rectangle {
                     anchors.fill: parent

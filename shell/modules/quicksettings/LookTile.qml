@@ -56,7 +56,8 @@ Item {
             Layout.alignment: Qt.AlignHCenter
             implicitWidth: 88
             implicitHeight: 56
-            readonly property bool wall: ["glass", "blur", "solid", "flat"].includes(lt.kind)
+            readonly property bool surface: ["glass", "blur", "solid", "flat"].includes(lt.kind)
+            readonly property bool wall: surface && !Theme.liquid
             readonly property bool disc: lt.kind === "tinted" || lt.kind === "pure"
             // Window chrome and text lines of the miniature (light ink on
             // the dark mini-window, independent of the scheme)
@@ -91,6 +92,23 @@ Item {
                     }
                 }
             }
+            // In glass a surface is a drop of its material: clear, frozen,
+            // opaque in a ring, opaque
+            Rectangle {
+                visible: pv.surface && Theme.liquid
+                anchors.centerIn: parent
+                width: 50; height: 50; radius: 25
+                color: lt.kind === "glass" ? Theme.accent : lt.kind === "blur" ? Theme.ice(Theme.solidAccent)
+                    : Theme.solidAccent
+                scale: lt.on ? 1.12 : 1
+                Behavior on scale { Spring { kind: "pop" } }
+                Rectangle {
+                    visible: lt.kind === "solid"
+                    anchors.centerIn: parent
+                    width: 38; height: 38; radius: 19
+                    color: Theme.themeBg
+                }
+            }
             // Any other look shows itself (Look.qml, `preview`)
             Loader {
                 anchors.centerIn: parent
@@ -100,12 +118,12 @@ Item {
 
             // Theme: just the symbol - moon or sun
             Text {
-                visible: lt.kind === "dark" || lt.kind === "light"
+                visible: lt.kind === "dark" || lt.kind === "light" || lt.kind === "crt" && Theme.liquid
                 anchors.centerIn: parent
-                text: lt.kind === "light" ? "󰖙" : "󰖔"
+                text: lt.kind === "crt" ? "󰍹" : lt.kind === "light" ? "󰖙" : "󰖔"
                 color: lt.on ? Theme.accent : Theme.textDim
                 Behavior on color { ColorAnimation { duration: Theme.animBase; easing.type: Easing.OutCubic } }
-                font { family: Theme.font; pixelSize: 38 }
+                font { family: Theme.font; pixelSize: Theme.liquid ? 46 : 38 }
             }
 
             // CRT filter: a little monitor - prompt on a dark tube,
@@ -114,7 +132,7 @@ Item {
             // filter keeps the theme's colors)
             Item {
                 id: crt
-                visible: lt.kind === "crt"
+                visible: lt.kind === "crt" && !Theme.liquid
                 anchors.centerIn: parent
                 width: 58; height: 50
                 readonly property color glow: Theme.accent

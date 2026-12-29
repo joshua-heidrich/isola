@@ -118,7 +118,18 @@ documentation still describes:
 
 Windows are panes. The shell has none: in glass its letters, digits, signs and
 app icons are the glass, and room takes the place of cards and pills. (Designs
-keep their panes, see `surface_apply` in `surfaces.lua`.)
+keep their panes, see `surface_apply` in `surfaces.lua`.) **Nothing lies behind
+them, no plate and no patch of fog either.** What a panel is for elsewhere,
+three things do instead:
+
+- The desk steps back. While an island or a sheet is open everything behind it
+  goes out of focus, alike everywhere, in its own colors (`liquid/Focus.qml`).
+- The glass answers to its place: bright on a dark part of the desk, dark on a
+  bright one, within a line of text if it must.
+- What is chosen has a short stroke, what the pointer is on comes closer, and the
+  pointer carries a light. Pictures lie round in a ring of glass (`liquid/Lens.qml`).
+
+Before a box goes into the glass look, question the element that seems to need it.
 
 - `matter.frag` and `field.frag` draw that. What the shell paints becomes a
   body: `field.frag` relaxes the drawing into a height field, like a drop held at
@@ -129,9 +140,10 @@ keep their panes, see `surface_apply` in `surfaces.lua`.)
 
   | Alpha | | |
   |---|---|---|
-  | up to 0.06 | fog: the desktop goes out of focus, a color in it glows | `Theme.fog()` |
+  | up to 0.06 | light: its color glows on the desk | `Theme.fog()` |
   | 0.34 | ice, milky and matt: off, waiting, secondary | `Theme.ice()`, `textDim` |
   | 0.5 | clear or colored glass: on, or simply there | `Theme.glass()`, `text`, `accent` |
+  | 0.6 | an object with colors of its own, that never turns dark or bright: app icons | `Theme.objectA` |
   | from 0.78 | ink, not glass: pictures. On them use `Theme.solidAccent` and the like | |
 
   `Theme.veil()` is the ground of a card, which glass leaves out, `Theme.trace()`
@@ -484,7 +496,7 @@ at the lower edge (`EdgeFade.qml`).
       it, a thick rounded rim that bends them and splits them into a spectrum,
       one lamp from the top left, a soft shadow. It turns milky where other
       windows stack behind. The shell has no panes, pills or cards: letters,
-      digits and signs are cut from glass one by one and stand in a haze.
+      digits and signs are cut from glass one by one.
     - *Blur*: frosted material in the spirit of Apple's: a deep, even
       blur with the backdrop saturated (colors instead of gray mush), a
       fine grain against banding and rainbow fringes along the

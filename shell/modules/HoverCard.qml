@@ -35,14 +35,13 @@ Shape {
     HoverSense { id: sense; watch: glow.watch; margin: glow.margin }
 
     function shade(a) {
-        if (Theme.liquid) return Theme.fog(Theme.solidAccent, 2.4 * a * strength);
         const c = onAccent ? Qt.rgba(1, 1, 1, 1) : Theme.accent;
         return Qt.rgba(c.r, c.g, c.b, a * strength);
     }
 
     anchors.fill: parent
     opacity: !lit ? 0 : pressed ? 1 : 0.8
-    visible: opacity > 0
+    visible: opacity > 0 && !Theme.liquid      // glass: the pointer lights the glass itself
     Behavior on opacity { NumberAnimation { duration: glow.lit ? Theme.animFast : 2 * Theme.animSheet; easing.type: Easing.OutCubic } }
     preferredRendererType: Shape.CurveRenderer
 

@@ -61,7 +61,7 @@ Plate {
             Layout.topMargin: 2
             implicitWidth: 44
             implicitHeight: 44
-            radius: Theme.corner(12)
+            radius: Theme.liquid ? 22 : Theme.corner(12)
             color: card.pic ? "transparent" : Theme.veil(Theme.accent, 0.18)
 
             Image {

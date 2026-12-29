@@ -5,15 +5,15 @@ precision highp float;
 //
 // `mode` 0  reads the drawing: rgb the color of the glass (premultiplied), a
 //           how much glass there is. The alpha of the drawing says what it is:
-//             up to 0.06   haze, the backdrop goes out of focus; its color glows
-//             up to 0.50   ice, and from there on clear glass
+//             up to 0.06   light: its color glows on the desk
+//             up to 0.50   ice, and from there on glass
 //             from  0.78   ink: pictures and whatever is not made of glass
 //        1  halves its source
 //        2  one step of a relaxation: the glass bulges like a drop that is
 //           held at its outline (Poisson: curvature is the same everywhere,
 //           height 0 outside). The square root of the solution is the surface;
 //           a stroke turns into a round rod, a large shape into a cushion
-//        3  the haze, straight from the drawing to 1/8
+//        3  the light, straight from the drawing to 1/8
 //        4  tent blur on the way up the pyramid, on top of what is there
 
 uniform sampler2D tex;
@@ -26,12 +26,14 @@ uniform float fade;       // the layer's own alpha
 uniform float white;      // see material.frag
 uniform float cell;       // width of a texel in px
 uniform float spread;     // how wide the plateau of a large shape sits, px
-uniform float keep;
+uniform vec4  mark;       // the mark in the drawing that is no glass (matter.frag), UV
 
 in vec2 v_texcoord;
 layout(location = 0) out vec4 fragColor;
 
 vec3 decode(vec3 c) { return white > 0.0 ? pow(max(c, 0.0) / white, vec3(1.0 / 2.2)) : c; }
+
+vec4 drawnAt(sampler2D from, vec2 uv) { return all(greaterThanEqual(uv, mark.xy)) && all(lessThan(uv, mark.zw)) ? vec4(0.0) : texture(from, uv); }
 
 vec4 glassOf(vec4 drawn) {
     float a = drawn.a / fade;
@@ -44,8 +46,8 @@ vec4 glassOf(vec4 drawn) {
 void main() {
     if (mode == 0) {
         vec2 uv = v_texcoord * uvScale + uvOffset;
-        fragColor = 0.25 * (glassOf(texture(tex, uv + texel * vec2(-0.5, -0.5))) + glassOf(texture(tex, uv + texel * vec2(0.5, -0.5)))
-                          + glassOf(texture(tex, uv + texel * vec2(-0.5, 0.5))) + glassOf(texture(tex, uv + texel * vec2(0.5, 0.5))));
+        fragColor = 0.25 * (glassOf(drawnAt(tex, uv + texel * vec2(-0.5, -0.5))) + glassOf(drawnAt(tex, uv + texel * vec2(0.5, -0.5)))
+                          + glassOf(drawnAt(tex, uv + texel * vec2(-0.5, 0.5))) + glassOf(drawnAt(tex, uv + texel * vec2(0.5, 0.5))));
     } else if (mode == 1) {
         vec4 sum = texture(tex, v_texcoord) * 4.0;
         sum += texture(tex, v_texcoord + texel * vec2(-1.0, -1.0)) + texture(tex, v_texcoord + texel * vec2(1.0, -1.0));
@@ -53,7 +55,7 @@ void main() {
         fragColor = sum / 8.0;
     } else if (mode == 2) {
         float inside;
-        if (cell <= 1.0) inside = glassOf(texture(coverTex, v_texcoord * uvScale + uvOffset)).a;
+        if (cell <= 1.0) inside = glassOf(drawnAt(coverTex, v_texcoord * uvScale + uvOffset)).a;
         else             inside = texture(coverTex, v_texcoord).a;
         // most of the desk is empty
         if (inside <= 0.0) { fragColor = vec4(0.0, 0.0, 0.0, 1.0); return; }
@@ -68,7 +70,7 @@ void main() {
         vec4  sum = vec4(0.0);
         for (int y = 0; y < 4; y++)
             for (int x = 0; x < 4; x++) {
-                vec4  drawn = texture(tex, uv + texel * (vec2(float(x), float(y)) * 2.0 - 3.0));
+                vec4  drawn = drawnAt(tex, uv + texel * (vec2(float(x), float(y)) * 2.0 - 3.0));
                 float a = drawn.a / fade, h = clamp(a / 0.06, 0.0, 1.0);
                 // haze that is not next to any glass brings its color: light in fog
                 sum += vec4(clamp(decode(drawn.rgb / max(drawn.a, 1e-4)), 0.0, 1.0) * h * (1.0 - smoothstep(0.07, 0.10, a)), h);

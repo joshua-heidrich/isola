@@ -28,7 +28,7 @@ Item {
         ClippingRectangle {
             implicitWidth: 44
             implicitHeight: 44
-            radius: Theme.corner(10)
+            radius: Theme.liquid ? 22 : Theme.corner(10)
             color: row.entry.liked ? Theme.fill : Theme.card
             Text {
                 anchors.centerIn: parent

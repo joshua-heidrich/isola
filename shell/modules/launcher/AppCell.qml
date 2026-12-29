@@ -17,7 +17,7 @@ Item {
     signal hoverEntered()
     signal activated()
 
-    HoverField { selection: true; active: cell.current; anchors.margins: 5; radius: Theme.corner(16); reach: 110 }
+    HoverField { selection: true; active: cell.current; anchors.margins: 5; radius: Theme.corner(16); reach: 110; visible: !Theme.liquid }
 
     HoverHandler { onHoveredChanged: if (hovered) cell.hoverEntered() }
     TapHandler { onTapped: cell.activated() }
@@ -25,13 +25,15 @@ Item {
     ColumnLayout {
         anchors.centerIn: parent
         width: parent.width - 20
-        spacing: 8
+        spacing: Theme.liquid ? 14 : 8
 
         Image {
             Layout.alignment: Qt.AlignHCenter
-            // Glass: poured from colored glass like everything else (Theme.glassA)
-            opacity: Theme.liquid ? Theme.glassA : 1
-            readonly property int side: Theme.liquid ? 60 : 52
+            // Glass: poured from glass in its own colors; the current one comes closer
+            opacity: Theme.liquid ? Theme.objectA : 1
+            readonly property int side: Theme.liquid ? 84 : 52
+            scale: Theme.liquid && cell.current ? 1.14 : 1
+            Behavior on scale { Spring { kind: "pop" } }
             Layout.preferredWidth: side
             Layout.preferredHeight: side
             sourceSize.width: 2 * side

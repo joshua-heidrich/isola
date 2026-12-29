@@ -15,6 +15,7 @@ import Quickshell
 import Quickshell.Wayland
 import "../theme"
 import "../services"
+import "../liquid"
 import "./bar"
 
 Scope {
@@ -44,6 +45,10 @@ Scope {
     // Bound by the shell: true while any island overlay is open. Drives the
     // window's layer, keyboard focus and input mask.
     property bool overlayOpen: false
+    // A fullscreen sheet is open: glass has nothing that would cover the bar
+    property bool sheetOpen: false
+    property real aside: Theme.liquid && sheetOpen ? 1 : 0
+    Behavior on aside { NumberAnimation { duration: Theme.animSheet; easing.type: Easing.OutCubic } }
     // Width of the open right island (quick settings / power menu), so the
     // pills left of it can slide out of its way
     property int rightIslandWidth: 0
@@ -185,10 +190,17 @@ Scope {
             width: win.width
             height: Theme.barHeight
             Region {
-                readonly property rect r: islandHost.reach
+                readonly property rect r: focus.visible ? Qt.rect(0, 0, win.width, win.height) : islandHost.reach
                 x: Math.floor(r.x); y: Math.floor(r.y)
                 width: Math.ceil(r.width) + 1; height: Math.ceil(r.height) + 1
             }
+        }
+
+        // Glass: what is open has no panel, the whole desk goes out of focus
+        Focus {
+            id: focus
+            amount: islandHost.children.some(c => c.focused) ? 1 : 0
+            Behavior on amount { NumberAnimation { duration: 320; easing.type: Easing.OutCubic } }
         }
 
         Item {
@@ -203,7 +215,7 @@ Scope {
             height: Theme.barHeight / fit
             scale: fit
             transformOrigin: Item.TopLeft
-            opacity: 1 - bar.veil
+            opacity: (1 - bar.veil) * (1 - bar.aside)
             transform: Translate { y: -14 * bar.veil }
 
             // The center pill sits in the screen center unless the right side

@@ -336,6 +336,7 @@ struct SWave {
 };
 std::vector<SWave> g_waves;
 constexpr float    WAVE_SECONDS = 1.3f;
+constexpr float    MARK_LOGICAL_PX = 4.0f; // shell/liquid/Focus.qml
 
 float              ageOf(const SWave& wave) {
     return std::chrono::duration<float>(std::chrono::steady_clock::now() - wave.since).count();
@@ -402,6 +403,8 @@ bool solve(Render::CRenderContext& ctx, const SMatterDraw& data, float scale, fl
     glUniform1f(at("fade"), std::max(data.alpha, 0.01f));
     glUniform1f(at("white"), white);
     glUniform1f(at("spread"), 18.0f * scale);
+    glUniform4f(at("mark"), data.box.x / data.drawn->m_size.x, data.box.y / data.drawn->m_size.y, (data.box.x + MARK_LOGICAL_PX * scale) / data.drawn->m_size.x,
+                (data.box.y + MARK_LOGICAL_PX * scale) / data.drawn->m_size.y);
     glBindVertexArray(shader->getUniformLocation(SHADER_SHADER_VAO));
 
     const auto bind = [&](int unit, const FB& from) {
@@ -563,6 +566,7 @@ bool drawMatter(Render::CRenderContext& ctx, const SMatterDraw& data, const Glas
     glUniform2f(at("workSize"), g_work.box.w, g_work.box.h);
 
     glUniform1f(at("scale"), scale);
+    glUniform2f(at("mark"), MARK_LOGICAL_PX * scale / data.box.w, MARK_LOGICAL_PX * scale / data.box.h);
     glUniform1f(at("fade"), std::max(data.alpha, 0.01f));
     glUniform1f(at("light"), settings.isDark ? 0.0f : 1.0f);
     glUniform1f(at("white"), white);

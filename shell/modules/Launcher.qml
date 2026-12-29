@@ -30,7 +30,7 @@ IslandPanel {
     // other islands
     // The plain icon grid is the wide one (7 columns); the category grid
     // and the list keep the narrow panel
-    panelWidth: aiActive ? 1060 : gridApps ? 884 : 640
+    panelWidth: Theme.liquid ? (aiActive ? 1200 : gridApps || catApps ? 1500 : 900) : aiActive ? 1060 : gridApps ? 884 : 640
     panelHeight: {
         if (gridApps) {
             const rows = Math.ceil(Math.max(1, filteredModel.values.length) / gridCols);
@@ -48,7 +48,7 @@ IslandPanel {
             chrome + Math.max(1, filteredModel.values.length) * 50);
     }
     // Everything around the results: margins, search field, key hints
-    readonly property int chrome: 142
+    readonly property int chrome: Theme.liquid ? 206 : 142
     focusTarget: input
 
     property string mode: "apps"   // "apps" | "clipboard"
@@ -61,9 +61,10 @@ IslandPanel {
     property var clipEntries: []
     property bool clipReady: false    // cliphist has answered
 
-    readonly property int gridCols: 7   // plain icon grid
-    readonly property int catCols: 5    // grid by category
-    readonly property int gridCellH: 112
+    // Glass has no panel to fit into: it takes the room of the desk
+    readonly property int gridCols: Theme.liquid ? 9 : 7   // plain icon grid
+    readonly property int catCols: Theme.liquid ? 9 : 5    // grid by category
+    readonly property int gridCellH: Theme.liquid ? 168 : 112
     readonly property int catHeaderH: 40
     readonly property bool gridApps: view === "grid" && mode === "apps" && !aiActive
     readonly property bool catApps: view === "cats" && mode === "apps" && !aiActive
@@ -329,7 +330,7 @@ IslandPanel {
         // ---- Search field ----
         Plate {
             Layout.fillWidth: true
-            implicitHeight: 52
+            implicitHeight: Theme.liquid ? 92 : 52
             radius: Theme.pill
             color: Theme.veil(Theme.textDim, 0.10)
 
@@ -344,7 +345,7 @@ IslandPanel {
                     : (launcher.aiActive ? "󰚩" : "󰍉")
                 color: launcher.aiActive ? Theme.accent : Theme.textDim
                 Behavior on color { ColorAnimation { duration: Theme.animBase; easing.type: Easing.OutCubic } }
-                font.pixelSize: 22
+                font.pixelSize: Theme.liquid ? 40 : 22
                 font.family: Theme.font
             }
 
@@ -357,7 +358,7 @@ IslandPanel {
                     : Settings.ai ? "Search apps or ask AI…" : "Search apps…"
                 placeholderTextColor: Theme.textDim
                 color: Theme.text
-                font.pixelSize: 18
+                font.pixelSize: Theme.liquid ? 40 : 18
                 font.family: Theme.font
                 focus: true
                 text: launcher.query
@@ -464,6 +465,7 @@ IslandPanel {
                         spacing: 12
 
                         Rectangle {
+                            opacity: Theme.liquid ? 0 : 1      // HoverField has one
                             width: 4
                             height: parent.height - 18
                             radius: 2
@@ -480,6 +482,7 @@ IslandPanel {
                             sourceSize.height: 64
                             fillMode: Image.PreserveAspectFit
                             asynchronous: true
+                            opacity: Theme.liquid ? Theme.objectA : 1
                             source: launcher.mode === "apps" && modelData.icon
                                 ? Quickshell.iconPath(modelData.icon, "application-x-executable")
                                 : ""
@@ -556,7 +559,7 @@ IslandPanel {
             GridView {
                 id: grid
                 anchors.fill: parent
-                clip: true
+                clip: contentHeight > height + 1
                 visible: opacity > 0
                 opacity: launcher.gridApps ? 1 : 0
                 Behavior on opacity { NumberAnimation { duration: 100; easing.type: Easing.OutCubic } }

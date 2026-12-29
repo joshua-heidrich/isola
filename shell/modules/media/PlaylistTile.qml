@@ -5,6 +5,7 @@
 import QtQuick
 import Quickshell.Widgets
 import "../../theme"
+import "../../liquid"
 import ".."
 
 Item {
@@ -14,16 +15,19 @@ Item {
     property bool current: false
     signal picked()
 
-    HoverField { active: area.containsMouse || tile.current; selection: tile.current; radius: Theme.corner(20) }
+    HoverField { active: area.containsMouse || tile.current; selection: tile.current; radius: Theme.corner(20); visible: !Theme.liquid }
+    // Glass: a lens with the cover under it, that comes closer
+    Lens { anchors.fill: undefined; x: 14; y: 14; width: tile.width - 28; height: width; radius: width / 2; rim: 6; scale: cover.scale }
 
     ClippingRectangle {
         id: cover
-        x: 10; y: 10
-        width: tile.width - 20
+        readonly property real edge: Theme.liquid ? 23 : 10
+        x: edge; y: edge
+        width: tile.width - 2 * edge
         height: width
-        radius: Theme.corner(14)
+        radius: Theme.liquid ? width / 2 : Theme.corner(14)
         color: Theme.card
-        scale: area.pressed ? 0.96 : 1
+        scale: area.pressed ? 0.96 : Theme.liquid && (area.containsMouse || tile.current) ? 1.06 : 1
         Behavior on scale { Spring { kind: "press" } }
 
         Text {
@@ -44,6 +48,7 @@ Item {
             Behavior on opacity { NumberAnimation { duration: Theme.animSheet; easing.type: Easing.OutCubic } }
         }
         Plate {
+            visible: !Theme.liquid
             anchors { right: parent.right; bottom: parent.bottom; margins: 8 }
             width: 40
             height: 40
@@ -64,11 +69,12 @@ Item {
     }
     Text {
         id: name
-        anchors { left: cover.left; right: cover.right; top: cover.bottom; topMargin: 8; leftMargin: 2 }
+        anchors { left: cover.left; right: cover.right; top: cover.bottom; topMargin: Theme.liquid ? 20 : 8; leftMargin: 2 }
         text: tile.playlist.name ?? ""
         textFormat: Text.PlainText
         color: Theme.text
         elide: Text.ElideRight
+        horizontalAlignment: Theme.liquid ? Text.AlignHCenter : Text.AlignLeft
         font { family: Theme.font; pixelSize: Theme.fontCaption - 1; bold: true }
     }
     Text {
@@ -79,6 +85,7 @@ Item {
         textFormat: Text.PlainText
         color: Theme.textDim
         elide: Text.ElideRight
+        horizontalAlignment: name.horizontalAlignment
         font { family: Theme.headFont; pixelSize: Theme.fontEyebrow - 1 }
     }
     MouseArea {

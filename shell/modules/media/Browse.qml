@@ -116,7 +116,7 @@ Item {
             readonly property int columns: 5
             anchors.fill: parent
             cellWidth: Math.floor(width / columns)
-            cellHeight: cellWidth + 46
+            cellHeight: cellWidth + (Theme.liquid ? 62 : 46)
             bottomMargin: 24
             clip: true
             boundsBehavior: Flickable.StopAtBounds

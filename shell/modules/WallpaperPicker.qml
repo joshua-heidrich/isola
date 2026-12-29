@@ -21,6 +21,7 @@ import Quickshell.Io
 import Quickshell.Wayland
 import Quickshell.Hyprland
 import "../theme"
+import "../liquid"
 
 Scope {
     id: picker
@@ -78,7 +79,7 @@ Scope {
     readonly property var videos: ["webm", "mp4", "mkv", "mov", "gif"]
 
     // Thumbnails are 1300x812 (wallpaper-thumbs.sh)
-    readonly property real tileAspect: 1300 / 812
+    readonly property real tileAspect: Theme.liquid ? 1 : 1300 / 812      // glass: round lenses
     readonly property int tileRadius: 20
 
     function toggle() {
@@ -156,6 +157,10 @@ Scope {
                 onCleared: picker.shown = false
             }
 
+            Focus {
+                Component.onCompleted: amount = 1
+                Behavior on amount { NumberAnimation { duration: Theme.animSheet; easing.type: Easing.OutCubic } }
+            }
             // Deep scrim; a click anywhere outside a tile dismisses
             Rectangle {
                 anchors.fill: parent
@@ -227,8 +232,8 @@ Scope {
                         flickDeceleration: 4000
 
                         // As many columns as fit tiles of roughly 560px
-                        readonly property int columns: Math.max(2, Math.floor(width / 560))
-                        readonly property int gap: 24
+                        readonly property int columns: Math.max(2, Math.floor(width / (Theme.liquid ? 420 : 560)))
+                        readonly property int gap: Theme.liquid ? 84 : 24
                         cellWidth: Math.floor(width / columns)
                         readonly property int tileW: cellWidth - gap
                         readonly property int tileH: Math.round(tileW / picker.tileAspect)
@@ -275,20 +280,25 @@ Scope {
                                 y: grid.gap / 2
                                 width: grid.tileW
                                 height: grid.tileH
-                                scale: cell.selected ? 1.03 : 1
+                                scale: cell.selected ? (Theme.liquid ? 1.09 : 1.03) : 1
                                 Behavior on scale { Spring { kind: "press" } }
+
+                                Lens { radius: width / 2; rim: 9; border.color: cell.current ? Theme.accent : Theme.text }
 
                                 // Rounded mask for image + dim overlay
                                 Rectangle {
                                     id: maskShape
                                     anchors.fill: parent
-                                    radius: picker.tileRadius
+                                    anchors.margins: Theme.liquid ? 13 : 0
+                                    radius: Theme.liquid ? width / 2 : picker.tileRadius
                                     visible: false
                                     layer.enabled: true
+                                    layer.smooth: true
                                 }
 
                                 Item {
                                     anchors.fill: parent
+                                    anchors.margins: Theme.liquid ? 13 : 0
                                     layer.enabled: true
                                     layer.smooth: true
                                     layer.effect: MultiEffect {
@@ -332,7 +342,7 @@ Scope {
                                     Rectangle {
                                         anchors.fill: parent
                                         color: Qt.rgba(Theme.base.r, Theme.base.g, Theme.base.b, 0.38)
-                                        opacity: cell.selected ? 0 : 1
+                                        opacity: cell.selected || Theme.liquid ? 0 : 1
                                         Behavior on opacity { NumberAnimation { duration: Theme.animBase; easing.type: Easing.OutCubic } }
                                     }
 
@@ -343,6 +353,7 @@ Scope {
                                         height: 30
                                         radius: Theme.pill
                                         color: Theme.solidAccent
+                                        visible: !Theme.liquid
                                         opacity: cell.current ? 1 : 0
                                         scale: cell.current ? 1 : 0.8
                                         Behavior on opacity { NumberAnimation { duration: Theme.animBase; easing.type: Easing.OutCubic } }
@@ -359,6 +370,7 @@ Scope {
 
                                 // Accent frame on the selection
                                 Rectangle {
+                                    visible: !Theme.liquid
                                     anchors.fill: parent
                                     radius: picker.tileRadius
                                     color: "transparent"
@@ -380,11 +392,15 @@ Scope {
                                 // caption, so it reads on every wallpaper
                                 Rectangle {
                                     visible: cell.live
-                                    anchors { right: parent.right; top: parent.top; margins: 14 }
+                                    // (glass: two words below the name)
+                                    anchors.right: parent.right
+                                    anchors.top: Theme.liquid ? parent.bottom : parent.top
+                                    anchors.rightMargin: Theme.liquid ? (parent.width - width) / 2 : 14
+                                    anchors.topMargin: Theme.liquid ? 42 : 14
                                     width: 176
                                     height: 38
                                     radius: Theme.pill
-                                    color: Qt.rgba(0, 0, 0, 0.58)
+                                    color: Theme.liquid ? "transparent" : Qt.rgba(0, 0, 0, 0.58)
                                     opacity: cell.selected ? 1 : 0.75
                                     Behavior on opacity { NumberAnimation { duration: Theme.animBase; easing.type: Easing.OutCubic } }
 
@@ -392,6 +408,7 @@ Scope {
                                         id: thumb
                                         property bool settled: false
                                         Component.onCompleted: Qt.callLater(() => settled = true)
+                                        visible: !Theme.liquid
                                         y: 4
                                         x: 4 + (picker.wantsLive ? width : 0)
                                         width: (parent.width - 8) / 2
@@ -401,6 +418,7 @@ Scope {
                                         Behavior on x { enabled: thumb.settled; Spring { kind: "snappy" } }
                                         Behavior on color { ColorAnimation { duration: Theme.animBase; easing.type: Easing.OutCubic } }
                                     }
+                                    Underline { host: thumb; opacity: cell.selected ? 1 : 0 }
                                     Row {
                                         anchors { fill: parent; margins: 4 }
                                         Repeater {
@@ -417,7 +435,7 @@ Scope {
                                                 Text {
                                                     anchors.centerIn: parent
                                                     text: side.modelData
-                                                    color: side.on && cell.selected ? Theme.solidAccentFg : side.on || sideArea.containsMouse ? "#ffffff" : Qt.rgba(1, 1, 1, 0.65)
+                                                    color: Theme.liquid ? (side.on ? Theme.text : Theme.textDim) : side.on && cell.selected ? Theme.solidAccentFg : side.on || sideArea.containsMouse ? "#ffffff" : Qt.rgba(1, 1, 1, 0.65)
                                                     Behavior on color { ColorAnimation { duration: Theme.animFast; easing.type: Easing.OutCubic } }
                                                     font { family: Theme.headFont; pixelSize: Theme.fontEyebrow; bold: true }
                                                 }

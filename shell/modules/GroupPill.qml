@@ -75,8 +75,7 @@ Rectangle {
     }
 
     radius: 999
-    // Dark glass on a dark wallpaper needs a bright mist to stand in
-    color: Theme.liquid && Theme.lightBase ? Qt.rgba(1, 1, 1, 0.01) : Theme.bg
+    color: Theme.bg
     implicitHeight: grpRow.implicitHeight
     // A little breathing room at the outer left/right edges - except
     // next to a filled edge segment, which forms the pill cap itself

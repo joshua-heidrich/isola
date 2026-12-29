@@ -99,6 +99,8 @@ ShellRoot {
     Bar {
         id: bar
         overlayOpen: root.islandOpen
+        sheetOpen: monitor.shown || shortcuts.shown || speedTest.shown || softwareUpdate.shown || wallpaperPicker.shown
+            || powerConfirm.action !== "" || (authPrompt.active && !authPrompt.inSheet)
         notifStore: notifStore
         auditor: securityAudit
         updater: softwareUpdate

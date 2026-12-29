@@ -40,7 +40,7 @@ Rectangle {
     anchors.fill: parent
     radius: parent?.radius ?? 0
     opacity: !lit ? 0 : sense.pressed ? 1 : 0.8
-    visible: opacity > 0
+    visible: opacity > 0 && !Theme.liquid      // glass: the pointer lights the glass itself
     Behavior on opacity { NumberAnimation { duration: glow.lit || !glow.active ? Theme.animFast
         : sense.hovered && !glow.aimed ? Theme.animBase : 2 * Theme.animSheet; easing.type: Easing.OutCubic } }
 
@@ -52,7 +52,7 @@ Rectangle {
     }
     function shade(k) {
         const a = level(pos(k) * width);
-        return Theme.liquid ? Theme.fog(Theme.solidAccent, 2.2 * a) : Qt.rgba(tint.r, tint.g, tint.b, a);
+        return Qt.rgba(tint.r, tint.g, tint.b, a);
     }
     gradient: Gradient {
         orientation: Gradient.Horizontal

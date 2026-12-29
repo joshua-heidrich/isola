@@ -37,10 +37,13 @@ Singleton {
     // login screen, `plain` turns that off. Designs bring panes of their own and
     // keep them, in glass as well (surfaces.lua, `matter`).
     //   clear glass  on, or simply there    ice     off, waiting, secondary
-    //   fog          the ground around it   liquid  only while something moves
+    //   object glass has its own colors     liquid  only while something moves
+    // Nothing lies behind it: the desk steps back instead (liquid/Focus.qml)
     property bool plain: false
     readonly property bool liquid: surfaceMode === "glass" && !plain && barStyle === "pills"
     readonly property real glassA: 0.5
+    // An object with colors of its own (an app icon): glass that stays what it is
+    readonly property real objectA: 0.6
     readonly property real iceA: 0.34
     function glass(c) { return liquid ? Qt.rgba(c.r, c.g, c.b, glassA) : c; }
     function ice(c) { return liquid ? Qt.rgba(c.r, c.g, c.b, iceA) : c; }
@@ -48,7 +51,7 @@ Singleton {
     function veil(c, a) { return liquid ? Qt.rgba(c.r, c.g, c.b, 0) : Qt.rgba(c.r, c.g, c.b, a); }
     // A track, a grid line: something thin that has to stay, in ice
     function trace(c, a) { return liquid ? Qt.rgba(c.r, c.g, c.b, 0.06 + 0.44 * Math.min(0.6, 1.9 * a)) : Qt.rgba(c.r, c.g, c.b, a); }
-    // Light in the fog, for hovers: `a` is 0..1
+    // A color that only glows on the desk: `a` is 0..1
     function fog(c, a) { return Qt.rgba(c.r, c.g, c.b, 0.06 * Math.min(1, a)); }
     // From one color to another, alpha included
     function blend(a, b, t) { return Qt.rgba(a.r + (b.r - a.r) * t, a.g + (b.g - a.g) * t, a.b + (b.b - a.b) * t, a.a + (b.a - a.a) * t); }
@@ -149,7 +152,7 @@ Singleton {
 
     // Fullscreen modal scrim and the fixed light-on-dark ink used on it
     // (independent of the color scheme)
-    readonly property color scrim: Qt.rgba(0, 0, 0, liquid ? 0.055 : 0.7)
+    readonly property color scrim: Qt.rgba(0, 0, 0, liquid ? 0 : 0.7)
     readonly property color scrimInk: liquid ? text : "#ffffff"
     readonly property color scrimInkDim: liquid ? textDim : Qt.rgba(1, 1, 1, 0.6)
 

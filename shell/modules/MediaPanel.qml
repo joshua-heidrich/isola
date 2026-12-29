@@ -26,7 +26,7 @@ IslandPanel {
 
     panelWidth: Theme.islandWide
     cascade: deck
-    readonly property int deckHeight: 232
+    readonly property int deckHeight: Theme.liquid ? 330 : 232
     readonly property int browseHeight: 420
     panelHeight: player === null ? 200 : deckHeight + (browsing ? browseHeight : 0)
     focusTarget: content
@@ -184,26 +184,34 @@ IslandPanel {
             visible: media.player !== null
             anchors { left: parent.left; right: parent.right; top: parent.top; margins: 18 }
             height: media.deckHeight - 36
-            spacing: 22
+            spacing: Theme.liquid ? 44 : 22
 
             // Cover with crossfade on track change; it steps back a little
             // while the music rests, and comes forward again with it
-            ClippingRectangle {
+            Item {
                 Layout.alignment: Qt.AlignVCenter
-                implicitWidth: 196
-                implicitHeight: 196
-                radius: Theme.cardRadius
-                color: Theme.surface
+                Layout.minimumWidth: implicitWidth
+                implicitWidth: Theme.liquid ? 276 : 196
+                implicitHeight: implicitWidth
                 scale: media.playing ? 1 : 0.88
                 Behavior on scale { Spring { kind: "sheet" } }
 
-                Image {
+                // Glass: not a square, a lens with the cover under it
+                Lens { radius: width / 2 }
+                ClippingRectangle {
                     anchors.fill: parent
-                    source: media.player?.trackArtUrl ?? ""
-                    fillMode: Image.PreserveAspectCrop
-                    asynchronous: true
-                    opacity: status === Image.Ready ? 1 : 0
-                    Behavior on opacity { NumberAnimation { duration: 160; easing.type: Easing.OutCubic } }
+                    anchors.margins: Theme.liquid ? 11 : 0
+                    radius: Theme.liquid ? width / 2 : Theme.cardRadius
+                    color: Theme.surface
+
+                    Image {
+                        anchors.fill: parent
+                        source: media.player?.trackArtUrl ?? ""
+                        fillMode: Image.PreserveAspectCrop
+                        asynchronous: true
+                        opacity: status === Image.Ready ? 1 : 0
+                        Behavior on opacity { NumberAnimation { duration: 160; easing.type: Easing.OutCubic } }
+                    }
                 }
             }
 
@@ -267,14 +275,14 @@ IslandPanel {
                     Layout.fillWidth: true
                     text: media.player?.trackTitle || "Nothing playing"
                     color: Theme.text
-                    font { family: Theme.headFont; pixelSize: Theme.liquid ? 40 : Theme.fontTitle; bold: true }
+                    font { family: Theme.headFont; pixelSize: Theme.liquid ? 62 : Theme.fontTitle; bold: true }
                     elide: Text.ElideRight
                 }
                 Text {
                     Layout.fillWidth: true
                     text: media.player?.trackArtist ?? ""
                     color: Theme.textDim
-                    font { family: Theme.font; pixelSize: Theme.islandFontSize - 1 }
+                    font { family: Theme.font; pixelSize: Theme.liquid ? 26 : Theme.islandFontSize - 1 }
                     elide: Text.ElideRight
                 }
 

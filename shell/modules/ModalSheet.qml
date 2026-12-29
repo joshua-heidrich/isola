@@ -12,6 +12,7 @@ import Quickshell
 import Quickshell.Wayland
 import "../theme"
 import "../services"
+import "../liquid"
 
 PanelWindow {
     id: modal
@@ -43,6 +44,8 @@ PanelWindow {
         Keys.onPressed: ev => {
             if (ev.key === Qt.Key_Escape) { modal.dismissed(); ev.accepted = true; }
         }
+
+        Focus { amount: 1 }
 
         // Scrim; a click outside the sheet dismisses
         Rectangle {

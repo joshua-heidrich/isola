@@ -140,6 +140,7 @@ Scope {
         height: parent ? parent.height : 0
         visible: island.shown
         readonly property rect reach: island.reach
+        readonly property bool focused: island.expanded
 
         // Invisible scrim: clicking outside the panel closes it. It starts
         // below the bar strip so the other trigger pills stay clickable and
@@ -171,8 +172,9 @@ Scope {
             width: island.expanded ? targetW : island.originRect.width
             height: island.expanded ? island.panelHeight : island.originRect.height
             radius: island.expanded ? Theme.islandRadius : Math.min(Looks.current?.collapsed ?? 999, height / 2)
-            // Glass: no panel, only fog that spreads over the desk under the content
-            color: Looks.current?.panel ? "transparent" : Theme.liquid ? Qt.rgba(Theme.base.r, Theme.base.g, Theme.base.b, 0.03) : Theme.bg
+            // Glass: nothing at all, the content floats. The desk steps back
+            // instead (Focus in Bar.qml)
+            color: Looks.current?.panel ? "transparent" : Theme.bg
             opacity: island.fading ? 0 : 1
             Behavior on opacity { NumberAnimation { duration: 80; easing.type: Easing.OutCubic } }
             // Same frame as active windows (Hyprland active border); fades in
@@ -180,8 +182,7 @@ Scope {
             // Only the solid surface has frames; glass, blur and flat don't.
             border.width: island.expanded && Theme.framed ? 4 : 0
             border.color: Theme.accent
-            // Glass: nothing cuts through what sets while the fog still spreads
-            clip: !(Theme.liquid && island.expanded && height < island.panelHeight - 1)
+            clip: !Theme.liquid
             Behavior on border.width { NumberAnimation { duration: Theme.animBase; easing.type: Easing.OutCubic } }
 
             // One spring for all of the geometry, so the box moves as one shape
