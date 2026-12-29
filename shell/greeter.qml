@@ -21,6 +21,7 @@ import Quickshell
 import Quickshell.Io
 import Quickshell.Wayland
 import Quickshell.Services.Greetd
+import "./theme"
 import "./modules/lock"
 import "./modules/greeter"
 
@@ -28,6 +29,7 @@ ShellRoot {
     id: root
 
     settings.watchFiles: false
+    Component.onCompleted: Theme.plain = true     // no compositor behind it that cuts glass
 
     readonly property bool preview: Quickshell.env("QS_GREETER") !== "1"
 

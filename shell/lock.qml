@@ -17,12 +17,14 @@ import Quickshell
 import Quickshell.Io
 import Quickshell.Wayland
 import Quickshell.Services.Pam
+import "./theme"
 import "./modules/lock"
 
 ShellRoot {
     id: root
 
     settings.watchFiles: false
+    Component.onCompleted: Theme.plain = true     // no compositor behind it that cuts glass
 
     LockState {
         id: session

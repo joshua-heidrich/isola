@@ -18,6 +18,7 @@ import "./modules/lock"
 
 ShellRoot {
     settings.watchFiles: false
+    Component.onCompleted: Theme.plain = true     // no compositor behind it that cuts glass
 
     LockState {
         id: session

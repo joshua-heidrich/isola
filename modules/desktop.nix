@@ -89,7 +89,7 @@ in
     ];
 
     # ---- Packages ----
-    fonts.packages = [ pkgs.nerd-fonts.jetbrains-mono ];
+    fonts.packages = [ pkgs.nerd-fonts.jetbrains-mono (pkgs.callPackage ./glass-font.nix { }) ];
     programs.firefox.enable = lib.mkIf (cfg.apps.browser.enable && cfg.apps.browser.command == "firefox") true;
     environment.systemPackages = with pkgs; [
       quickshell               # the shell

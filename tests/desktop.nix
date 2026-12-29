@@ -139,6 +139,18 @@ pkgs.testers.runNixOSTest {
         user("qs ipc call quicksettings toggle")
         machine.sleep(3)
         machine.screenshot("2-glass")
+        assert "Isola Glass" in user("fc-list : family"), "the typeface of the glass look is missing"
+        assert "qs-bar" in user("hyprctl layers"), "the shell is gone"
+        user("qs ipc call quicksettings toggle")
+        user("qs ipc call shortcuts toggle")
+        machine.sleep(3)
+        machine.screenshot("2-glass-sheet")
+        # The sheets are glass too, under a name of their own (hyprland.lua)
+        assert "glass-sheet" in user("hyprctl layers"), "the sheet is not on the glass layer"
+        user("qs ipc call shortcuts toggle")
+        machine.sleep(1)
+        user("qs ipc call quicksettings toggle")
+        machine.sleep(2)
         errors = user("hyprctl configerrors")
         assert errors.strip() in ("", "no errors"), errors
         # Without a shader that compiles the plugin falls back to its own glass

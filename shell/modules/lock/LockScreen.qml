@@ -12,6 +12,9 @@
 //   minute     the changed digits roll (RollingDigit)
 //   unlock     everything fades while the wallpaper zooms toward you
 //
+// Glass: clock, date and dots are cut from it. hyprglass does not reach a lock
+// surface, so they do it themselves (../../liquid/Cut.qml).
+//
 // Under everything sits an opaque floor: once the lock is in, nothing of
 // the desktop shows through, even without a wallpaper.
 // =============================================================================
@@ -20,6 +23,7 @@ import QtQuick.Effects
 import QtQuick.Window
 import Quickshell
 import "../../theme"
+import "../../liquid"
 
 Item {
     id: scr
@@ -80,17 +84,30 @@ Item {
         saturation: 0.1 * scr.frost
     }
 
+    readonly property bool glass: Theme.surfaceMode === "glass"
+    // What the glass sees: the wallpaper as it is shown
+    ShaderEffectSource {
+        id: deskView
+        width: 1; height: 1
+        visible: false
+        sourceItem: scr.glass ? wallFx : null
+        sourceRect: Qt.rect(0, 0, scr.width, scr.height)
+        textureSize: Qt.size(Math.round(scr.width / 2), Math.round(scr.height / 2))
+        smooth: true
+    }
+
     // ---- Geometry, from the font's ink (not its line box) ----
     SystemClock { id: clock; precision: SystemClock.Minutes }
     readonly property string timeText: Qt.formatDateTime(clock.date, "HH:mm")
 
-    readonly property font clockFont: Qt.font({ family: Theme.font, pixelSize: 150, weight: Font.Light, letterSpacing: -6 })
-    readonly property font dateFont: Qt.font({ family: Theme.font, pixelSize: 15, bold: true, letterSpacing: 3 })
+    readonly property font clockFont: Qt.font({ family: Theme.font, pixelSize: glass ? 250 : 150, weight: glass ? Font.DemiBold : Font.Light, letterSpacing: glass ? -14 : -6 })
+    readonly property font dateFont: Qt.font({ family: Theme.font, pixelSize: glass ? 24 : 15, bold: true, letterSpacing: glass ? 5 : 3 })
     FontMetrics { id: clockFm; font: scr.clockFont }
     FontMetrics { id: dateFm; font: scr.dateFont }
     // Ink heights above the baseline: digits, and the date's capitals
-    readonly property real digitInk: -clockFm.tightBoundingRect("0123456789").y
-    readonly property real capInk: -dateFm.tightBoundingRect("ABCDEFGHIJKLMNOPQRSTUVWXYZ").y
+    // (`height`: a call alone would not notice another font)
+    readonly property real digitInk: clockFm.height && -clockFm.tightBoundingRect("0123456789").y
+    readonly property real capInk: dateFm.height && -dateFm.tightBoundingRect("ABCDEFGHIJKLMNOPQRSTUVWXYZ").y
 
     // The stack, top to bottom: date, 44 px, digits, 56 px, pill. Centered
     // a little above the middle (the optical center) - without the pill
@@ -115,7 +132,7 @@ Item {
         text: Qt.formatDateTime(clock.date, "dddd · d. MMMM").toUpperCase()
         font: scr.dateFont
         color: Theme.accent
-        layer.enabled: true
+        layer.enabled: !scr.glass
         layer.effect: MultiEffect {
             shadowEnabled: true
             shadowColor: Theme.base
@@ -124,20 +141,32 @@ Item {
             blurMax: 24
         }
     }
+    Loader {
+        active: scr.glass
+        sourceComponent: Cut { of: date; desk: deskView; field: scr; tone: Theme.accent; dark: Theme.lightBase; body: 2 }
+    }
 
-    Row {
-        anchors.horizontalCenter: parent.horizontalCenter
+    Item {
+        id: digits
+        readonly property real room: 64      // for the shadow
+        width: figures.width + 2 * room
+        height: figures.height
+        x: (scr.width - width) / 2
         y: scr.digitBaseline - clockFm.ascent
-        Repeater {
-            model: 5   // "HH:mm"
-            RollingDigit {
-                required property int index
-                text: scr.timeText.charAt(index)
-                font: scr.clockFont
-                color: Theme.text
+        Row {
+            id: figures
+            x: digits.room
+            Repeater {
+                model: 5   // "HH:mm"
+                RollingDigit {
+                    required property int index
+                    text: scr.timeText.charAt(index)
+                    font: scr.clockFont
+                    color: Theme.text
+                }
             }
         }
-        layer.enabled: true
+        layer.enabled: !scr.glass
         layer.effect: MultiEffect {
             shadowEnabled: true
             shadowColor: Theme.base
@@ -145,6 +174,10 @@ Item {
             shadowOpacity: 0.6
             blurMax: 48
         }
+    }
+    Loader {
+        active: scr.glass
+        sourceComponent: Cut { of: digits; desk: deskView; field: scr; tone: Theme.clear; dark: Theme.lightBase; body: 15 }
     }
 
     // ---- Pointer: any movement brings the pill up ----
@@ -170,6 +203,8 @@ Item {
         id: pill
         lockState: scr.st
         backdrop: wall
+        desk: deskView
+        field: scr
         anchors.horizontalCenter: parent.horizontalCenter
         y: scr.digitBaseline + scr.gapPill
     }

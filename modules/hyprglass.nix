@@ -6,9 +6,9 @@
 # pauses itself).
 #
 # The glass look is drawn by our own optics in ../liquid-glass: Liquid.cpp and
-# two shaders, hooked in by hyprglass.patch. The patch also stops the plugin
+# its shaders, hooked in by hyprglass.patch. The patch also stops the plugin
 # from redrawing the whole screen whenever the shell changes a pixel.
-{ hyprlandPlugins, fetchFromGitHub, wayland-scanner }:
+{ hyprlandPlugins, fetchFromGitHub, wayland-scanner, glslang }:
 
 hyprlandPlugins.mkHyprlandPlugin {
   pluginName = "hyprglass";
@@ -24,11 +24,14 @@ hyprlandPlugins.mkHyprlandPlugin {
   patches = [ ../liquid-glass/hyprglass.patch ];
   postPatch = ''
     mkdir src/liquid
-    cp ${../liquid-glass}/{Liquid.cpp,Liquid.hpp,material.frag,pyramid.frag} src/liquid/
+    cp ${../liquid-glass}/{Liquid.cpp,Liquid.hpp,*.frag} src/liquid/
+    # The driver compiles them at runtime, where an error only shows as a
+    # notice and the classic glass: check them here
+    for shader in src/liquid/*.frag; do glslangValidator -S frag "$shader"; done
   '';
 
   # Generates the server header of its hyprglass_item_v1 protocol
-  nativeBuildInputs = [ wayland-scanner ];
+  nativeBuildInputs = [ wayland-scanner glslang ];
   enableParallelBuilding = true;
 
   installPhase = ''

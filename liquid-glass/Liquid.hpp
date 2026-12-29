@@ -67,6 +67,38 @@ struct SDraw {
     const GlassRenderer::SMaskInfo* mask     = nullptr; // layers
 };
 
+// ---- Matter: the shell without panes ----
+// With `matter = true` a layer has no panes at all: what it draws is glass
+// itself, told apart by its alpha (field.frag). Its keys:
+//   refraction_strength   bend, 1 = real glass
+//   chromatic_aberration  width of the spectrum
+//   adaptive_dim          how much bright backdrops give way around type
+//   bevel_angle           where the lamp stands
+//   focus_light           strength of the light at the pointer
+[[nodiscard]] bool matterEnabled();
+
+// Haze, shadow and light reach this far past what the shell draws
+inline constexpr double MATTER_REACH_LOGICAL_PX = 110.0;
+
+struct SMatterDraw {
+    SP<Render::IFramebuffer> sample;
+    const SPyramid*          pyramid = nullptr;
+    SP<Render::IFramebuffer> target;
+    SP<Render::IFramebuffer> drawn; // the layer's own pixels, in framebuffer coordinates
+    CBox                     box;   // framebuffer px
+    CRegion                  parts; // where the layer draws, framebuffer px
+    const void*              owner = nullptr;
+    bool                     changed = true; // the drawing did since the last call
+    float                    alpha   = 1.0f;
+    Vector2D                 sampleUVOffset{0.0, 0.0}, sampleUVScale{1.0, 1.0}; // SMaskInfo's
+};
+bool drawMatter(Render::CRenderContext& ctx, const SMatterDraw& data, const GlassRenderer::SSampleMap& map, const SResolveContext& settings);
+
+// A press on the shell sends a wave through its glass. Global logical px.
+void press(const Vector2D& at);
+// Waves are still running
+[[nodiscard]] bool restless();
+
 // The shell's shadow: how far it reaches and how far it falls
 inline constexpr float SHADOW_LOGICAL_PX      = 26.0f;
 inline constexpr float SHADOW_DROP_LOGICAL_PX = 7.0f;

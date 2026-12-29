@@ -3,10 +3,10 @@
 // shell's surface look, no border, no text, no caret, no button - only the
 // dots.
 //   material   the same as the bar's pills (Theme.paneBg): light or dark base;
-//              blur = frosted and vibrant, glass = a clear magnifying lens
-//              with a lit edge, solid / flat = opaque. hyprglass, which
-//              draws that material on the desktop, does not reach a lock
-//              surface, so the pill draws it from the wallpaper itself
+//              blur = frosted and vibrant, solid / flat = opaque, glass = no
+//              capsule at all, only drops on a thread. hyprglass, which draws
+//              these materials on the desktop, does not reach a lock surface,
+//              so the pill draws them from the wallpaper itself
 //   typing     each dot fades and grows in, backspace fades it out again;
 //              the row re-centers in one glide instead of jumping
 //   checking   a soft wave runs across the dots while PAM verifies
@@ -18,6 +18,7 @@ import QtQuick
 import QtQuick.Effects
 import QtQuick.Window
 import "../../theme"
+import "../../liquid"
 
 Item {
     id: pill
@@ -27,6 +28,11 @@ Item {
     // What lies behind the pill (the unblurred wallpaper, filling the
     // pill's parent): the source of the glass and blur materials
     property Item backdrop: null
+    // Glass: no capsule, the dots and a thread under them are cut from it, over
+    // `desk` (../../liquid/Cut.qml). Without one the compositor does that
+    readonly property bool bare: Theme.surfaceMode === "glass"
+    property var desk: null
+    property Item field: null
     property color base: Theme.paneBg      // the polkit prompt sits on a sheet and lifts it
 
     implicitWidth: 320
@@ -71,8 +77,7 @@ Item {
     }
 
     // ---- Material ----
-    readonly property bool glass: Theme.surfaceMode === "glass"
-    readonly property bool material: Theme.translucent && backdrop !== null
+    readonly property bool material: Theme.surfaceMode === "blur" && backdrop !== null
 
     Rectangle {
         id: capsuleMask
@@ -82,8 +87,7 @@ Item {
         layer.enabled: true
     }
 
-    // What is behind, cut to the capsule: frosted for blur, a clear dome
-    // that magnifies for glass
+    // What is behind, frosted and cut to the capsule
     Item {
         anchors.fill: parent
         visible: pill.material
@@ -114,54 +118,21 @@ Item {
             height: pill.height + 2 * behind.m
             source: behind
             autoPaddingEnabled: false
-            scale: pill.glass ? 1.12 : 1
             blurEnabled: true
             blurMax: 64
-            blur: pill.glass ? 0.06 : 1.0
-            saturation: pill.glass ? 0.25 : 0.4
+            blur: 1.0
+            saturation: 0.4
         }
     }
 
     // The surface veil (opaque for solid / flat), flushing red on a wrong
     // password
     Rectangle {
+        visible: !pill.bare
         anchors.fill: parent
         radius: height / 2
         color: Qt.tint(pill.base, Theme.veil(Theme.danger, 0.5 * pill.flush))
         Behavior on color { enabled: pill.flush === 0; ColorAnimation { duration: 250; easing.type: Easing.OutCubic } }
-    }
-
-    // Glass only: a lit edge, light from above, a soft shadow below - what
-    // reads as a slab of glass (the desktop glass look's bevel)
-    Item {
-        anchors.fill: parent
-        visible: pill.material && pill.glass
-        Rectangle {
-            anchors.fill: parent
-            radius: height / 2
-            gradient: Gradient {
-                GradientStop { position: 0.0; color: Qt.rgba(1, 1, 1, 0.55) }
-                GradientStop { position: 0.5; color: Qt.rgba(1, 1, 1, 0.06) }
-                GradientStop { position: 1.0; color: Qt.rgba(0, 0, 0, 0.22) }
-            }
-            layer.enabled: parent.visible
-            layer.effect: MultiEffect {
-                maskEnabled: true
-                maskSource: rimMask
-                maskThresholdMin: 0.5
-                maskSpreadAtMin: 1.0
-            }
-        }
-        Rectangle {
-            id: rimMask
-            anchors.fill: parent
-            radius: height / 2
-            color: "transparent"
-            border.width: 1.5
-            border.color: "white"
-            visible: false
-            layer.enabled: true
-        }
     }
 
     // ---- Caps Lock ----
@@ -184,26 +155,48 @@ Item {
     Behavior on glideCount { NumberAnimation { duration: 260; easing.type: Easing.OutCubic } }
     readonly property real step: 22
 
-    Repeater {
-        model: 10
+    Item {
+        id: drops
+        anchors { fill: parent; leftMargin: -room; rightMargin: -room }
+        readonly property real room: pill.bare ? 20 : 0
+        // Glass has no capsule: a thread to type on
         Rectangle {
-            id: dot
-            required property int index
-            readonly property bool lit: index < pill.dotCount
-            property real presence: lit ? 1 : 0
-            Behavior on presence { NumberAnimation { duration: dot.lit ? 240 : 200; easing.type: Easing.OutCubic } }
+            visible: pill.bare
+            anchors { horizontalCenter: parent.horizontalCenter; bottom: parent.bottom }
+            width: 0.5 * pill.width + Math.min(0.4 * pill.width, pill.glideCount * 14)
+            height: 5
+            radius: 2.5
+            color: Theme.blend(Theme.text, Theme.level(1), pill.flush)
+        }
+        Repeater {
+            model: 10
+            Rectangle {
+                id: dot
+                required property int index
+                readonly property bool lit: index < pill.dotCount
+                property real presence: lit ? 1 : 0
+                Behavior on presence { NumberAnimation { duration: dot.lit ? 240 : 200; easing.type: Easing.OutCubic } }
 
-            width: 10
-            height: 10
-            radius: 5
-            x: (pill.width - width) / 2 + (index - (pill.glideCount - 1) / 2) * pill.step
-            y: (pill.height - height) / 2
-            scale: 0.4 + 0.6 * presence
-            color: pill.st.phase === "unlocking" ? Theme.accent : Theme.text
-            Behavior on color { ColorAnimation { duration: 200; easing.type: Easing.OutCubic } }
-            // While checking, a brightness wave runs left to right
-            opacity: presence * (pill.st.phase !== "checking" ? 1
-                : 0.4 + 0.6 * (0.5 + 0.5 * Math.cos(2 * Math.PI * (pill.wave - index / Math.max(pill.dotCount, 1)))))
+                width: pill.bare ? 15 : 10
+                height: width
+                radius: width / 2
+                x: drops.room + (pill.width - width) / 2 + (index - (pill.glideCount - 1) / 2) * pill.step
+                y: (pill.height - height) / 2
+                scale: 0.4 + 0.6 * presence
+                color: pill.st.phase === "unlocking" ? Theme.accent : Theme.text
+                Behavior on color { ColorAnimation { duration: 200; easing.type: Easing.OutCubic } }
+                // While checking, a brightness wave runs left to right
+                opacity: presence * (pill.st.phase !== "checking" ? 1
+                    : 0.4 + 0.6 * (0.5 + 0.5 * Math.cos(2 * Math.PI * (pill.wave - index / Math.max(pill.dotCount, 1)))))
+            }
+        }
+    }
+    Loader {
+        active: pill.bare && pill.desk !== null
+        sourceComponent: Cut {
+            of: drops; desk: pill.desk; field: pill.field; dark: Theme.lightBase; body: 6
+            shift: Qt.point(pill.x, pill.y)
+            tone: Theme.blend(Theme.clear, Theme.level(1), pill.flush)
         }
     }
 }

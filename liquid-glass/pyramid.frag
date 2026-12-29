@@ -9,14 +9,15 @@ uniform sampler2D tex;
 uniform vec2 texel;     // half a source texel, times the blur's spread
 uniform vec4 validUV;   // min.xy, max.xy
 uniform int up;
+uniform float top;       // SDR white: brighter highlights are cut there
 
 in vec2 v_texcoord;
 layout(location = 0) out vec4 fragColor;
 
 vec3 at(vec2 offset) {
     // clamped: a float framebuffer holds unbounded values, and one of them
-    // would light up everything around it
-    return clamp(texture(tex, clamp(v_texcoord + offset, validUV.xy, validUV.zw)).rgb, 0.0, 1.0);
+    // would light up everything around it. HDR's SDR white is above 1
+    return clamp(texture(tex, clamp(v_texcoord + offset, validUV.xy, validUV.zw)).rgb, 0.0, top);
 }
 
 void main() {

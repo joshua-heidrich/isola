@@ -4,11 +4,15 @@
 #include "../Globals.hpp"
 
 #include <GLES3/gl32.h>
+#include <algorithm>
+#include <chrono>
 #include <cmath>
 #include <drm_fourcc.h>
+#include <hyprland/src/managers/input/InputManager.hpp>
 #include <hyprland/src/render/OpenGL.hpp>
 #include <hyprland/src/render/Renderer.hpp>
 #include <unordered_map>
+#include <vector>
 
 namespace Liquid {
 
@@ -16,6 +20,12 @@ namespace {
 
 const char* const PYRAMID_FRAG =
 #include "pyramid.frag.inc"
+    ;
+const char* const FIELD_FRAG =
+#include "field.frag.inc"
+    ;
+const char* const MATTER_FRAG =
+#include "matter.frag.inc"
     ;
 const char* const MATERIAL_FRAG =
 #include "material.frag.inc"
@@ -35,7 +45,7 @@ struct SProgram {
     }
 };
 
-SProgram g_pyramid, g_window, g_layer;
+SProgram g_pyramid, g_window, g_layer, g_field, g_matter;
 
 GLuint   fbId(const SP<Render::IFramebuffer>& framebuffer) {
     return dynamic_cast<Render::GL::CGLFramebuffer*>(framebuffer.get())->getFBID();
@@ -59,6 +69,17 @@ bool compile(SProgram& program, std::string source, const char* define) {
                                      CHyprColor{1.0, 0.6, 0.2, 1.0}, 8000);
     }
     return !program.failed;
+}
+
+// The value of SDR white where Hyprland composites in linear light (HDR), 0 where it does not
+float linearWhite(Render::CRenderContext& ctx) {
+    const auto monitor = ctx.m_data.pMonitor.lock();
+    const auto space   = g_pHyprRenderer->workBufferImageDescription(ctx);
+    if (!monitor || !space || space->value().transferFunction != NColorManagement::CM_TRANSFER_FUNCTION_EXT_LINEAR)
+        return 0.0f;
+    const auto sdr = g_pHyprRenderer->getCMSettings(ctx, NColorManagement::DEFAULT_SRGB_IMAGE_DESCRIPTION, space, nullptr, true, monitor->m_sdrMinLuminance,
+                                                    monitor->m_sdrMaxLuminance, false);
+    return std::max(sdr.srcTFRange.max * sdr.sdrBrightnessMultiplier / std::max(sdr.dstTFRange.max, 1.0f), 0.1f);
 }
 
 bool compileAll() {
@@ -132,6 +153,7 @@ void buildPyramid(Render::CRenderContext& ctx, const SP<Render::IFramebuffer>& s
     shader->setUniformMatrix3fv(SHADER_PROJ, 1, GL_FALSE, FULLSCREEN);
     shader->setUniformInt(SHADER_TEX, 0);
     glBindVertexArray(shader->getUniformLocation(SHADER_SHADER_VAO));
+    glUniform1f(g_pyramid.at("top"), std::max(linearWhite(ctx), 1.0f));
     g_pHyprOpenGL->setActiveTexture(GL_TEXTURE0);
 
     const auto pass = [&](const SP<Render::IFramebuffer>& from, const SP<Render::IFramebuffer>& to, bool up, float reach) {
@@ -238,16 +260,7 @@ bool draw(Render::CRenderContext& ctx, const SDraw& data, const GlassRenderer::S
     glUniform1f(at("radiusPx"), data.radiusPx);
     glUniform1f(at("opacity"), data.mask ? 1.0f : data.alpha);
     glUniform1f(at("light"), settings.isDark ? 0.0f : 1.0f);
-    // HDR composites in linear light where 1.0 is 80 nits
-    const auto space  = g_pHyprRenderer->workBufferImageDescription(ctx);
-    const bool linear = space && space->value().transferFunction == NColorManagement::CM_TRANSFER_FUNCTION_EXT_LINEAR;
-    float      white  = 0.0f;
-    if (linear && monitor) {
-        const auto sdr = g_pHyprRenderer->getCMSettings(ctx, NColorManagement::DEFAULT_SRGB_IMAGE_DESCRIPTION, space, nullptr, true, monitor->m_sdrMinLuminance,
-                                                        monitor->m_sdrMaxLuminance, false);
-        white          = std::max(sdr.srcTFRange.max * sdr.sdrBrightnessMultiplier / std::max(sdr.dstTFRange.max, 1.0f), 0.1f);
-    }
-    glUniform1f(at("white"), white);
+    glUniform1f(at("white"), linearWhite(ctx));
     glUniform1f(at("rimPx"), data.mask ? rim : std::min(rim, 0.45f * side));
     glUniform1f(at("heightPx"), positive(value(&P::edgeHeight, &C::edgeHeight), 24.0f) * scale);
     glUniform1f(at("bend"), positive(value(&P::refractionStrength, &C::refractionStrength, 1.0f)));
@@ -294,12 +307,307 @@ bool draw(Render::CRenderContext& ctx, const SDraw& data, const GlassRenderer::S
     return true;
 }
 
+// ---------------------------------------------------------------- matter ----
+
+namespace {
+
+using FB = SP<Render::IFramebuffer>;
+
+// The body of the glass and its surroundings, for the layer drawn last. One set for all of
+// them: it is rebuilt within a fraction of a millisecond, and as large as a screen.
+struct SWork {
+    static constexpr int LEVELS = 4; // 1/1 .. 1/8
+
+    std::array<std::array<FB, 2>, LEVELS> height;  // r: height squared, g: glass
+    std::array<FB, 6>                     color;   // [1] 1/2 .. [5] 1/32
+    std::array<FB, 6>                     blurred; // [2] 1/4, [3], [4]
+    std::array<FB, 3>                     haze;    // 1/8 .. 1/32
+    std::array<FB, 2>                     hazeUp;
+
+    CBox        box; // framebuffer px
+    CRegion     parts;
+    const void* owner = nullptr;
+    float       fade = 0.0f, white = -1.0f;
+} g_work;
+
+struct SWave {
+    Vector2D                              at; // global logical
+    std::chrono::steady_clock::time_point since;
+};
+std::vector<SWave> g_waves;
+constexpr float    WAVE_SECONDS = 1.3f;
+
+float              ageOf(const SWave& wave) {
+    return std::chrono::duration<float>(std::chrono::steady_clock::now() - wave.since).count();
+}
+
+bool allocate(FB& framebuffer, int width, int height) {
+    if (!framebuffer)
+        framebuffer = g_pHyprRenderer->createFB("isola-matter");
+    if (framebuffer->m_size.x != width || framebuffer->m_size.y != height || framebuffer->m_drmFormat != DRM_FORMAT_ABGR16161616F) {
+        framebuffer->alloc(width, height, DRM_FORMAT_ABGR16161616F);
+        if (!framebuffer->isAllocated() || !framebuffer->getTexture())
+            return false;
+        glBindFramebuffer(GL_FRAMEBUFFER, fbId(framebuffer));
+        glClearColor(0.0f, 0.0f, 0.0f, 0.0f);
+        glClear(GL_COLOR_BUFFER_BIT);
+    }
+    return true;
+}
+
+bool sameRegion(const CRegion& a, const CRegion& b) {
+    return pixman_region32_equal(const_cast<CRegion&>(a).pixman(), const_cast<CRegion&>(b).pixman());
+}
+
+// Six levels need sizes that halve six times
+CBox workBox(const CRegion& parts, const CBox& box) {
+    const CBox   extents = const_cast<CRegion&>(parts).getExtents();
+    const double x = std::floor((extents.x - box.x) / 64.0) * 64.0, y = std::floor((extents.y - box.y) / 64.0) * 64.0;
+    return {box.x + x, box.y + y, std::ceil((extents.x + extents.w - box.x - x) / 64.0) * 64.0, std::ceil((extents.y + extents.h - box.y - y) / 64.0) * 64.0};
+}
+
+bool solve(Render::CRenderContext& ctx, const SMatterDraw& data, float scale, float white) {
+    const CBox box   = workBox(data.parts, data.box);
+    const bool moved = box != g_work.box || !sameRegion(data.parts, g_work.parts);
+    if (!moved && !data.changed && g_work.owner == data.owner && g_work.fade == data.alpha && g_work.white == white)
+        return true;
+
+    scissorOff();
+    const int w = static_cast<int>(box.w), h = static_cast<int>(box.h);
+    bool      ok = true;
+    const auto level = [&](FB& fb, int l) { ok = ok && allocate(fb, std::max(w >> l, 1), std::max(h >> l, 1)); };
+    for (int l = 0; l < SWork::LEVELS; l++)
+        for (auto& fb : g_work.height[l])
+            level(fb, l);
+    for (int l = 1; l <= 5; l++)
+        level(g_work.color[l], l);
+    for (int l = 2; l <= 4; l++)
+        level(g_work.blurred[l], l);
+    for (int l = 0; l < 3; l++)
+        level(g_work.haze[l], l + 3);
+    for (int l = 0; l < 2; l++)
+        level(g_work.hazeUp[l], l + 3);
+    if (!ok)
+        return false;
+
+    static constexpr std::array<float, 9> FULLSCREEN = {2.0f, 0.0f, 0.0f, 0.0f, 2.0f, 0.0f, -1.0f, -1.0f, 1.0f};
+    g_pHyprRenderer->blend(false);
+    auto shader = g_pHyprOpenGL->useShader(g_field.shader);
+    shader->setUniformMatrix3fv(SHADER_PROJ, 1, GL_FALSE, FULLSCREEN);
+    const auto at = [&](const char* name) { return g_field.at(name); };
+    glUniform1i(at("tex"), 0);
+    glUniform1i(at("coverTex"), 1);
+    glUniform2f(at("uvOffset"), box.x / data.drawn->m_size.x, box.y / data.drawn->m_size.y);
+    glUniform2f(at("uvScale"), box.w / data.drawn->m_size.x, box.h / data.drawn->m_size.y);
+    glUniform1f(at("fade"), std::max(data.alpha, 0.01f));
+    glUniform1f(at("white"), white);
+    glUniform1f(at("spread"), 18.0f * scale);
+    glBindVertexArray(shader->getUniformLocation(SHADER_SHADER_VAO));
+
+    const auto bind = [&](int unit, const FB& from) {
+        g_pHyprOpenGL->setActiveTexture(GL_TEXTURE0 + unit);
+        const auto texture = from->getTexture();
+        texture->bind();
+        texture->setTexParameter(GL_TEXTURE_MIN_FILTER, GL_LINEAR);
+        texture->setTexParameter(GL_TEXTURE_MAG_FILTER, GL_LINEAR);
+        texture->setTexParameter(GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
+        texture->setTexParameter(GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
+    };
+    // `whole`: the parts moved, nothing of the old ones may stay behind
+    std::vector<CBox> rects;
+    data.parts.copy().translate(-box.pos()).forEachRect([&](const auto& r) { rects.emplace_back(r.x1, r.y1, r.x2 - r.x1, r.y2 - r.y1); });
+    const auto pass = [&](int mode, const FB& from, const FB& to) {
+        g_pHyprOpenGL->setViewport(0, 0, static_cast<int>(to->m_size.x), static_cast<int>(to->m_size.y));
+        g_pHyprOpenGL->bindFramebuffer(GL_FRAMEBUFFER, fbId(to));
+        bind(0, from);
+        glUniform1i(at("mode"), mode);
+        glUniform2f(at("texel"), 1.0f / from->m_size.x, 1.0f / from->m_size.y);
+        if (moved) {
+            glDrawArrays(GL_TRIANGLE_STRIP, 0, 4);
+            return;
+        }
+        const double cell = box.w / to->m_size.x;
+        for (const auto& r : rects) {
+            const double x = std::floor(r.x / cell), y = std::floor(r.y / cell);
+            g_pHyprOpenGL->scissor(ctx, CBox(x, y, std::ceil((r.x + r.w) / cell) - x, std::ceil((r.y + r.h) / cell) - y), false);
+            glDrawArrays(GL_TRIANGLE_STRIP, 0, 4);
+        }
+        g_pHyprOpenGL->scissor(ctx, nullptr);
+        scissorOff();
+    };
+
+    // How much glass, at every size
+    pass(0, data.drawn, g_work.color[1]);
+    for (int l = 2; l <= 5; l++)
+        pass(1, g_work.color[l - 1], g_work.color[l]);
+
+    // The surface: a coarse guess first, every finer level only corrects it
+    const FB* guess = nullptr;
+    for (int l = SWork::LEVELS - 1; l >= 0; l--) {
+        auto& pair = g_work.height[l];
+        glUniform1f(at("cell"), static_cast<float>(1 << l));
+        bind(1, l == 0 ? data.drawn : g_work.color[l]);
+        if (!guess)
+            guess = &g_work.height[l][1]; // the last solution of this very level
+        static constexpr std::array<int, SWork::LEVELS> STEPS = {4, 6, 6, 8}; // even: ends in [1]
+        for (int i = 0; i < STEPS[l]; i++) {
+            pass(2, *guess, pair[i & 1]);
+            guess = &pair[i & 1];
+        }
+    }
+
+    pass(4, g_work.color[5], g_work.blurred[4]);
+    pass(4, g_work.blurred[4], g_work.blurred[3]);
+    pass(4, g_work.color[3], g_work.blurred[2]);
+
+    pass(3, data.drawn, g_work.haze[0]);
+    // no wider than the margin around the drawing (MATTER_REACH_LOGICAL_PX), or it would end in a line
+    for (int l = 1; l < 3; l++)
+        pass(1, g_work.haze[l - 1], g_work.haze[l]);
+    pass(4, g_work.haze[2], g_work.hazeUp[1]);
+    pass(4, g_work.hazeUp[1], g_work.hazeUp[0]);
+
+    glBindVertexArray(0);
+    g_pHyprRenderer->blend(true);
+    g_work.box   = box;
+    g_work.parts = data.parts;
+    g_work.owner = data.owner;
+    g_work.fade  = data.alpha;
+    g_work.white = white;
+    return true;
+}
+
+} // namespace
+
+bool matterEnabled() {
+    const auto& config = g_pGlobalState->config;
+    return enabled() && config.matter && **config.matter && !g_field.failed && !g_matter.failed;
+}
+
+void press(const Vector2D& at) {
+    std::erase_if(g_waves, [](const auto& wave) { return ageOf(wave) > WAVE_SECONDS; });
+    if (g_waves.size() >= 4)
+        g_waves.erase(g_waves.begin());
+    g_waves.push_back({at, std::chrono::steady_clock::now()});
+}
+
+bool restless() {
+    return std::ranges::any_of(g_waves, [](const auto& wave) { return ageOf(wave) < WAVE_SECONDS; });
+}
+
+bool drawMatter(Render::CRenderContext& ctx, const SMatterDraw& data, const GlassRenderer::SSampleMap& map, const SResolveContext& settings) {
+    if (!data.sample || !data.sample->getTexture() || !data.pyramid || !data.pyramid->ready() || !data.target || !data.drawn || data.parts.empty() ||
+        !compile(g_field, FIELD_FRAG, nullptr) || !compile(g_matter, MATTER_FRAG, nullptr))
+        return false;
+
+    const auto monitor = ctx.m_data.pMonitor.lock();
+    if (!monitor)
+        return false;
+    const float scale = monitor->m_scale > 0.0f ? monitor->m_scale : 1.0f;
+    const float white = linearWhite(ctx);
+
+    CRegion     damage = ctx.m_data.damage.copy().intersect(data.box).intersect(data.parts);
+    if (damage.empty())
+        return true;
+
+    if (!solve(ctx, data, scale, white))
+        return false;
+
+    using P = SPresetValues;
+    using C = SOverridableConfig;
+    const auto& defaults = settings.isDark ? DARK_THEME_DEFAULTS : LIGHT_THEME_DEFAULTS;
+    const auto  value    = [&](auto preset, auto config, float fallback = 0.0f) { return resolvePresetFloat(settings, preset, config, fallback); };
+
+    g_pHyprOpenGL->bindFramebuffer(GL_FRAMEBUFFER, fbId(data.target));
+    g_pHyprOpenGL->setViewport(0, 0, static_cast<int>(data.target->m_size.x), static_cast<int>(data.target->m_size.y));
+
+    auto       shader = g_pHyprOpenGL->useShader(g_matter.shader);
+    const auto at     = [&](const char* name) { return g_matter.at(name); };
+    Mat3x3     matrix = g_pHyprRenderer->projectBoxToTarget(ctx, data.box);
+    matrix.transpose();
+    shader->setUniformMatrix3fv(SHADER_PROJ, 1, GL_FALSE, matrix.getMatrix());
+
+    int        unit = 0;
+    const auto bind = [&](const char* name, const FB& from) {
+        g_pHyprOpenGL->setActiveTexture(GL_TEXTURE0 + unit);
+        const auto texture = from->getTexture();
+        texture->bind();
+        texture->setTexParameter(GL_TEXTURE_MIN_FILTER, GL_LINEAR);
+        texture->setTexParameter(GL_TEXTURE_MAG_FILTER, GL_LINEAR);
+        glUniform1i(at(name), unit++);
+    };
+    bind("sharpTex", data.sample);
+    bind("softTex", data.pyramid->steps[0]);
+    bind("deepTex", data.pyramid->steps[2]);
+    bind("drawnTex", data.drawn);
+    bind("heightTex", g_work.height[0][1]);
+    bind("bulkTex", g_work.height[3][1]);
+    bind("colorTex", g_work.blurred[2]);
+    bind("castTex", g_work.blurred[3]);
+    bind("hazeTex", g_work.hazeUp[0]);
+    g_pHyprOpenGL->setActiveTexture(GL_TEXTURE0);
+
+    glUniform2f(at("sizePx"), data.box.w, data.box.h);
+    Vector2D uvOffset = map.uvOffset, uvScale = map.uvScale;
+    if (data.sampleUVScale.x > 0.0 && data.sampleUVScale.y > 0.0) {
+        uvScale  = {map.uvScale.x / data.sampleUVScale.x, map.uvScale.y / data.sampleUVScale.y};
+        uvOffset = {map.uvOffset.x - data.sampleUVOffset.x * uvScale.x, map.uvOffset.y - data.sampleUVOffset.y * uvScale.y};
+    }
+    glUniform2f(at("texUVOffset"), uvOffset.x, uvOffset.y);
+    glUniform2f(at("texUVScale"), uvScale.x, uvScale.y);
+    const auto valid = validUV(map, data.target->m_size, data.sample->m_size.x, data.sample->m_size.y);
+    glUniform4fv(at("validUV"), 1, valid.data());
+    glUniform2f(at("drawnUVOffset"), data.box.x / data.drawn->m_size.x, data.box.y / data.drawn->m_size.y);
+    glUniform2f(at("drawnUVScale"), data.box.w / data.drawn->m_size.x, data.box.h / data.drawn->m_size.y);
+    glUniform2f(at("workOffset"), g_work.box.x - data.box.x, g_work.box.y - data.box.y);
+    glUniform2f(at("workSize"), g_work.box.w, g_work.box.h);
+
+    glUniform1f(at("scale"), scale);
+    glUniform1f(at("fade"), std::max(data.alpha, 0.01f));
+    glUniform1f(at("light"), settings.isDark ? 0.0f : 1.0f);
+    glUniform1f(at("white"), white);
+    glUniform1f(at("dispersion"), positive(value(&P::chromaticAberration, &C::chromaticAberration)));
+    glUniform1f(at("bend"), positive(value(&P::refractionStrength, &C::refractionStrength, 1.0f)));
+    glUniform1f(at("dim"), std::clamp(value(&P::adaptiveDim, &C::adaptiveDim, defaults.adaptiveDim), 0.0f, 1.0f));
+    const float angle = value(&P::bevelAngle, &C::bevelAngle) * static_cast<float>(M_PI) / 180.0f;
+    glUniform2f(at("lamp"), std::sin(angle), -std::cos(angle));
+
+    const auto tint = GlassRenderer::resolveTint(settings);
+    glUniform4f(at("theme"), tint.color.r, tint.color.g, tint.color.b, tint.alpha);
+
+    // From the desk to this box
+    const auto toBox = [&](const Vector2D& global) { return (global - monitor->m_position) * scale - data.box.pos(); };
+    const auto mouse = toBox(g_pInputManager->getMouseCoordsInternal());
+    glUniform2f(at("pointer"), mouse.x, mouse.y);
+    glUniform1f(at("pointerLight"), std::min(positive(value(&P::focusLight, &C::focusLight)), 1.0f));
+    std::array<float, 16> waves{};
+    for (size_t i = 0; i < g_waves.size() && i < 4; i++) {
+        const auto center = toBox(g_waves[i].at);
+        const auto age    = ageOf(g_waves[i]);
+        waves[i * 4]      = center.x;
+        waves[i * 4 + 1]  = center.y;
+        waves[i * 4 + 2]  = age;
+        waves[i * 4 + 3]  = age < WAVE_SECONDS ? 1.0f : 0.0f;
+    }
+    glUniform4fv(at("waves"), 4, waves.data());
+
+    glBindVertexArray(shader->getUniformLocation(SHADER_SHADER_VAO));
+    g_pHyprRenderer->blend(true);
+    damage.forEachRect([&](const auto& rect) {
+        g_pHyprOpenGL->scissor(ctx, CBox(rect.x1, rect.y1, rect.x2 - rect.x1, rect.y2 - rect.y1), ctx.m_data.transformDamage);
+        glDrawArrays(GL_TRIANGLE_STRIP, 0, 4);
+    });
+    g_pHyprOpenGL->scissor(ctx, nullptr);
+    return true;
+}
+
 void destroy() {
-    for (auto* program : {&g_pyramid, &g_window, &g_layer}) {
+    for (auto* program : {&g_pyramid, &g_window, &g_layer, &g_field, &g_matter}) {
         if (program->shader)
             program->shader->destroy();
         *program = {};
     }
+    g_work = {};
 }
 
 } // namespace Liquid
