@@ -141,7 +141,7 @@ Scope {
         active: auth.active && !auth.inSheet
 
         ModalSheet {
-            WlrLayershell.namespace: "auth-prompt"
+            WlrLayershell.namespace: Theme.liquid ? "glass-sheet" : "auth-prompt"
             sheetWidth: 640
             sheetHeight: col.implicitHeight + 88
             // A stray click beside the sheet must not refuse the request;
@@ -159,7 +159,7 @@ Scope {
                     implicitWidth: 96
                     implicitHeight: 96
                     radius: 48
-                    color: Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.16)
+                    color: Theme.veil(Theme.accent, 0.16)
                     Text {
                         anchors.centerIn: parent
                         text: auth.phase === "unlocking" ? "󰌿" : auth.forUpdate ? "󰏔" : "󰌾"

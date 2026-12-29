@@ -456,12 +456,12 @@ Scope {
 
         ModalSheet {
             id: win
-            WlrLayershell.namespace: "software-update"
+            WlrLayershell.namespace: Theme.liquid ? "glass-sheet" : "software-update"
 
             readonly property int pad: 44
             readonly property int gap: 18
-            readonly property color cardBg: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.05)
-            readonly property color cardOn: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.11)
+            readonly property color cardBg: Theme.veil(Theme.text, 0.05)
+            readonly property color cardOn: Theme.veil(Theme.text, 0.11)
 
             sheetWidth: Math.min(2260, width - 220)
             onDismissed: upd.close()
@@ -511,7 +511,7 @@ Scope {
                         opacity: on ? 1 : 0
                         Behavior on opacity { NumberAnimation { duration: Theme.animBase; easing.type: Easing.OutCubic } }
                         Behavior on implicitWidth { Spring { kind: "snappy" } }
-                        color: armed ? Theme.danger : win.cardBg
+                        color: armed ? Theme.dangerFill : win.cardBg
                         Behavior on color { ColorAnimation { duration: Theme.animBase; easing.type: Easing.OutCubic } }
                         scale: overArea.pressed ? 0.95 : 1
                         Behavior on scale { Spring { kind: "press" } }
@@ -563,7 +563,7 @@ Scope {
                         id: actBtn
                         opacity: !upd.busy || upd.pausable ? 1 : 0.5
                         Behavior on opacity { NumberAnimation { duration: Theme.animBase } }
-                        color: quiet ? win.cardOn : Theme.accent
+                        color: quiet ? win.cardOn : Theme.fill
                         Behavior on color { ColorAnimation { duration: Theme.animBase; easing.type: Easing.OutCubic } }
                         Behavior on implicitWidth { Spring { kind: "snappy" } }
                         scale: actArea.pressed ? 0.95 : 1

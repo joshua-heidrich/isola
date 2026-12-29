@@ -35,6 +35,7 @@ Shape {
     HoverSense { id: sense; watch: glow.watch; margin: glow.margin }
 
     function shade(a) {
+        if (Theme.liquid) return Theme.fog(Theme.paletteAccent, 2.4 * a * strength);
         const c = onAccent ? Qt.rgba(1, 1, 1, 1) : Theme.accent;
         return Qt.rgba(c.r, c.g, c.b, a * strength);
     }

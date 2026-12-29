@@ -63,7 +63,7 @@ local GLASS = {
     layers = { enabled = true, mask_mode = "alpha", preset = "default" },
   },
   glass = {
-    enabled = true, liquid = true, drawn_region = true,
+    enabled = true, liquid = true, matter = true, drawn_region = true,
     -- What the keys mean to our optics: liquid-glass/Liquid.hpp.
     -- The body: blurred enough to be calm ground for text, clear enough to
     -- know what is behind it
@@ -91,7 +91,7 @@ local GLASS = {
     light = { brightness = 0.92, contrast = 1.0, saturation = 1.35, vibrancy = 0.28, vibrancy_darkness = 0.0, adaptive_dim = 0.62, adaptive_boost = 0.0 },
     -- Contour: every pill and island is a pane of its own
     -- (alpha would make the whole bar layer one)
-    layers = { enabled = true, mask_mode = "contour", preset = "shell_glass" },
+    layers = { enabled = true, mask_mode = "alpha", preset = "shell_glass" },
   },
 }
 

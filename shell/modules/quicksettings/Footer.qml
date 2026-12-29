@@ -48,7 +48,7 @@ RowLayout {
                 implicitWidth: 38
                 implicitHeight: 38
                 radius: 999
-                color: Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, footer.googleAccount !== "" ? 0.20 : 0.08)
+                color: Theme.veil(Theme.accent, footer.googleAccount !== "" ? 0.20 : 0.08)
                 Behavior on color { ColorAnimation { duration: Theme.animBase; easing.type: Easing.OutCubic } }
                 Text {
                     anchors.centerIn: parent

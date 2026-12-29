@@ -29,10 +29,13 @@ Item {
 
         Image {
             Layout.alignment: Qt.AlignHCenter
-            Layout.preferredWidth: 52
-            Layout.preferredHeight: 52
-            sourceSize.width: 104
-            sourceSize.height: 104
+            // Glass: poured from colored glass like everything else (Theme.glassA)
+            opacity: Theme.liquid ? Theme.glassA : 1
+            readonly property int side: Theme.liquid ? 60 : 52
+            Layout.preferredWidth: side
+            Layout.preferredHeight: side
+            sourceSize.width: 2 * side
+            sourceSize.height: 2 * side
             fillMode: Image.PreserveAspectFit
             asynchronous: true
             source: cell.entry?.icon

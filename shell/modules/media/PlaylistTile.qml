@@ -48,7 +48,7 @@ Item {
             width: 40
             height: 40
             radius: 999
-            color: Theme.accent
+            color: Theme.paletteAccent
             readonly property bool on: area.containsMouse || tile.current
             opacity: on ? 1 : 0
             scale: on ? 1 : 0.6
@@ -57,7 +57,7 @@ Item {
             Text {
                 anchors.centerIn: parent
                 text: "󰐊"
-                color: Theme.accentFg
+                color: Theme.paletteAccentFg
                 font { family: Theme.font; pixelSize: 20 }
             }
         }

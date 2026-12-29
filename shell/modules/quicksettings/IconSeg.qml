@@ -9,7 +9,7 @@ Item {
 
     property string icon: ""
     property bool on: false
-    property color fillColor: Theme.accent
+    property color fillColor: Theme.fill
     property color idleColor: Theme.text
     property color onColor: Theme.accentFg
     property string armedText: ""
@@ -24,7 +24,7 @@ Item {
         height: iseg.height
         radius: 999
         color: iseg.on ? iseg.fillColor
-            : Qt.rgba(Theme.textDim.r, Theme.textDim.g, Theme.textDim.b, glow.lit ? 0.14 : 0)
+            : Theme.veil(Theme.textDim, glow.lit ? 0.14 : 0)
         Behavior on color { ColorAnimation { duration: Theme.animBase; easing.type: Easing.OutCubic } }
         HoverGlow { id: glow; watch: iseg; onAccent: iseg.on; reach: 90 }
     }

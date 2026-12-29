@@ -41,8 +41,8 @@ GroupPill {
             preferredRendererType: Shape.CurveRenderer
             ShapePath {
                 scale: Qt.size(sys.height * 0.0019, sys.height * 0.0019)
-                fillColor: Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, gear.body)
-                strokeColor: Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, gear.lit)
+                fillColor: Theme.veil(Theme.accent, gear.body)
+                strokeColor: Theme.veil(Theme.accent, gear.lit)
                 strokeWidth: gear.line
                 joinStyle: ShapePath.RoundJoin
                 PathSvg { path: "M0 146Q-61 146 -104 104Q-146 61 -146 0Q-146 -61 -104 -104Q-61 -146 0 -146Q61 -146 104 -104Q1"

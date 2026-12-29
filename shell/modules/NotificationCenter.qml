@@ -333,8 +333,7 @@ IslandPanel {
                                         anchors { left: parent.left; right: parent.right; bottom: parent.bottom }
                                         height: 40
                                         radius: 20
-                                        color: Qt.rgba(Theme.textDim.r, Theme.textDim.g, Theme.textDim.b,
-                                                       depth === 1 ? 0.07 : 0.045)
+                                        color: Theme.veil(Theme.textDim, depth === 1 ? 0.07 : 0.045)
                                     }
                                 }
                             }

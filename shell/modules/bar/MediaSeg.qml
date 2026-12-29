@@ -135,7 +135,7 @@ Rectangle {
                     preferredRendererType: Shape.CurveRenderer
                     ShapePath {
                         strokeWidth: 2.5
-                        strokeColor: Qt.rgba(Theme.textDim.r, Theme.textDim.g, Theme.textDim.b, 0.3)
+                        strokeColor: Theme.trace(Theme.textDim, 0.3)
                         fillColor: "transparent"
                         PathAngleArc { centerX: 16; centerY: 16; radiusX: 14.5; radiusY: 14.5; startAngle: 0; sweepAngle: 360 }
                     }

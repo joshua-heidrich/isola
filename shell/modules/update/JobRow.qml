@@ -23,7 +23,7 @@ Rectangle {
         height: parent.height
         radius: 24
         width: row.job.total > 0 ? Math.max(48, parent.width * row.job.done / row.job.total) : 0
-        color: Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.14)
+        color: Theme.veil(Theme.accent, 0.14)
         Behavior on width { NumberAnimation { duration: 700; easing.type: Easing.OutCubic } }
     }
 

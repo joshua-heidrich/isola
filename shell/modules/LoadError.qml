@@ -17,13 +17,13 @@ Rectangle {
 
     implicitHeight: row.implicitHeight + 32
     radius: 20
-    color: Qt.rgba(warn.r, warn.g, warn.b, 0.12)
+    color: Theme.veil(warn, 0.12)
 
     RowLayout {
         id: row
         anchors { left: parent.left; right: parent.right; verticalCenter: parent.verticalCenter; leftMargin: 18; rightMargin: 14 }
         spacing: 14
-        Text { text: card.icon; color: card.warn; font { family: Theme.font; pixelSize: 26 } }
+        Text { text: card.icon; color: card.warn; font { family: Theme.font; pixelSize: Theme.liquid ? 40 : 26 } }
         ColumnLayout {
             Layout.fillWidth: true
             spacing: 2
@@ -48,7 +48,7 @@ Rectangle {
             implicitWidth: label.implicitWidth + 28
             implicitHeight: 38
             radius: 999
-            color: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.10)
+            color: Theme.veil(Theme.text, 0.10)
             Behavior on color { ColorAnimation { duration: Theme.animFast; easing.type: Easing.OutCubic } }
             scale: area.pressed ? 0.95 : 1
             Behavior on scale { Spring { kind: "press" } }

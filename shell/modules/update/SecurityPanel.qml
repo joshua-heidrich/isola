@@ -173,9 +173,9 @@ Item {
                         Rectangle {
                             implicitWidth: 58; implicitHeight: 34
                             radius: 10
-                            color: card.modelData.score >= 9 || card.exploited ? Theme.danger
-                                : card.severe ? "#f0b35c"
-                                : Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.10)
+                            color: card.modelData.score >= 9 || card.exploited ? Theme.dangerFill
+                                : card.severe ? Theme.liquid ? Theme.fill : "#f0b35c"
+                                : Theme.veil(Theme.text, 0.10)
                             Text {
                                 anchors.centerIn: parent
                                 text: card.modelData.score > 0 ? card.modelData.score.toFixed(1) : "—"
@@ -219,8 +219,8 @@ Item {
                             implicitWidth: badge.implicitWidth + 32
                             implicitHeight: 40
                             radius: 999
-                            color: card.solved ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.16)
-                                : Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.08)
+                            color: card.solved ? Theme.veil(Theme.accent, 0.16)
+                                : Theme.veil(Theme.text, 0.08)
                             Text {
                                 id: badge
                                 anchors.centerIn: parent

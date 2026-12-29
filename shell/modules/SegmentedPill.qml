@@ -7,6 +7,7 @@
 import QtQuick
 import QtQuick.Effects
 import "../theme"
+import "../liquid"
 
 Rectangle {
     id: seg
@@ -23,7 +24,7 @@ Rectangle {
 
     implicitHeight: 52
     radius: 999
-    color: Qt.rgba(Theme.textDim.r, Theme.textDim.g, Theme.textDim.b, 0.10)
+    color: Theme.veil(Theme.textDim, 0.10)
 
     HoverGlow { reach: 150 }
 
@@ -37,11 +38,13 @@ Rectangle {
         width: seg.cell
         height: seg.height - 2 * seg.inset
         radius: 999
-        color: seg.quiet ? Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.16) : Theme.accent
+        color: seg.quiet ? Theme.veil(Theme.text, 0.16) : Theme.fill
         opacity: seg.index >= 0 ? 1 : 0
         Behavior on x { enabled: thumb.settled && seg.visible; Spring { kind: "snappy" } }
         Behavior on opacity { NumberAnimation { duration: Theme.animBase; easing.type: Easing.OutCubic } }
         HoverGlow { watch: seg; onAccent: !seg.quiet; reach: 150 }
+        // Glass: no capsule, a stroke of glass under the choice
+        Underline { host: thumb; tone: seg.quiet ? Theme.text : Theme.accent; reach: 0.34 * thumb.width }
     }
 
     Row {
@@ -55,7 +58,7 @@ Rectangle {
                 required property int index
                 readonly property bool on: index === seg.index
                 readonly property color ink: seg.quiet ? (on ? Theme.text : Theme.textDim)
-                    : on ? Theme.accentFg : Theme.text
+                    : on ? Theme.accentFg : Theme.idle
                 width: seg.cell
                 height: parent.height
                 scale: area.pressed ? 0.94 : 1
@@ -82,7 +85,8 @@ Rectangle {
                             source: logo
                             visible: !!opt.modelData.logo
                             colorization: 1
-                            colorizationColor: opt.ink
+                            colorizationColor: Qt.rgba(opt.ink.r, opt.ink.g, opt.ink.b, 1)
+                            opacity: opt.ink.a
                             Behavior on colorizationColor { ColorAnimation { duration: Theme.animBase; easing.type: Easing.OutCubic } }
                         }
                         Text {

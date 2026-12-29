@@ -32,7 +32,7 @@ Rectangle {
     }
 
     radius: Theme.cardRadius
-    color: Qt.rgba(Theme.textDim.r, Theme.textDim.g, Theme.textDim.b, 0.10)
+    color: Theme.veil(Theme.textDim, 0.10)
     implicitHeight: body.implicitHeight + 32
     scale: press.pressed ? 0.985 : 1
     Behavior on scale { Spring { kind: "press" } }
@@ -62,7 +62,7 @@ Rectangle {
             implicitWidth: 44
             implicitHeight: 44
             radius: 12
-            color: card.pic ? "transparent" : Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.18)
+            color: card.pic ? "transparent" : Theme.veil(Theme.accent, 0.18)
 
             Image {
                 anchors.fill: parent
@@ -78,7 +78,7 @@ Rectangle {
                 visible: card.pic === ""
                 text: card.appLabel.charAt(0)
                 color: Theme.accent
-                font { family: Theme.font; pixelSize: Theme.islandFontSize; bold: true }
+                font { family: Theme.font; pixelSize: Theme.liquid ? 44 : Theme.islandFontSize; bold: true }
             }
         }
 
@@ -141,7 +141,7 @@ Rectangle {
                         implicitWidth: chipLabel.implicitWidth + 28
                         implicitHeight: chipLabel.implicitHeight + 14
                         radius: 999
-                        color: Qt.rgba(Theme.textDim.r, Theme.textDim.g, Theme.textDim.b, 0.14)
+                        color: Theme.veil(Theme.textDim, 0.14)
                         Behavior on color { ColorAnimation { duration: Theme.animBase; easing.type: Easing.OutCubic } }
                         scale: chipArea.pressed ? 0.94 : 1
                         Behavior on scale { Spring { kind: "press" } }
@@ -174,8 +174,8 @@ Rectangle {
         width: 28
         height: 28
         radius: 14
-        color: closeArea.containsMouse ? Theme.accent
-            : Qt.rgba(Theme.textDim.r, Theme.textDim.g, Theme.textDim.b, 0.18)
+        color: closeArea.containsMouse ? Theme.fill
+            : Theme.veil(Theme.textDim, 0.18)
         Behavior on color { ColorAnimation { duration: Theme.animBase; easing.type: Easing.OutCubic } }
         opacity: hover.hovered ? 1 : 0
         scale: !hover.hovered ? 0.6 : closeArea.pressed ? 0.85 : 1

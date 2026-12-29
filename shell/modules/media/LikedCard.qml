@@ -18,7 +18,7 @@ ClippingRectangle {
 
     implicitHeight: 88
     radius: 20
-    color: Theme.accent
+    color: Theme.fill
     scale: area.pressed ? 0.985 : 1
     Behavior on scale { Spring { kind: "press" } }
 
@@ -28,7 +28,7 @@ ClippingRectangle {
         gradient: Gradient {
             orientation: Gradient.Horizontal
             GradientStop { position: 0.3; color: "transparent" }
-            GradientStop { position: 1; color: Qt.rgba(Theme.accentFg.r, Theme.accentFg.g, Theme.accentFg.b, 0.42) }
+            GradientStop { position: 1; color: Theme.veil(Theme.accentFg, 0.42) }
         }
     }
     Text {
@@ -36,7 +36,7 @@ ClippingRectangle {
         anchors { right: parent.right; rightMargin: 96; verticalCenter: parent.verticalCenter; verticalCenterOffset: 14 }
         text: "󰋑"
         color: Theme.accent
-        opacity: 0.55
+        opacity: Theme.liquid ? 0.68 : 0.55      // ice
         rotation: -14
         font { family: Theme.font; pixelSize: 150 }
         SequentialAnimation {
@@ -52,6 +52,7 @@ ClippingRectangle {
         spacing: 18
         Text {
             anchors.verticalCenter: parent.verticalCenter
+            visible: !Theme.liquid
             text: "󰋑"
             color: Theme.accentFg
             font { family: Theme.font; pixelSize: 34 }
@@ -77,7 +78,7 @@ ClippingRectangle {
         width: 46
         height: 46
         radius: 999
-        color: Theme.accentFg
+        color: Theme.liquid ? Theme.fill : Theme.accentFg
         scale: card.on ? 1.08 : 1
         Behavior on scale { Spring { kind: "pop" } }
         Text {

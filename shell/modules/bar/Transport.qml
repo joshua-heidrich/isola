@@ -30,7 +30,7 @@ Item {
         height: parent.height
         topRightRadius: Math.max(0, height / 2 - Math.max(0, ctl.width - x - width))
         bottomRightRadius: topRightRadius
-        color: Theme.accent
+        color: Theme.fill
         EdgeSpill { side: -1 }
         EdgeSpill { side: 1; room: ctl.width - capsule.x - capsule.width - capsule.height / 2 }
         opacity: ctl.over ? 1 : 0

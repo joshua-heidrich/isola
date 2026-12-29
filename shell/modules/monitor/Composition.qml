@@ -19,8 +19,8 @@ ColumnLayout {
 
     readonly property real gap: 4
     function tint(p) {
-        return p.alpha > 0 ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, p.alpha)
-            : Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.10);
+        return p.alpha > 0 ? Theme.trace(Theme.accent, p.alpha)
+            : Theme.trace(Theme.text, 0.10);
     }
 
     spacing: 16

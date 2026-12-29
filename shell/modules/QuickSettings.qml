@@ -43,7 +43,7 @@ IslandPanel {
         : page === "sound" ? soundPage : page === "look" ? lookPage : mainPage
     function togglePage(name) { page = page === name ? "" : name; }
 
-    panelWidth: 600
+    panelWidth: Theme.liquid ? 660 : 600
     // Never taller than the space above the screen edge; the page scrolls
     // when it outgrows that
     panelHeight: Math.min((host ? host.height : 1600) - 120, pageItem.fullHeight)
@@ -217,16 +217,16 @@ IslandPanel {
 
                 // The colors the wallpaper gave the theme
                 Row {
-                    spacing: -9
+                    spacing: Theme.liquid ? 8 : -9
                     Repeater {
-                        model: [Theme.accent, Theme.textDim, Theme.surfaceAlt]
+                        model: Theme.liquid ? [Theme.accent, Theme.text, Theme.textDim] : [Theme.accent, Theme.textDim, Theme.surfaceAlt]
                         Rectangle {
                             required property color modelData
-                            width: 26
-                            height: 26
+                            width: Theme.liquid ? 20 : 26
+                            height: width
                             radius: 999
                             color: modelData
-                            border.width: 2
+                            border.width: Theme.liquid ? 0 : 2
                             border.color: Theme.themeBg
                         }
                     }

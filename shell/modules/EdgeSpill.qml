@@ -20,7 +20,7 @@ Rectangle {
     anchors { top: parent.top; bottom: parent.bottom }
     x: side < 0 ? -width : parent.width
     width: Math.max(0, Math.min(reach, room))
-    visible: width > 0
+    visible: width > 0 && !Theme.liquid
     gradient: Gradient {
         orientation: Gradient.Horizontal
         GradientStop { position: 0; color: spill.shade(1) }

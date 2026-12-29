@@ -35,7 +35,7 @@ ColumnLayout {
                 Rectangle {
                     width: spark.width
                     height: 1
-                    color: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, grid.modelData === 0 ? 0.12 : 0.06)
+                    color: Theme.trace(Theme.text, grid.modelData === 0 ? 0.12 : 0.06)
                 }
                 Text {
                     x: spark.width + 14

@@ -43,7 +43,7 @@ Scope {
             anchors { top: true; bottom: true; left: true; right: true }
             color: "transparent"
             exclusionMode: ExclusionMode.Ignore
-            WlrLayershell.namespace: "power-confirm"
+            WlrLayershell.namespace: Theme.liquid ? "glass-sheet" : "power-confirm"
             WlrLayershell.layer: WlrLayer.Overlay
             WlrLayershell.keyboardFocus: WlrKeyboardFocus.Exclusive
 
@@ -87,7 +87,7 @@ Scope {
                         Rectangle {
                             anchors.fill: parent
                             radius: 999
-                            color: pc.current.danger ? Theme.danger : Theme.accent
+                            color: pc.current.danger ? Theme.dangerFill : Theme.fill
                             scale: confirmArea.pressed ? 0.9
                                 : (confirmArea.containsMouse ? 1.06 : 1)
                             Behavior on scale { Spring { kind: "press" } }
@@ -96,7 +96,7 @@ Scope {
                                 anchors.centerIn: parent
                                 text: pc.current.icon
                                 color: pc.current.danger ? Theme.dangerFg : Theme.accentFg
-                                font { family: Theme.font; pixelSize: 72 }
+                                font { family: Theme.font; pixelSize: Theme.liquid ? 150 : 72; weight: Theme.liquid ? Font.Bold : Font.Normal }
                             }
                             MouseArea {
                                 id: confirmArea

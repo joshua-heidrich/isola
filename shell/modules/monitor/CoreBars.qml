@@ -93,15 +93,17 @@ ColumnLayout {
                                 height: bars.barHeight
 
                                 Rectangle {
-                                    anchors.fill: parent
+                                    // Glass: a hair of ice for the bar to grow along
+                                    anchors { top: parent.top; bottom: parent.bottom; horizontalCenter: parent.horizontalCenter }
+                                    width: Theme.liquid ? 2 : parent.width
                                     radius: width / 2
-                                    color: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.07)
+                                    color: Theme.trace(Theme.text, 0.07)
                                 }
                                 Rectangle {
                                     anchors { left: parent.left; right: parent.right; bottom: parent.bottom }
                                     height: parent.width + (parent.height - parent.width) * thread.v
                                     radius: width / 2
-                                    color: Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.55 + 0.45 * Math.sqrt(thread.v))
+                                    color: Theme.trace(Theme.accent, 0.55 + 0.45 * Math.sqrt(thread.v))
                                     Behavior on height { NumberAnimation { duration: 700; easing.type: Easing.OutCubic } }
                                     Behavior on color { ColorAnimation { duration: 700; easing.type: Easing.OutCubic } }
                                 }

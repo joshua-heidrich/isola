@@ -32,7 +32,7 @@ Rectangle {
     Layout.fillHeight: true
     Layout.preferredWidth: 1
     radius: 24
-    color: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, live ? 0.09 : 0.05)
+    color: Theme.veil(Theme.text, live ? 0.09 : 0.05)
     Behavior on color { ColorAnimation { duration: Theme.animSheet; easing.type: Easing.OutCubic } }
 
     ColumnLayout {
@@ -66,8 +66,8 @@ Rectangle {
                 anchors.fill: parent
                 preferredRendererType: Shape.CurveRenderer
                 ShapePath {   // track
-                    strokeColor: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.10)
-                    strokeWidth: dial.line
+                    strokeColor: Theme.trace(Theme.text, 0.10)
+                    strokeWidth: Theme.liquid ? 2 : dial.line
                     fillColor: "transparent"
                     capStyle: ShapePath.RoundCap
                     PathAngleArc { centerX: dial.width / 2; centerY: dial.height / 2; radiusX: dial.r; radiusY: dial.r; startAngle: 135; sweepAngle: 270 }
@@ -90,7 +90,7 @@ Rectangle {
                 BigText {
                     Layout.alignment: Qt.AlignHCenter
                     text: card.live || card.measured ? card.speed(card.shown) : "–"
-                    font.pixelSize: 72
+                    font.pixelSize: Theme.liquid ? 96 : 72
                 }
                 Eyebrow { Layout.alignment: Qt.AlignHCenter; text: "MBIT/S"; accent: card.live }
             }

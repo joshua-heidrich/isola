@@ -127,7 +127,7 @@ Item {
     Rectangle {
         anchors.fill: parent
         radius: height / 2
-        color: Qt.tint(pill.base, Qt.rgba(Theme.danger.r, Theme.danger.g, Theme.danger.b, 0.5 * pill.flush))
+        color: Qt.tint(pill.base, Theme.veil(Theme.danger, 0.5 * pill.flush))
         Behavior on color { enabled: pill.flush === 0; ColorAnimation { duration: 250; easing.type: Easing.OutCubic } }
     }
 

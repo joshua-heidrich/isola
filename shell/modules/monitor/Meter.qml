@@ -11,9 +11,10 @@ Item {
     implicitHeight: 8
 
     Rectangle {
-        anchors.fill: parent
+        anchors { left: parent.left; right: parent.right; verticalCenter: parent.verticalCenter }
+        height: Theme.liquid ? 2 : parent.height
         radius: 4
-        color: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.10)
+        color: Theme.trace(Theme.text, 0.10)
     }
     Rectangle {
         width: Math.max(parent.height, parent.width * Math.max(0, Math.min(1, meter.frac)))

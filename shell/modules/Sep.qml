@@ -9,5 +9,5 @@ Rectangle {
     width: 1
     height: 20
     anchors.verticalCenter: parent.verticalCenter
-    color: Qt.rgba(Theme.textDim.r, Theme.textDim.g, Theme.textDim.b, 0.35)
+    color: Theme.veil(Theme.textDim, 0.35)      // glass: room is enough
 }

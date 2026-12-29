@@ -35,7 +35,7 @@ ColumnLayout {
         implicitHeight: 42
         radius: 999
         opacity: able ? 1 : 0.45
-        color: filled ? Theme.accent : Qt.rgba(Theme.textDim.r, Theme.textDim.g, Theme.textDim.b, 0.14)
+        color: filled ? Theme.fill : Theme.veil(Theme.textDim, 0.14)
         scale: press.pressed ? 0.95 : 1
         Behavior on scale { Spring { kind: "press" } }
         Behavior on opacity { NumberAnimation { duration: Theme.animBase; easing.type: Easing.OutCubic } }
@@ -90,7 +90,7 @@ ColumnLayout {
             Layout.fillWidth: true
             implicitHeight: 46
             radius: 999
-            color: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, field.activeFocus ? 0.12 : 0.07)
+            color: Theme.veil(Theme.text, field.activeFocus ? 0.12 : 0.07)
             Behavior on color { ColorAnimation { duration: Theme.animBase; easing.type: Easing.OutCubic } }
             HoverGlow { active: !field.activeFocus }
             TextField {

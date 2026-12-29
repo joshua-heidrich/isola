@@ -36,7 +36,7 @@ Rectangle {
     readonly property real least: Math.min(0.5, 0.6 * Math.min(radius, height / 2) * px)
     readonly property real front: Math.min(1 - 2 * px, least + (1 - least) * Math.max(0, shown))
     readonly property real lip: Math.max(px, front - 70 * px)
-    function shade(a) { return Qt.rgba(tone.r, tone.g, tone.b, a); }
+    function shade(a) { return Theme.veil(tone, a); }
 
     anchors.fill: parent
     radius: parent?.radius ?? 0
@@ -51,6 +51,18 @@ Rectangle {
         GradientStop { position: fill.front; color: fill.shade(0.36 + 0.26 * fill.edge) }
         GradientStop { position: fill.front + 1.5 * fill.px; color: fill.shade(0.36 - 0.28 * fill.edge) }
         GradientStop { position: 1; color: fill.shade(0.36 - 0.28 * fill.edge) }
+    }
+
+    // Glass: a thread along the lower edge, full up to where the work is
+    Loader {
+        active: Theme.liquid && fill.visible
+        anchors { left: parent.left; right: parent.right; bottom: parent.bottom; leftMargin: 14; rightMargin: 14; bottomMargin: 5 }
+        sourceComponent: Rectangle {
+            implicitHeight: 5
+            color: "transparent"
+            Rectangle { anchors.verticalCenter: parent.verticalCenter; width: parent.width; height: 2; radius: 1; color: Theme.trace(Theme.text, 0.2) }
+            Rectangle { height: 5; radius: 2.5; width: Math.max(5, parent.width * Math.max(0, fill.shown)); color: fill.tone }
+        }
     }
 
     // The light, cut off at the front

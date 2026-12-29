@@ -79,8 +79,8 @@ IslandPanel {
                         implicitHeight: 66
                         radius: 999
                         color: btn.isSelected
-                            ? (btn.danger ? Theme.danger : Theme.accent)
-                            : Qt.rgba(Theme.textDim.r, Theme.textDim.g, Theme.textDim.b, 0.10)
+                            ? (btn.danger ? Theme.dangerFill : Theme.fill)
+                            : Theme.veil(Theme.textDim, 0.10)
                         Behavior on color { ColorAnimation { duration: Theme.animBase; easing.type: Easing.OutCubic } }
                         scale: pmArea.pressed ? 0.88 : (btn.isSelected ? 1.08 : 1)
                         Behavior on scale { Spring { kind: "press" } }
@@ -90,9 +90,9 @@ IslandPanel {
                             text: btn.modelData.icon
                             color: btn.isSelected
                                 ? (btn.danger ? Theme.dangerFg : Theme.accentFg)
-                                : Theme.text
+                                : Theme.idle
                             Behavior on color { ColorAnimation { duration: Theme.animBase; easing.type: Easing.OutCubic } }
-                            font.pixelSize: 28
+                            font.pixelSize: Theme.liquid ? 58 : 28
                             font.family: Theme.font
                         }
 

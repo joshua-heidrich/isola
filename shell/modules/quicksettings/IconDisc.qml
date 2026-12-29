@@ -13,10 +13,10 @@ Rectangle {
     property bool clickable: false
     signal clicked()
 
-    implicitWidth: 46
+    implicitWidth: Theme.liquid ? 54 : 46
     implicitHeight: 46
     radius: 999
-    color: on ? Theme.accent : Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.10)
+    color: on ? Theme.fill : Theme.veil(Theme.text, 0.10)
     Behavior on color { ColorAnimation { duration: Theme.animBase; easing.type: Easing.OutCubic } }
     scale: area.pressed ? 0.88 : 1
     Behavior on scale { Spring { kind: "press" } }
@@ -25,9 +25,9 @@ Rectangle {
     Text {
         anchors.centerIn: parent
         text: disc.icon
-        color: disc.on ? Theme.accentFg : Theme.text
+        color: disc.on ? Theme.accentFg : Theme.idle
         Behavior on color { ColorAnimation { duration: Theme.animBase; easing.type: Easing.OutCubic } }
-        font { family: Theme.font; pixelSize: 22 }
+        font { family: Theme.font; pixelSize: Theme.liquid ? 46 : 22 }
     }
     MouseArea {
         id: area

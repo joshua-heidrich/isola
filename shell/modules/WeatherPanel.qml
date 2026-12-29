@@ -210,15 +210,17 @@ IslandPanel {
                 Text {
                     text: weather.current ? SystemState.weatherIcon(weather.current.code) : ""
                     color: Theme.accent
-                    font { family: Theme.font; pixelSize: 84 }
+                    font { family: Theme.font; pixelSize: Theme.liquid ? 130 : 84 }
                 }
                 ColumnLayout {
                     Layout.fillWidth: true
                     spacing: 0
                     Text {
+                        Layout.topMargin: Theme.liquid ? -26 : 0
+                        Layout.bottomMargin: Theme.liquid ? -14 : 0
                         text: weather.current ? weather.current.temp + "°" : ""
                         color: Theme.text
-                        font { family: Theme.font; pixelSize: 64; bold: true }
+                        font { family: Theme.font; pixelSize: Theme.liquid ? 150 : 64; bold: true }
                     }
                     Text {
                         Layout.fillWidth: true
@@ -322,9 +324,10 @@ IslandPanel {
                             function at(t) { return Math.max(0, Math.min(1, (t - weather.weekMin) / range)) * width; }
 
                             Rectangle {
-                                anchors.fill: parent
+                                anchors { left: parent.left; right: parent.right; verticalCenter: parent.verticalCenter }
+                                height: Theme.liquid ? 2 : parent.height
                                 radius: 999
-                                color: Qt.rgba(Theme.textDim.r, Theme.textDim.g, Theme.textDim.b, 0.16)
+                                color: Theme.trace(Theme.textDim, 0.16)
                             }
                             Rectangle {
                                 x: span.at(modelData.min)
@@ -347,7 +350,7 @@ IslandPanel {
                                 height: 13
                                 radius: 999
                                 color: Theme.text
-                                border.width: 3
+                                border.width: Theme.liquid ? 0 : 3
                                 border.color: Theme.themeBg
                             }
                         }

@@ -22,7 +22,7 @@ ColumnLayout {
         Layout.preferredWidth: 360
         Layout.preferredHeight: 60
         lockState: field.prompt
-        base: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.12)
+        base: Theme.veil(Theme.text, 0.12)
 
         Text {
             anchors.centerIn: parent

@@ -25,7 +25,7 @@ Shape {
     // The tile above or below nests in this curve: give it the tile's radius
     // plus the gap, and the gap stays the same all the way around the corner
     property real filletR: 38
-    property color fill: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.06)
+    property color fill: Theme.veil(Theme.text, 0.06)
 
     preferredRendererType: Shape.CurveRenderer
 

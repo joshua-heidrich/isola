@@ -16,6 +16,7 @@
 // =============================================================================
 import QtQuick
 import "../theme"
+import "../liquid"
 
 Rectangle {
     id: grp
@@ -47,7 +48,7 @@ Rectangle {
     }
     // base -> on, by t
     function ink(base, on, t) {
-        return Qt.tint(base, Qt.rgba(on.r, on.g, on.b, t));
+        return Theme.liquid ? Theme.blend(base, on, t) : Qt.tint(base, Qt.rgba(on.r, on.g, on.b, t));
     }
 
     // Is the outermost visible segment on a side filled (selected)?
@@ -174,7 +175,7 @@ Rectangle {
         width: target ? target.width : 0
         height: target ? target.height : 0
         radius: 999                  // a whole capsule wherever it is: a state, not a target
-        color: Theme.accent
+        color: Theme.fill
         opacity: grp.selected ? 1 : 0
         scale: grp.selected ? 1 : 0.8
         Behavior on opacity { NumberAnimation { duration: Theme.animBase; easing.type: Easing.OutCubic } }
@@ -190,6 +191,7 @@ Rectangle {
             onAccent: true
             aimed: grp.onThumb
         }
+        Underline { host: thumb }
         Timer {
             id: glideEnd
             interval: Theme.springs.snappy.ms

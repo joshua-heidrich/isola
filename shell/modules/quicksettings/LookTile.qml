@@ -40,8 +40,8 @@ Item {
     Rectangle {
         anchors.fill: parent
         radius: 18
-        color: lt.on ? Theme.hoverBg : Theme.card
-        border.width: lt.on ? 2 : 0
+        color: lt.on && !Theme.liquid ? Theme.hoverBg : Theme.card
+        border.width: lt.on && !Theme.liquid ? 2 : 0
         border.color: Theme.accent
         Behavior on color { ColorAnimation { duration: Theme.animBase; easing.type: Easing.OutCubic } }
         Behavior on border.width { NumberAnimation { duration: Theme.animBase; easing.type: Easing.OutCubic } }
@@ -61,11 +61,11 @@ Item {
             readonly property bool disc: lt.kind === "tinted" || lt.kind === "pure"
             // Window chrome and text lines of the miniature (light ink on
             // the dark mini-window, independent of the scheme)
-            readonly property color ink: Qt.rgba(Theme.scrimInk.r, Theme.scrimInk.g, Theme.scrimInk.b, 0.63)
-            function inkA(a) { return Qt.rgba(Theme.scrimInk.r, Theme.scrimInk.g, Theme.scrimInk.b, a); }
+            readonly property color ink: inkA(0.63)
+            function inkA(a) { return Qt.rgba(1, 1, 1, a); }
             // Wallpaper gradient ends, and the color at a point across it
-            readonly property color wallA: Qt.darker(Theme.accent, 1.9)
-            readonly property color wallB: Qt.lighter(Theme.accent, 1.15)
+            readonly property color wallA: Qt.darker(Theme.paletteAccent, 1.9)
+            readonly property color wallB: Qt.lighter(Theme.paletteAccent, 1.15)
             function wallAt(t) {
                 return Qt.rgba(wallA.r + (wallB.r - wallA.r) * t, wallA.g + (wallB.g - wallA.g) * t,
                     wallA.b + (wallB.b - wallA.b) * t, 1);
@@ -81,7 +81,7 @@ Item {
                     Rectangle {
                         required property var modelData
                         width: 68; height: 34; radius: 17
-                        color: Theme.surface
+                        color: Theme.liquid ? "transparent" : Theme.surface
                         Text {
                             anchors.centerIn: parent
                             text: modelData[0] + " " + modelData[1]
@@ -135,7 +135,7 @@ Item {
                 anchors.centerIn: parent
                 width: 58; height: 50
                 readonly property color glow: Theme.accent
-                readonly property color frame: Qt.rgba(Theme.textDim.r, Theme.textDim.g, Theme.textDim.b, 0.22)
+                readonly property color frame: Theme.trace(Theme.textDim, 0.22)
 
                 Rectangle {   // bezel
                     id: bezel
@@ -143,7 +143,7 @@ Item {
                     radius: 11
                     color: crt.frame
                     border.width: 1
-                    border.color: Qt.rgba(Theme.textDim.r, Theme.textDim.g, Theme.textDim.b, 0.45)
+                    border.color: Theme.trace(Theme.textDim, 0.45)
 
                     Rectangle {   // the tube
                         id: tube
@@ -209,7 +209,7 @@ Item {
                     radius: 2
                     color: crt.frame
                     border.width: 1
-                    border.color: Qt.rgba(Theme.textDim.r, Theme.textDim.g, Theme.textDim.b, 0.3)
+                    border.color: Theme.trace(Theme.textDim, 0.3)
                 }
             }
 
@@ -221,7 +221,7 @@ Item {
                 width: 40; height: 40
                 radius: 20
                 border.width: 1
-                border.color: Qt.rgba(Theme.textDim.r, Theme.textDim.g, Theme.textDim.b, 0.5)
+                border.color: Theme.trace(Theme.textDim, 0.5)
                 gradient: Gradient {
                     orientation: Gradient.Horizontal
                     GradientStop { position: 0; color: lt.kind === "pure" ? Theme.base : Theme.themeBg }
@@ -236,7 +236,7 @@ Item {
                 anchors.fill: parent
                 radius: 10
                 border.width: 1
-                border.color: Qt.rgba(Theme.textDim.r, Theme.textDim.g, Theme.textDim.b, 0.4)
+                border.color: Qt.rgba(Theme.paletteTextDim.r, Theme.paletteTextDim.g, Theme.paletteTextDim.b, 0.4)
                 clip: true
                 gradient: Gradient {
                     orientation: Gradient.Horizontal
@@ -248,7 +248,7 @@ Item {
                     x: 8; y: 4
                     width: 40; height: 40
                     radius: 20
-                    color: Qt.lighter(Theme.accent, 1.7)
+                    color: Qt.lighter(Theme.paletteAccent, 1.7)
                 }
 
                 Rectangle {   // solid: dark ring that sets the accent frame off
@@ -271,7 +271,7 @@ Item {
                         : lt.kind === "blur" ? "transparent"
                         : Theme.surface
                     border.width: lt.kind === "solid" ? 3 : lt.kind === "flat" ? 0 : 1
-                    border.color: lt.kind === "solid" ? Theme.accent
+                    border.color: lt.kind === "solid" ? Theme.paletteAccent
                         : pv.inkA(lt.kind === "glass" ? 0.75 : 0.3)
 
                     // Blur: the wallpaper behind the window, frosted - its
@@ -299,7 +299,7 @@ Item {
                         Rectangle {
                             anchors.fill: parent
                             radius: 20
-                            color: Qt.lighter(Theme.accent, 1.7)
+                            color: Qt.lighter(Theme.paletteAccent, 1.7)
                         }
                     }
                     Rectangle {
@@ -367,9 +367,19 @@ Item {
         Text {
             Layout.alignment: Qt.AlignHCenter
             text: lt.label
-            color: lt.on ? Theme.text : Theme.textDim
+            color: lt.on ? (Theme.liquid ? Theme.accent : Theme.text) : Theme.textDim
             Behavior on color { ColorAnimation { duration: Theme.animBase; easing.type: Easing.OutCubic } }
             font { family: Theme.font; pixelSize: Theme.islandFontSize - 5; bold: lt.on }
+            // Glass: chosen is what has a stroke under it, as everywhere
+            Rectangle {
+                visible: Theme.liquid
+                anchors { horizontalCenter: parent.horizontalCenter; top: parent.bottom; topMargin: 5 }
+                width: lt.on ? 28 : 0
+                height: 4
+                radius: 2
+                color: Theme.accent
+                Behavior on width { Spring { kind: "pop" } }
+            }
         }
     }
     MouseArea {

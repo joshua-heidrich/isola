@@ -16,9 +16,9 @@ Rectangle {
 
     Layout.fillWidth: true
     Layout.preferredWidth: 1
-    implicitHeight: 74
+    implicitHeight: Theme.liquid ? 88 : 74
     radius: Theme.cardRadius
-    color: on ? Theme.accent : Theme.card
+    color: on ? Theme.fill : Theme.card
     Behavior on color { ColorAnimation { duration: Theme.animBase; easing.type: Easing.OutCubic } }
     scale: area.pressed ? 0.94 : 1
     Behavior on scale { Spring { kind: "press" } }
@@ -29,14 +29,14 @@ Rectangle {
 
     Column {
         anchors.centerIn: parent
-        spacing: 3
+        spacing: Theme.liquid ? 0 : 3
         Text {
             id: glyph
             anchors.horizontalCenter: parent.horizontalCenter
             text: tile.icon
-            color: tile.on ? Theme.accentFg : Theme.text
+            color: tile.on ? Theme.accentFg : Theme.idle
             Behavior on color { ColorAnimation { duration: Theme.animBase; easing.type: Easing.OutCubic } }
-            font { family: Theme.font; pixelSize: 24 }
+            font { family: Theme.font; pixelSize: Theme.liquid ? 46 : 24 }
             SequentialAnimation {
                 id: kick
                 NumberAnimation { target: glyph; property: "scale"; to: 0.78; duration: 60; easing.type: Easing.OutCubic }

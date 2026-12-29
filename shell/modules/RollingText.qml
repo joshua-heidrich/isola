@@ -5,6 +5,7 @@
 // =============================================================================
 import QtQuick
 import "../theme"
+import "../liquid"
 import "./lock"
 
 Row {
@@ -16,11 +17,13 @@ Row {
 
     Repeater {
         model: roll.text.length
-        RollingDigit {
+        Loader {
+            id: cell
             required property int index
-            text: roll.text.charAt(index)
-            font: roll.font
-            color: roll.color
+            readonly property string letter: roll.text.charAt(index)
+            sourceComponent: Theme.liquid ? melting : rolling
+            Component { id: rolling; RollingDigit { text: cell.letter; font: roll.font; color: roll.color } }
+            Component { id: melting; Morph { text: cell.letter; font: roll.font; color: roll.color } }
         }
     }
 }

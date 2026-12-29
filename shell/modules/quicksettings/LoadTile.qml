@@ -6,6 +6,7 @@ import QtQuick
 import QtQuick.Layouts
 import QtQuick.Shapes
 import "../../theme"
+import "../../liquid"
 import ".."
 
 Rectangle {
@@ -23,14 +24,43 @@ Rectangle {
 
     Layout.fillWidth: true
     Layout.preferredWidth: 1
-    implicitHeight: 80
+    implicitHeight: Theme.liquid ? 158 : 80
     radius: Theme.cardRadius
     color: Theme.card
     scale: area.pressed ? 0.96 : 1
     Behavior on scale { Spring { kind: "press" } }
     HoverGlow { reach: 130 }
 
+    // Glass: no ring, the digits themselves are the gauge
+    Column {
+        visible: Theme.liquid
+        anchors.centerIn: parent
+        spacing: 2
+        Row {
+            anchors.horizontalCenter: parent.horizontalCenter
+            Vessel {
+                text: String(tile.load).padStart(2, "0")
+                value: tile.shown
+                tone: tile.tone
+                font.pixelSize: 84
+            }
+            Text {
+                anchors { bottom: parent.bottom; bottomMargin: 18 }
+                text: "%"
+                color: Theme.textDim
+                font { family: Theme.font; pixelSize: 22; bold: true }
+            }
+        }
+        Text {
+            anchors.horizontalCenter: parent.horizontalCenter
+            text: tile.label
+            color: Theme.text
+            font { family: Theme.font; pixelSize: Theme.fontCaption }
+        }
+    }
+
     RowLayout {
+        visible: !Theme.liquid
         anchors.fill: parent
         anchors.leftMargin: 14
         anchors.rightMargin: 12
@@ -45,7 +75,7 @@ Rectangle {
                 preferredRendererType: Shape.CurveRenderer
                 ShapePath {
                     strokeWidth: 5
-                    strokeColor: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.12)
+                    strokeColor: Theme.trace(Theme.text, 0.12)
                     fillColor: "transparent"
                     PathAngleArc { centerX: 26; centerY: 26; radiusX: 23; radiusY: 23; startAngle: 0; sweepAngle: 360 }
                 }

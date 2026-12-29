@@ -20,7 +20,7 @@ Rectangle {
     signal switched()
 
     Layout.fillWidth: true
-    implicitHeight: 74
+    implicitHeight: Theme.liquid ? 88 : 74
     radius: Theme.cardRadius
     color: Theme.card
     scale: area.pressed ? 0.98 : 1
@@ -31,7 +31,7 @@ Rectangle {
 
     RowLayout {
         anchors.fill: parent
-        anchors.leftMargin: 14
+        anchors.leftMargin: Theme.liquid ? 4 : 14
         anchors.rightMargin: 14
         spacing: 12
 

@@ -12,7 +12,7 @@ Rectangle {
 
     implicitHeight: 16
     radius: Math.min(height / 2, 10)
-    color: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.16)
+    color: Theme.trace(Theme.text, 0.16)
     SequentialAnimation on opacity {
         running: bar.visible
         loops: Animation.Infinite

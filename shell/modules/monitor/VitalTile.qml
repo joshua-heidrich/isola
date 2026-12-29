@@ -54,8 +54,8 @@ Item {
             BigText {
                 Layout.topMargin: 4
                 text: tile.value
-                font.pixelSize: 32
-                color: tile.on ? Theme.text : Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.82)
+                font.pixelSize: Theme.liquid ? 46 : 32
+                color: tile.on ? (Theme.liquid ? Theme.accent : Theme.text) : Theme.liquid ? Theme.text : Theme.veil(Theme.text, 0.82)
                 Behavior on color { ColorAnimation { duration: Theme.animBase; easing.type: Easing.OutCubic } }
             }
             DimText { text: tile.detail; Layout.fillWidth: true }
@@ -66,7 +66,7 @@ Item {
             anchors.leftMargin: 26
             anchors.rightMargin: 24
             anchors.bottomMargin: 18
-            height: tile.height - 130
+            height: tile.height - (Theme.liquid ? 146 : 130)
             visible: height >= 20       // a low screen: the numbers have the room
             values: tile.hist
             values2: tile.hist2

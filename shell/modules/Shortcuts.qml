@@ -85,10 +85,10 @@ Scope {
 
         ModalSheet {
             id: win
-            WlrLayershell.namespace: "shortcuts"
+            WlrLayershell.namespace: Theme.liquid ? "glass-sheet" : "shortcuts"
 
-            readonly property color capBg: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.10)
-            readonly property color cardBg: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.05)
+            readonly property color capBg: Theme.veil(Theme.text, 0.10)
+            readonly property color cardBg: Theme.veil(Theme.text, 0.05)
             readonly property int pad: 44
             readonly property int gap: 22
             readonly property int colW: (sheetWidth - 2 * pad - (sc.columnCount - 1) * gap) / sc.columnCount
@@ -171,7 +171,7 @@ Scope {
                     opacity: body.contentY > 4 ? 1 : 0
                     Behavior on opacity { NumberAnimation { duration: Theme.animFast; easing.type: Easing.OutCubic } }
                     gradient: Gradient {
-                        GradientStop { position: 0.0; color: Qt.rgba(Theme.base.r, Theme.base.g, Theme.base.b, 0.9) }
+                        GradientStop { position: 0.0; color: Theme.liquid ? Qt.rgba(0, 0, 0, 0) : Theme.veil(Theme.base, 0.9) }
                         GradientStop { position: 1.0; color: "transparent" }
                     }
                 }

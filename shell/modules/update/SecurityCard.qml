@@ -37,7 +37,7 @@ Rectangle {
 
     implicitHeight: col.implicitHeight + 40
     radius: 20
-    color: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.05)
+    color: Theme.veil(Theme.text, 0.05)
     HoverCard {}
 
     MouseArea { anchors.fill: parent; hoverEnabled: true; onClicked: card.opened() }
@@ -80,7 +80,7 @@ Rectangle {
                 implicitWidth: 44
                 implicitHeight: 44
                 radius: 999
-                color: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.10)
+                color: Theme.veil(Theme.text, 0.10)
                 HoverGlow { active: !card.auditor.running; reach: 60 }
                 scale: scanArea.pressed ? 0.9 : 1
                 Behavior on scale { Spring { kind: "press" } }

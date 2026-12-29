@@ -330,7 +330,7 @@ IslandPanel {
             Layout.fillWidth: true
             implicitHeight: 52
             radius: 999
-            color: Qt.rgba(Theme.textDim.r, Theme.textDim.g, Theme.textDim.b, 0.10)
+            color: Theme.veil(Theme.textDim, 0.10)
 
         RowLayout {
             anchors.fill: parent

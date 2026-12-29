@@ -29,6 +29,27 @@ Singleton {
     //   solid  opaque + accent frame   flat  opaque, frameless
     property string surfaceMode: "blur"
     readonly property bool translucent: surfaceMode === "glass" || surfaceMode === "blur"
+    // Glass has no panes: letters, digits and signs are cut from it themselves
+    // (liquid-glass/matter.frag draws whatever this shell draws at half alpha as
+    // a solid body of glass). Where the plugin does not reach, the lock and the
+    // login screen, `plain` turns that off.
+    //   clear glass  on, or simply there    ice     off, waiting, secondary
+    //   fog          the ground around it   liquid  only while something moves
+    property bool plain: false
+    readonly property bool liquid: surfaceMode === "glass" && !plain
+    readonly property real glassA: 0.5
+    readonly property real iceA: 0.34
+    function glass(c) { return liquid ? Qt.rgba(c.r, c.g, c.b, glassA) : c; }
+    function ice(c) { return liquid ? Qt.rgba(c.r, c.g, c.b, iceA) : c; }
+    // The ground of a card, a chip, a field: in glass there is none
+    function veil(c, a) { return liquid ? Qt.rgba(c.r, c.g, c.b, 0) : Qt.rgba(c.r, c.g, c.b, a); }
+    // A track, a grid line: something thin that has to stay, in ice
+    function trace(c, a) { return liquid ? Qt.rgba(c.r, c.g, c.b, 0.06 + 0.44 * Math.min(0.6, 1.9 * a)) : Qt.rgba(c.r, c.g, c.b, a); }
+    // Light in the fog, for hovers: `a` is 0..1
+    function fog(c, a) { return Qt.rgba(c.r, c.g, c.b, 0.06 * Math.min(1, a)); }
+    // From one color to another, alpha included
+    function blend(a, b, t) { return Qt.rgba(a.r + (b.r - a.r) * t, a.g + (b.g - a.g) * t, a.b + (b.b - a.b) * t, a.a + (b.a - a.a) * t); }
+
     // Accent frame around open islands (and active windows in Hyprland)
     readonly property bool framed: surfaceMode === "solid"
     // High contrast (solid/flat only): pure base instead of the wallpaper
@@ -49,9 +70,7 @@ Singleton {
     // Pure base of the current scheme
     readonly property color base: lightBase ? "#ffffff" : "#000000"
     readonly property color bg: {
-        // Glass: only a breath of the base, the plugin's material (tones,
-        // tint, lens) does the rest; frosted blur carries a dense veil
-        if (surfaceMode === "glass") return Qt.rgba(base.r, base.g, base.b, 0.14);
+        if (liquid) return Qt.rgba(base.r, base.g, base.b, 0);
         return paneBg;
     }
     // The same where the plugin draws nothing behind it (lock and login screen)
@@ -61,15 +80,29 @@ Singleton {
         return highContrast ? base : themeBg;
     }
     // Sheet background of the fullscreen modals (shortcuts, activity)
-    readonly property color sheetBg: Qt.rgba(base.r, base.g, base.b, lightBase ? 0.96 : 0.93)
+    readonly property color sheetBg: Qt.rgba(base.r, base.g, base.b, liquid ? 0 : lightBase ? 0.96 : 0.93)
     property color surface: "#251d21"
     property color surfaceAlt: "#30282b"
-    property color text: "#eedfe3"
-    property color textDim: "#d4c2c8"
-    property color accent: "#fcb0d6"
-    property color accentFg: "#521d3c"
-    property color danger: "#ffb4ab"
-    property color dangerFg: "#690005"
+    // The palette as matugen made it, and as the look wears it: glass is clear
+    // or takes the pure color, a tinted gray would only look dirty in it
+    property color paletteText: "#eedfe3"
+    property color paletteTextDim: "#d4c2c8"
+    property color paletteAccent: "#fcb0d6"
+    property color paletteAccentFg: "#521d3c"
+    property color paletteDanger: "#ffb4ab"
+    property color paletteDangerFg: "#690005"
+    readonly property color clear: lightBase ? "#0d1116" : "#ffffff"
+    readonly property color text: liquid ? glass(clear) : paletteText
+    readonly property color textDim: liquid ? ice(clear) : paletteTextDim
+    readonly property color accent: glass(paletteAccent)
+    readonly property color danger: liquid ? level(1) : paletteDanger
+    // What is on, chosen or to be pressed: filled, with ink on top. In glass
+    // there is no filled ground, the sign or word itself takes the color.
+    readonly property color fill: liquid ? veil(paletteAccent, 0) : paletteAccent
+    readonly property color dangerFill: liquid ? veil(paletteDanger, 0) : paletteDanger
+    readonly property color idle: liquid ? textDim : paletteText       // a switch that is off
+    readonly property color accentFg: liquid ? accent : paletteAccentFg
+    readonly property color dangerFg: liquid ? danger : paletteDangerFg
 
     // Status scale of the bar pills, independent of the wallpaper: 0 = green
     // (all well), over yellow and orange to 1 = red. Blends in between.
@@ -81,27 +114,28 @@ Singleton {
         const s = levelStops, v = Math.min(1, Math.max(0, t));
         const i = Math.max(1, s.findIndex(p => v <= p[0]));
         const [a, ca] = s[i - 1], [b, cb] = s[i], f = (v - a) / (b - a);
-        return Qt.rgba(ca.r + (cb.r - ca.r) * f, ca.g + (cb.g - ca.g) * f, ca.b + (cb.b - ca.b) * f, 1);
+        return Qt.rgba(ca.r + (cb.r - ca.r) * f, ca.g + (cb.g - ca.g) * f, ca.b + (cb.b - ca.b) * f, liquid ? glassA : 1);
     }
 
     // Surface of the cards and quiet buttons in the quick settings: a deeper
     // shade of the accent, laid on thinly. A light gray (textDim) over the
     // dark base turns the hue of the theme into gray.
     readonly property color cardInk: Qt.hsla(Math.max(0, accent.hslHue), 0.8 * accent.hslSaturation, lightBase ? 0.45 : 0.64, 1)
-    readonly property color card: Qt.rgba(cardInk.r, cardInk.g, cardInk.b, 0.19)
-    readonly property color cardTrack: Qt.rgba(cardInk.r, cardInk.g, cardInk.b, 0.27)   // sliders
+    readonly property color card: veil(cardInk, 0.19)
+    readonly property color cardTrack: veil(cardInk, 0.27)   // sliders
 
-    readonly property color hoverBg: Qt.rgba(accent.r, accent.g, accent.b, 0.16)
+    readonly property color hoverBg: liquid ? fog(accent, 0.9) : Qt.rgba(accent.r, accent.g, accent.b, 0.16)
 
     // Fullscreen modal scrim and the fixed light-on-dark ink used on it
     // (independent of the color scheme)
-    readonly property color scrim: Qt.rgba(0, 0, 0, 0.7)
-    readonly property color scrimInk: "#ffffff"
-    readonly property color scrimInkDim: Qt.rgba(1, 1, 1, 0.6)
+    readonly property color scrim: Qt.rgba(0, 0, 0, liquid ? 0.055 : 0.7)
+    readonly property color scrimInk: liquid ? text : "#ffffff"
+    readonly property color scrimInkDim: liquid ? textDim : Qt.rgba(1, 1, 1, 0.6)
 
     // ---- Typography & metrics ----
-    readonly property string font: "JetBrainsMono Nerd Font"
-    readonly property int fontSize: 17
+    // Glass: the same letters, with signs of its own (liquid-glass/font.py)
+    readonly property string font: liquid ? "Isola Glass" : "JetBrainsMono Nerd Font"
+    readonly property int fontSize: liquid ? 21 : 17
     // Islands render larger type than the bar
     readonly property int islandFontSize: 20
     // Type scale for island/modal content
@@ -162,12 +196,12 @@ Singleton {
             }
             if (c.surface) root.surface = c.surface;
             if (c.surfaceAlt) root.surfaceAlt = c.surfaceAlt;
-            if (c.text) root.text = c.text;
-            if (c.textDim) root.textDim = c.textDim;
-            if (c.accent) root.accent = c.accent;
-            if (c.onAccent) root.accentFg = c.onAccent;
-            if (c.danger) root.danger = c.danger;
-            if (c.onDanger) root.dangerFg = c.onDanger;
+            if (c.text) root.paletteText = c.text;
+            if (c.textDim) root.paletteTextDim = c.textDim;
+            if (c.accent) root.paletteAccent = c.accent;
+            if (c.onAccent) root.paletteAccentFg = c.onAccent;
+            if (c.danger) root.paletteDanger = c.danger;
+            if (c.onDanger) root.paletteDangerFg = c.onDanger;
         } catch (e) {
             console.log("Theme: colors.json unreadable, using defaults");
         }

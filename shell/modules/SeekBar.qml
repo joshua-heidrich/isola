@@ -7,6 +7,7 @@
 // =============================================================================
 import QtQuick
 import "../theme"
+import "../liquid"
 
 Item {
     id: bar
@@ -39,13 +40,26 @@ Item {
     readonly property bool hot: area.containsMouse || area.pressed
     implicitHeight: 20
 
+    // Glass: a thread with a bead that only comes up to be taken
+    Thread {
+        visible: Theme.liquid
+        anchors { left: parent.left; right: parent.right; verticalCenter: parent.verticalCenter }
+        value: bar.dragging ? bar.held : bar.flow
+        lively: bar.dragging
+        held: bar.dragging
+        r: bar.dragging ? 12 : bar.hot && bar.able ? 10 : 6
+        opacity: bar.playing || bar.hot ? 1 : 0.7
+        Behavior on opacity { NumberAnimation { duration: 2 * Theme.animSheet; easing.type: Easing.OutCubic } }
+    }
+
     Rectangle {
+        visible: !Theme.liquid
         anchors.verticalCenter: parent.verticalCenter
         width: parent.width
         height: bar.hot && bar.able ? 18 : 10
         Behavior on height { Spring { kind: "snappy" } }
         radius: 999
-        color: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.16)
+        color: Theme.trace(Theme.text, 0.16)
 
         HoverGlow { watch: bar; reach: 110; active: bar.able && !bar.dragging }
 

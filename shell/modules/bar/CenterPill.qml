@@ -82,7 +82,7 @@ GroupPill {
             Seg {
                 id: launchSeg
                 implicitWidth: mark.implicitWidth + 32
-                LogoMark { id: mark; anchors.centerIn: parent; raised: launchSeg.hovered }
+                LogoMark { id: mark; anchors.centerIn: parent; size: Theme.liquid ? 34 : 24; raised: launchSeg.hovered }
                 onClicked: center.launcherRequested()
             }
             Sep {}

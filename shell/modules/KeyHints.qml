@@ -22,7 +22,7 @@ Row {
                 width: Math.max(24, cap.implicitWidth + 12)
                 height: 22
                 radius: 6
-                color: Qt.rgba(Theme.textDim.r, Theme.textDim.g, Theme.textDim.b, 0.14)
+                color: Theme.veil(Theme.textDim, 0.14)
                 Text {
                     id: cap
                     anchors.centerIn: parent

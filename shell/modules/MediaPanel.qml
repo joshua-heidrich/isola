@@ -16,6 +16,7 @@ import Quickshell
 import Quickshell.Services.Mpris
 import Quickshell.Widgets
 import "../theme"
+import "../liquid"
 import "../services"
 import "./media"
 
@@ -97,7 +98,7 @@ IslandPanel {
             radius: Theme.islandRadius
             color: "transparent"
             visible: media.player !== null && opacity > 0
-            opacity: Theme.translucent ? 1 : 0
+            opacity: Theme.translucent && !Theme.liquid ? 1 : 0
             Behavior on opacity { NumberAnimation { duration: Theme.animBase; easing.type: Easing.OutCubic } }
 
             // Larger than the island: a blur fades out towards its own edges
@@ -265,7 +266,7 @@ IslandPanel {
                     Layout.fillWidth: true
                     text: media.player?.trackTitle || "Nothing playing"
                     color: Theme.text
-                    font { family: Theme.font; pixelSize: Theme.fontTitle; bold: true }
+                    font { family: Theme.font; pixelSize: Theme.liquid ? 40 : Theme.fontTitle; bold: true }
                     elide: Text.ElideRight
                 }
                 Text {
@@ -318,15 +319,15 @@ IslandPanel {
                         implicitWidth: 50
                         implicitHeight: 50
                         radius: 999
-                        color: Theme.accent
+                        color: Theme.fill
                         scale: playArea.pressed ? 0.88 : (playArea.containsMouse ? 1.06 : 1)
                         Behavior on scale { Spring { kind: "press" } }
 
-                        Text {
+                        Morph {
                             anchors.centerIn: parent
                             text: media.playing ? "󰏤" : "󰐊"
                             color: Theme.accentFg
-                            font { family: Theme.font; pixelSize: 24 }
+                            font { family: Theme.font; pixelSize: Theme.liquid ? 46 : 24 }
                         }
                         MouseArea {
                             id: playArea

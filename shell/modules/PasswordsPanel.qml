@@ -268,8 +268,8 @@ IslandPanel {
                             Layout.preferredWidth: 40
                             Layout.preferredHeight: 40
                             radius: 13
-                            color: row.copied ? Theme.accent
-                                : Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, row.current ? 0.22 : 0.12)
+                            color: row.copied ? Theme.fill
+                                : Theme.veil(Theme.accent, row.current ? 0.22 : 0.12)
                             Behavior on color { ColorAnimation { duration: Theme.animBase; easing.type: Easing.OutCubic } }
                             scale: row.copied ? 1.08 : 1
                             Behavior on scale { Spring { kind: "press" } }

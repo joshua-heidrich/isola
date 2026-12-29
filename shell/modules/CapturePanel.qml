@@ -59,10 +59,10 @@ IslandPanel {
             property bool on: false
             signal clicked()
             Layout.fillWidth: true
-            implicitHeight: 96
+            implicitHeight: Theme.liquid ? 112 : 96
             radius: Theme.cardRadius
-            color: mt.on ? Theme.accent
-                : Qt.rgba(Theme.textDim.r, Theme.textDim.g, Theme.textDim.b, 0.08)
+            color: mt.on ? Theme.fill
+                : Theme.veil(Theme.textDim, 0.08)
             Behavior on color { ColorAnimation { duration: Theme.animBase; easing.type: Easing.OutCubic } }
             scale: mtArea.pressed ? 0.95 : 1
             Behavior on scale { Spring { kind: "press" } }
@@ -75,9 +75,9 @@ IslandPanel {
                 Text {
                     Layout.alignment: Qt.AlignHCenter
                     text: mt.icon
-                    color: mt.on ? Theme.accentFg : Theme.text
+                    color: mt.on ? Theme.accentFg : Theme.idle
                     Behavior on color { ColorAnimation { duration: Theme.animBase; easing.type: Easing.OutCubic } }
-                    font { family: Theme.font; pixelSize: 28 }
+                    font { family: Theme.font; pixelSize: Theme.liquid ? 52 : 28 }
                 }
                 Text {
                     Layout.alignment: Qt.AlignHCenter
@@ -111,7 +111,7 @@ IslandPanel {
             Rectangle {
                 anchors.fill: parent
                 radius: Theme.cardRadius
-                color: Qt.rgba(Theme.textDim.r, Theme.textDim.g, Theme.textDim.b, 0.08)
+                color: Theme.veil(Theme.textDim, 0.08)
                 HoverCard { watch: sp; reach: 150 }
             }
 
@@ -130,7 +130,7 @@ IslandPanel {
                         color: "transparent"
                         border.width: 2
                         border.color: sp.on ? Theme.accent
-                            : Qt.rgba(Theme.textDim.r, Theme.textDim.g, Theme.textDim.b, 0.55)
+                            : Theme.liquid ? Theme.textDim : Theme.veil(Theme.textDim, 0.55)
                         Behavior on border.color { ColorAnimation { duration: Theme.animBase; easing.type: Easing.OutCubic } }
                     }
                     Rectangle {   // full: everything is captured
@@ -139,7 +139,7 @@ IslandPanel {
                         anchors.margins: 6
                         radius: 4
                         color: sp.on ? Theme.accent
-                            : Qt.rgba(Theme.textDim.r, Theme.textDim.g, Theme.textDim.b, 0.3)
+                            : Theme.liquid ? Theme.textDim : Theme.veil(Theme.textDim, 0.3)
                         Behavior on color { ColorAnimation { duration: Theme.animBase; easing.type: Easing.OutCubic } }
                     }
                     Rectangle {   // region: a small selection in the corner
@@ -149,7 +149,7 @@ IslandPanel {
                         radius: 3
                         anchors { right: parent.right; bottom: parent.bottom; margins: 6 }
                         color: sp.on ? Theme.accent
-                            : Qt.rgba(Theme.textDim.r, Theme.textDim.g, Theme.textDim.b, 0.3)
+                            : Theme.liquid ? Theme.textDim : Theme.veil(Theme.textDim, 0.3)
                         Behavior on color { ColorAnimation { duration: Theme.animBase; easing.type: Easing.OutCubic } }
                     }
                 }
@@ -235,7 +235,7 @@ IslandPanel {
                     color: "transparent"
                     border.width: 3
                     border.color: goArea.containsMouse ? Theme.text
-                        : Qt.rgba(Theme.textDim.r, Theme.textDim.g, Theme.textDim.b, 0.55)
+                        : Theme.liquid ? Theme.textDim : Theme.veil(Theme.textDim, 0.55)
                     Behavior on border.color { ColorAnimation { duration: Theme.animBase; easing.type: Easing.OutCubic } }
                 }
                 Rectangle {   // the core morphs with the mode

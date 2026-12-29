@@ -41,7 +41,7 @@ Item {
         topLeftRadius: btn.first ? height / 2 : 0
         bottomLeftRadius: topLeftRadius
         Behavior on topLeftRadius { NumberAnimation { duration: Theme.animSheet; easing.type: Easing.OutCubic } }
-        color: Theme.accent
+        color: Theme.fill
         EdgeSpill { side: -1; visible: !btn.first }
         EdgeSpill { side: 1 }
         opacity: btn.hot ? 1 : 0

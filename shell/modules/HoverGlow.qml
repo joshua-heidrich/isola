@@ -50,7 +50,10 @@ Rectangle {
     function level(x) {
         return rest + (strength - rest) * (0.5 + 0.5 * Math.cos(Math.PI * Math.min(1, Math.abs(x - spot) / reach)));
     }
-    function shade(k) { return Qt.rgba(tint.r, tint.g, tint.b, level(pos(k) * width)); }
+    function shade(k) {
+        const a = level(pos(k) * width);
+        return Theme.liquid ? Theme.fog(Theme.paletteAccent, 2.2 * a) : Qt.rgba(tint.r, tint.g, tint.b, a);
+    }
     gradient: Gradient {
         orientation: Gradient.Horizontal
         GradientStop { position: glow.pos(-1); color: glow.shade(-1) }

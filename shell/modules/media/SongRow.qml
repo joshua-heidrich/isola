@@ -29,7 +29,7 @@ Item {
             implicitWidth: 44
             implicitHeight: 44
             radius: 10
-            color: row.entry.liked ? Theme.accent : Theme.card
+            color: row.entry.liked ? Theme.fill : Theme.card
             Text {
                 anchors.centerIn: parent
                 visible: art.status !== Image.Ready

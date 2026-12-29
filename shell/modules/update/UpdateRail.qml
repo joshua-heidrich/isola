@@ -63,7 +63,7 @@ Rectangle {
                 anchors.fill: parent
                 preferredRendererType: Shape.CurveRenderer
                 ShapePath {   // track
-                    strokeColor: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.10)
+                    strokeColor: Theme.trace(Theme.text, 0.10)
                     strokeWidth: 14
                     fillColor: "transparent"
                     capStyle: ShapePath.RoundCap
@@ -170,7 +170,7 @@ Rectangle {
                             implicitHeight: 26
                             radius: 13
                             color: stepRow.active ? rail.backend.tone : stepRow.done ? Theme.accent
-                                : Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.10)
+                                : Theme.trace(Theme.text, 0.10)
                             Behavior on color { ColorAnimation { duration: Theme.animSheet; easing.type: Easing.OutCubic } }
                             SequentialAnimation on opacity {
                                 running: stepRow.active && rail.backend.busy
@@ -181,6 +181,7 @@ Rectangle {
                             }
                             Text {
                                 anchors.centerIn: parent
+                                visible: !Theme.liquid
                                 text: stepRow.active ? "󰏤" : "󰄬"
                                 color: Theme.accentFg
                                 opacity: stepRow.done || stepRow.active && !rail.backend.busy ? 1 : 0

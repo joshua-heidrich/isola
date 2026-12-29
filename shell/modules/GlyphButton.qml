@@ -32,7 +32,7 @@ Text {
         height: glyph.implicitHeight + 10
         width: Math.max(height, glyph.implicitWidth + 24)
         radius: height / 2
-        color: Qt.rgba(Theme.textDim.r, Theme.textDim.g, Theme.textDim.b, 0.10)
+        color: Theme.veil(Theme.textDim, 0.10)
         HoverGlow { watch: glyph; margin: glyph.hitMargin; reach: 70 }
     }
     MouseArea {

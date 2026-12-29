@@ -29,7 +29,7 @@ Item {
         active: field.shown || field.opacity > 0
         sourceComponent: Rectangle {
             radius: field.radius
-            color: Qt.rgba(Theme.textDim.r, Theme.textDim.g, Theme.textDim.b, 0.14)
+            color: Theme.liquid ? Theme.fog(Theme.paletteAccent, 0.35) : Theme.veil(Theme.textDim, 0.14)
             HoverCard {
                 lit: !sense.spent || sense.pressed
                 pressed: sense.pressed

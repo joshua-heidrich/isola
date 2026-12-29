@@ -121,7 +121,7 @@ ColumnLayout {
             width: list.width
             height: 46
             radius: 14
-            color: selected ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.18)
+            color: selected ? Theme.veil(Theme.accent, 0.18)
                 : "transparent"
             Behavior on color { ColorAnimation { duration: Theme.animFast; easing.type: Easing.OutCubic } }
             HoverField { active: pHover.hovered && !prow.selected }
@@ -167,8 +167,8 @@ ColumnLayout {
                         width: endText.implicitWidth + 24
                         height: 30
                         radius: 999
-                        color: prow.armed ? Theme.danger
-                            : Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.10)
+                        color: prow.armed ? Theme.dangerFill
+                            : Theme.veil(Theme.text, 0.10)
                         Behavior on color { ColorAnimation { duration: Theme.animFast; easing.type: Easing.OutCubic } }
                         opacity: prow.selected ? 1 : 0
                         scale: prow.selected ? 1 : 0.8

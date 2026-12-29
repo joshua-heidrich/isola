@@ -159,7 +159,7 @@ Rectangle {
                         height: 6
                         radius: 3
                         color: index === seg.step ? seg.stepColor : index < seg.step ? Theme.accent
-                            : Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.28)
+                            : Theme.trace(Theme.text, 0.28)
                         Behavior on width { Spring { kind: "snappy" } }
                         Behavior on color { ColorAnimation { duration: Theme.animSheet } }
                     }
@@ -194,7 +194,7 @@ Rectangle {
                 height: parent.height
                 opacity: button.hot ? 0 : 1      // the field ends here
                 Behavior on opacity { NumberAnimation { duration: Theme.animFast; easing.type: Easing.OutCubic } }
-                color: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.25)
+                color: Theme.veil(Theme.text, 0.25)
             }
         }
         Text {

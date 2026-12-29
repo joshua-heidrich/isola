@@ -108,7 +108,7 @@ Item {
                 implicitWidth: chipRow.implicitWidth + 44
                 implicitHeight: 56
                 radius: 999
-                color: on ? Theme.accent : list.cardBg
+                color: on ? Theme.fill : list.cardBg
                 Behavior on color { ColorAnimation { duration: Theme.animBase; easing.type: Easing.OutCubic } }
                 scale: chipArea.pressed ? 0.95 : 1
                 Behavior on scale { Spring { kind: "press" } }

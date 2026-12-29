@@ -100,7 +100,7 @@ RowLayout {
         Layout.fillWidth: true
         Layout.fillHeight: true
         radius: 18
-        color: Qt.rgba(Theme.textDim.r, Theme.textDim.g, Theme.textDim.b, 0.07)
+        color: Theme.veil(Theme.textDim, 0.07)
 
         ColumnLayout {
             anchors.fill: parent

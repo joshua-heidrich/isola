@@ -11,6 +11,7 @@
 import QtQuick
 import Quickshell
 import "../theme"
+import "../liquid"
 
 Scope {
     id: island
@@ -166,7 +167,8 @@ Scope {
             width: island.expanded ? targetW : island.originRect.width
             height: island.expanded ? island.panelHeight : island.originRect.height
             radius: island.expanded ? Theme.islandRadius : Theme.barStyle === "tiles" ? 16 : height / 2
-            color: Theme.bg
+            // Glass: no panel, only fog that spreads over the desk under the content
+            color: Theme.liquid ? Qt.rgba(Theme.base.r, Theme.base.g, Theme.base.b, 0.03) : Theme.bg
             opacity: island.fading ? 0 : 1
             Behavior on opacity { NumberAnimation { duration: 80; easing.type: Easing.OutCubic } }
             // Same frame as active windows (Hyprland active border); fades in
@@ -174,7 +176,8 @@ Scope {
             // Only the solid surface has frames; glass, blur and flat don't.
             border.width: island.expanded && Theme.framed ? 4 : 0
             border.color: Theme.accent
-            clip: true
+            // Glass: nothing cuts through what sets while the fog still spreads
+            clip: !(Theme.liquid && island.expanded && height < island.panelHeight - 1)
             Behavior on border.width { NumberAnimation { duration: Theme.animBase; easing.type: Easing.OutCubic } }
 
             // One spring for all of the geometry, so the box moves as one shape
@@ -202,6 +205,16 @@ Scope {
                 opacity: island.expanded ? 1 : 0
                 scale: island.expanded ? 1 : 0.94
                 transformOrigin: Item.Top
+                // Glass: it pours out of the pill as drops, and sets
+                property real melt: 0
+                layer.enabled: Theme.liquid && melt > 0.002
+                layer.effect: Melt { amount: slot.melt; radius: 15 }
+                Connections {
+                    target: island
+                    enabled: Theme.liquid
+                    function onExpandedChanged() { flow.stop(); flow.to = island.expanded ? 0 : 1; flow.duration = island.expanded ? 460 : 120; if (island.expanded) slot.melt = 1; flow.start(); }
+                }
+                NumberAnimation { id: flow; target: slot; property: "melt"; easing.type: Easing.OutCubic }
 
                 Behavior on opacity {
                     NumberAnimation { duration: island.opening ? 120 : 60; easing.type: Easing.OutCubic }

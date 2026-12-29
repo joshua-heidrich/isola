@@ -108,10 +108,10 @@ Scope {
 
         ModalSheet {
             id: win
-            WlrLayershell.namespace: "speed-test"
+            WlrLayershell.namespace: Theme.liquid ? "glass-sheet" : "speed-test"
 
             readonly property int pad: 44
-            readonly property color cardOn: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.11)
+            readonly property color cardOn: Theme.veil(Theme.text, 0.11)
 
             sheetWidth: Math.min(1240, width - 220)
             sheetHeight: Math.min(750, height - 160)
@@ -157,7 +157,7 @@ Scope {
                             implicitWidth: actLabel.implicitWidth + 52
                             implicitHeight: 56
                             radius: 999
-                            color: st.running ? win.cardOn : Theme.accent
+                            color: st.running ? win.cardOn : Theme.fill
                             Behavior on color { ColorAnimation { duration: Theme.animBase; easing.type: Easing.OutCubic } }
                             Behavior on implicitWidth { Spring { kind: "snappy" } }
                             scale: actArea.pressed ? 0.95 : 1

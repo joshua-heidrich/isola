@@ -322,7 +322,7 @@ IslandPanel {
                                 width: 44
                                 height: 44
                                 radius: 999
-                                color: dayCell.isToday ? Theme.accent : Theme.hoverBg
+                                color: dayCell.isToday ? Theme.fill : Theme.hoverBg
                                 opacity: dayCell.isToday || dayCell.isSelected ? 1 : 0
                                 scale: dayCell.isToday || dayCell.isSelected ? 1 : 0.6
                                 Behavior on opacity { NumberAnimation { duration: Theme.animBase; easing.type: Easing.OutCubic } }
@@ -341,7 +341,7 @@ IslandPanel {
                                     : parent.isSelected ? Theme.accent
                                     : parent.weekend ? Theme.textDim : Theme.text
                                 Behavior on color { ColorAnimation { duration: Theme.animBase; easing.type: Easing.OutCubic } }
-                                font { family: Theme.font; pixelSize: Theme.fontBody; bold: parent.isToday || parent.isSelected }
+                                font { family: Theme.font; pixelSize: Theme.liquid && parent.isToday ? 32 : Theme.fontBody; bold: parent.isToday || parent.isSelected }
                             }
 
                             // Dots for days with events: one per event (max 3)
@@ -421,6 +421,17 @@ IslandPanel {
                     Layout.leftMargin: 4
                     Layout.bottomMargin: 4
                     text: cal.prettyDate(cal.selectedDate).toUpperCase()
+                }
+
+                // Glass: the day as a figure to look through. Another one melts into it
+                RollingText {
+                    visible: Theme.liquid
+                    Layout.leftMargin: -4
+                    Layout.topMargin: -34
+                    Layout.bottomMargin: -22
+                    text: String(Number(cal.selectedDate.slice(8))).padStart(2, "0")
+                    color: cal.selectedDate === cal.todayIso ? Theme.accent : Theme.text
+                    font { family: Theme.font; pixelSize: 190; bold: true }
                 }
 
                 // Nothing known: placeholders in the shape of the timed list

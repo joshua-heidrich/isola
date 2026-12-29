@@ -125,7 +125,7 @@ Scope {
             anchors { top: true; bottom: true; left: true; right: true }
             color: "transparent"
             exclusionMode: ExclusionMode.Ignore
-            WlrLayershell.namespace: "wallpaper-picker"
+            WlrLayershell.namespace: Theme.liquid ? "glass-sheet" : "wallpaper-picker"
             WlrLayershell.layer: WlrLayer.Overlay
             WlrLayershell.keyboardFocus: WlrKeyboardFocus.Exclusive
 
@@ -331,7 +331,7 @@ Scope {
                                     // Rest the eye on the selection: everything else sits a step back
                                     Rectangle {
                                         anchors.fill: parent
-                                        color: Qt.rgba(Theme.bg.r, Theme.bg.g, Theme.bg.b, 0.38)
+                                        color: Qt.rgba(Theme.base.r, Theme.base.g, Theme.base.b, 0.38)
                                         opacity: cell.selected ? 0 : 1
                                         Behavior on opacity { NumberAnimation { duration: Theme.animBase; easing.type: Easing.OutCubic } }
                                     }
@@ -342,7 +342,7 @@ Scope {
                                         width: badge.implicitWidth + 24
                                         height: 30
                                         radius: 999
-                                        color: Theme.accent
+                                        color: Theme.paletteAccent
                                         opacity: cell.current ? 1 : 0
                                         scale: cell.current ? 1 : 0.8
                                         Behavior on opacity { NumberAnimation { duration: Theme.animBase; easing.type: Easing.OutCubic } }
@@ -351,7 +351,7 @@ Scope {
                                             id: badge
                                             anchors.centerIn: parent
                                             text: "CURRENT"
-                                            color: Theme.accentFg
+                                            color: Theme.paletteAccentFg
                                             font { family: Theme.font; pixelSize: Theme.fontEyebrow - 2; bold: true; letterSpacing: 2 }
                                         }
                                     }
@@ -363,7 +363,7 @@ Scope {
                                     radius: picker.tileRadius
                                     color: "transparent"
                                     border.width: 3
-                                    border.color: Theme.accent
+                                    border.color: Theme.paletteAccent
                                     opacity: cell.selected ? 1 : 0
                                     Behavior on opacity { NumberAnimation { duration: Theme.animFast; easing.type: Easing.OutCubic } }
                                 }
@@ -397,7 +397,7 @@ Scope {
                                         width: (parent.width - 8) / 2
                                         height: parent.height - 8
                                         radius: 999
-                                        color: cell.selected ? Theme.accent : Qt.rgba(1, 1, 1, 0.18)
+                                        color: cell.selected ? Theme.paletteAccent : Qt.rgba(1, 1, 1, 0.18)
                                         Behavior on x { enabled: thumb.settled; Spring { kind: "snappy" } }
                                         Behavior on color { ColorAnimation { duration: Theme.animBase; easing.type: Easing.OutCubic } }
                                     }
@@ -417,7 +417,7 @@ Scope {
                                                 Text {
                                                     anchors.centerIn: parent
                                                     text: side.modelData
-                                                    color: side.on && cell.selected ? Theme.accentFg : side.on || sideArea.containsMouse ? "#ffffff" : Qt.rgba(1, 1, 1, 0.65)
+                                                    color: side.on && cell.selected ? Theme.paletteAccentFg : side.on || sideArea.containsMouse ? "#ffffff" : Qt.rgba(1, 1, 1, 0.65)
                                                     Behavior on color { ColorAnimation { duration: Theme.animFast; easing.type: Easing.OutCubic } }
                                                     font { family: Theme.font; pixelSize: Theme.fontEyebrow; bold: true }
                                                 }

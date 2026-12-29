@@ -66,7 +66,7 @@ ColumnLayout {
                     Behavior on opacity { NumberAnimation { duration: Theme.animSheet; easing.type: Easing.OutCubic } }
                     preferredRendererType: Shape.CurveRenderer
                     ShapePath {
-                        strokeColor: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.12)
+                        strokeColor: Theme.liquid ? Theme.trace(Theme.text, 0.12) : Theme.veil(Theme.text, 0.12)
                         strokeWidth: 5
                         fillColor: "transparent"
                         capStyle: ShapePath.RoundCap
@@ -124,7 +124,7 @@ ColumnLayout {
                 Text {
                     Layout.fillWidth: true
                     text: row.upd.brief
-                    color: row.upd.fillActive ? Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.85)
+                    color: row.upd.fillActive ? (Theme.liquid ? Theme.text : Theme.veil(Theme.text, 0.85))
                         : row.upd.mode === "failed" ? Theme.danger : Theme.textDim
                     Behavior on color { ColorAnimation { duration: Theme.animBase; easing.type: Easing.OutCubic } }
                     elide: Text.ElideRight
@@ -153,7 +153,7 @@ ColumnLayout {
                 // From the password on a run can't be stopped any more
                 opacity: actArea.enabled ? 1 : 0
                 Behavior on opacity { NumberAnimation { duration: Theme.animBase; easing.type: Easing.OutCubic } }
-                color: quiet ? Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.10) : Theme.accent
+                color: quiet ? Theme.veil(Theme.text, 0.10) : Theme.fill
                 Behavior on color { ColorAnimation { duration: Theme.animBase; easing.type: Easing.OutCubic } }
                 scale: actArea.pressed ? 0.9 : (actArea.containsMouse && !quiet ? 1.06 : 1)
                 Behavior on scale { Spring { kind: "press" } }

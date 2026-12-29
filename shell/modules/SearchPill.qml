@@ -26,8 +26,8 @@ Rectangle {
     implicitHeight: 56
     radius: 999
     color: input.activeFocus
-        ? Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.12)
-        : Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.07)
+        ? Theme.veil(Theme.text, 0.12)
+        : Theme.veil(Theme.text, 0.07)
     Behavior on color { ColorAnimation { duration: Theme.animBase; easing.type: Easing.OutCubic } }
 
     HoverGlow { active: !input.activeFocus; reach: 170 }
@@ -68,7 +68,7 @@ Rectangle {
                 width: 36
                 height: 36
                 radius: 18
-                color: Qt.rgba(Theme.textDim.r, Theme.textDim.g, Theme.textDim.b, 0.10)
+                color: Theme.veil(Theme.textDim, 0.10)
                 HoverGlow { watch: clearIcon; margin: 8; reach: 60 }
             }
             MouseArea {

@@ -21,7 +21,7 @@ Item {
     property color cardBg: "transparent"
 
     readonly property var last: auditor.current?.cves?.ai ?? null
-    readonly property color quiet: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.25)
+    readonly property color quiet: Theme.trace(Theme.text, 0.25)
 
     readonly property var tasks: [
         { k: "review", icon: "󰒃", title: "Weighs every CVE match",

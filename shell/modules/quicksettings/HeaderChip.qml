@@ -14,7 +14,7 @@ Rectangle {
     implicitWidth: hcLabel.implicitWidth + 26
     implicitHeight: hcLabel.implicitHeight + 14
     radius: 999
-    color: on ? Theme.accent : Theme.card
+    color: on ? Theme.fill : Theme.card
     Behavior on color { ColorAnimation { duration: Theme.animBase; easing.type: Easing.OutCubic } }
 
     HoverGlow { onAccent: chip.on; reach: 90 }
@@ -23,7 +23,7 @@ Rectangle {
         id: hcLabel
         anchors.centerIn: parent
         text: chip.label
-        color: chip.on ? Theme.accentFg : Theme.text
+        color: chip.on ? Theme.accentFg : Theme.idle
         Behavior on color { ColorAnimation { duration: Theme.animBase; easing.type: Easing.OutCubic } }
         font { family: Theme.font; pixelSize: Theme.islandFontSize - 2; bold: chip.on }
     }
