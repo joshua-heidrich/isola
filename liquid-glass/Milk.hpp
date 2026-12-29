@@ -1,0 +1,72 @@
+#pragma once
+
+// Milk glass: islands, pills, chips and type of the shell (milk.frag says what
+// they are and how the shell tells them apart). It is on with `milk = true`.
+//
+// What it costs is decided here, not in the shader:
+//  - The wallpaper is captured once, in focus and blurred, and again only when a
+//    layer behind the windows has changed. All type looks at that capture.
+//  - The blur of what is really behind, windows and all, is only taken for panes
+//    that have a window behind them (CGlassLayerSurface::windowsBehind()).
+//  - Everything else follows the damage.
+
+#include "Liquid.hpp"
+
+#include <optional>
+
+namespace Liquid::Milk {
+
+[[nodiscard]] bool enabled();
+
+// The shadow of a pane ends within this
+inline constexpr double REACH_LOGICAL_PX = 40.0;
+
+struct SWallpaper {
+    SP<Render::IFramebuffer>  sharp;   // with mipmaps
+    SP<Render::IFramebuffer>  half;
+    SP<Render::IFramebuffer>  light;   // light.frag
+    SPyramid                  pyramid;
+    GlassRenderer::SSampleMap map;
+};
+
+// A layer in milk is drawn on this monitor in this frame: its wallpaper is wanted
+void want(PHLMONITOR monitor);
+// A layer behind the windows has drawn something new
+void                            backdropChanged(PHLMONITOR monitor);
+// RENDER_PRE_WINDOWS: takes the wallpaper when the one held is no longer true
+void                            queueCapture(Render::CRenderContext& ctx);
+[[nodiscard]] const SWallpaper* wallpaper(MONITORID monitor);
+void                            forget(MONITORID monitor);
+
+// Which part of `panes` (global logical) has a window behind it, framebuffer px: from
+// the highest such window down. Nullopt: none, the wallpaper is all there is
+[[nodiscard]] std::optional<CBox> windowsBehind(PHLMONITOR monitor, const CRegion& panes);
+// What to sample for it: in coarse steps, so that an island which opens blurs the same
+// few boxes and not a new one in every frame
+[[nodiscard]] CBox sampleBox(PHLMONITOR monitor, const CBox& behind);
+
+// Where the panes of a layer end and how stout its type is, at a fraction of its size
+struct SFilm {
+    SP<Render::IFramebuffer> quarter, eighth;
+    SP<Render::IFramebuffer> size, sizeRaw, middle; // 1/16
+    CBox                     box;
+};
+
+struct SDraw {
+    const SWallpaper&         wall;
+    const SPyramid*           live = nullptr; // with the windows; null: there are none behind
+    GlassRenderer::SSampleMap liveMap;
+    float                     liveFrom = 0.0f; // px from the top of the box: no window is behind what lies above
+    SP<Render::IFramebuffer>  target;
+    SP<Render::IFramebuffer>  drawn; // the layer's own pixels, in framebuffer coordinates
+    CBox                      box;   // framebuffer px
+    CRegion                   parts; // where the layer draws, framebuffer px
+    SFilm&                    film;
+    float                     alpha = 1.0f;
+};
+// False when it cannot be drawn: the caller takes the classic way
+bool draw(Render::CRenderContext& ctx, const SDraw& data, const SResolveContext& settings);
+
+void destroy();
+
+} // namespace Liquid::Milk

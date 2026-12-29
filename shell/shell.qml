@@ -129,12 +129,13 @@ ShellRoot {
         // The trigger pill hides while its island is EXPANDED. During the
         // collapse it is restored underneath the still-opaque box, so the
         // box's final crossfade lands on a fully visible pill (no flicker).
-        hiddenPill: launcher.expanded ? "center"
-            : (calendarPanel.expanded || weatherPanel.expanded) ? "center"
-            : mediaPanel.expanded ? "center"
-            : (capturePanel.expanded || passwordsPanel.expanded) ? "capture"
-            : (powerMenu.expanded || quickSettings.expanded) ? "right"
-            : notifCenter.expanded ? "center"
+        // Milk is not opaque: there it stays away until that crossfade (covers).
+        hiddenPill: launcher.covers ? "center"
+            : (calendarPanel.covers || weatherPanel.covers) ? "center"
+            : mediaPanel.covers ? "center"
+            : (capturePanel.covers || passwordsPanel.covers) ? "capture"
+            : (powerMenu.covers || quickSettings.covers) ? "right"
+            : notifCenter.covers ? "center"
             : ""
         hiddenParts: [[calendarPanel, "calendar"], [weatherPanel, "weather"], [mediaPanel, "media"], [notifCenter, "notifications"], [launcher, "launcher"],
             [capturePanel, "capture"], [passwordsPanel, "passwords"], [powerMenu, "settings"],

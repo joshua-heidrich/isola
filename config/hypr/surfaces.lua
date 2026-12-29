@@ -65,10 +65,11 @@ local GLASS = {
     layers = { enabled = true, mask_mode = "alpha", preset = "default" },
   },
   glass = {
-    -- matter: the shell draws no panes, every letter and sign in it is a piece
-    -- of glass (liquid-glass/matter.frag). Off for the designs, which have
-    -- panes of their own (surface_apply)
-    enabled = true, liquid = true, matter = true, drawn_region = true,
+    -- milk: islands and chips of milk glass, type a window to the wallpaper
+    -- (liquid-glass/milk.frag), the look "pills". matter: no panes at all, every
+    -- letter and sign is a piece of glass (matter.frag), the look "scenes".
+    -- Off for the designs, which have panes of their own (surface_apply)
+    enabled = true, liquid = true, milk = true, matter = false, drawn_region = true,
     -- What the keys mean to our optics: liquid-glass/Liquid.hpp.
     -- The body: blurred enough to be calm ground for text, clear enough to
     -- know what is behind it
@@ -184,11 +185,15 @@ function surface_apply(mode)
   local hg = hl.plugin and hl.plugin.hyprglass
   if hg then
     local look = GLASS[mode]
+    -- A blur behind milk need not keep up with a video in full
+    if look then look.layers.live_resample_fps = 30 end
     if look and look.liquid then
-      look.matter = (state_word(DESIGN) or "pills") == "pills"
+      local design = state_word(DESIGN) or "pills"
+      look.milk, look.matter = design == "pills", design == "scenes"
       -- Contour: every pill and island of a design is a pane of its own
       -- (alpha would make the whole bar layer one)
-      look.layers.mask_mode = look.matter and "alpha" or "contour"
+      look.layers.mask_mode = (look.milk or look.matter) and "alpha" or "contour"
+      if look.milk then look.layers.live_resample_fps = 15 end
     end
     hg.config(look or { enabled = false })
     local dark, light = tints(mode)

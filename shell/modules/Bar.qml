@@ -139,6 +139,16 @@ Scope {
         screen: Quickshell.screens[0]
         property alias islandHost: islandHost
 
+        component Part: Region {
+            property Item at
+            readonly property bool on: Theme.milk && at.opacity > 0 && strip.opacity > 0
+            // (with room for what a press or the way in adds)
+            x: on ? Math.floor((at.parent === pillRow ? pillRow.x : 0) + at.x) - 4 : 0
+            y: on ? Math.floor((Theme.barHeight - at.height) / 2) - 4 : 0
+            width: on ? Math.ceil(at.width) + 9 : 0
+            height: on ? Math.ceil(at.height) + 8 : 0
+        }
+
         // A place in the strip: a pill, or what the look has in its stead
         component Slot: Loader {
             id: slot
@@ -153,7 +163,9 @@ Scope {
             readonly property bool away: name !== "" && bar.hiddenPill === name
             opacity: away ? 0 : 1
             enabled: !(away && Looks.drawn)
-            Behavior on opacity { NumberAnimation { duration: Theme.animFast; easing.type: Easing.OutCubic } }
+            // (two panes of milk on top of each other are not one: the box takes over at once
+            // and gives it back at the pace it goes itself)
+            Behavior on opacity { enabled: !(Theme.milk && slot.away); NumberAnimation { duration: Theme.animFast; easing.type: Easing.OutCubic } }
         }
 
         function home(name, r, part) {
@@ -191,8 +203,14 @@ Scope {
         BackgroundEffect.blurRegion: Theme.translucent ? drawnRegion : null
         Region {
             id: drawnRegion
-            width: win.width
-            height: Theme.barHeight
+            width: Theme.milk ? 0 : win.width
+            height: Theme.milk ? 0 : Theme.barHeight
+            // Milk: pill by pill, so that the glass knows what has a window behind it
+            Part { at: wsPills }
+            Part { at: centerPill }
+            Part { at: toolsPill }
+            Part { at: stats }
+            Part { at: sysPill }
             Region {
                 readonly property rect r: focus.visible ? Qt.rect(0, 0, win.width, win.height) : islandHost.reach
                 x: Math.floor(r.x); y: Math.floor(r.y)

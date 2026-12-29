@@ -1,0 +1,359 @@
+#include "Milk.hpp"
+#include "Kit.hpp"
+#include "../Diagnostics.hpp"
+#include "../Globals.hpp"
+#include "../RenderGuards.hpp"
+#include "../WindowGeometry.hpp"
+
+#include <algorithm>
+#include <cmath>
+#include <drm_fourcc.h>
+#include <hyprland/src/desktop/state/ViewState.hpp>
+#include <hyprland/src/desktop/view/LayerSurface.hpp>
+#include <hyprland/src/desktop/view/window/Window.hpp>
+#include <hyprland/src/desktop/view/window/WindowPresentation.hpp>
+#include <hyprland/src/managers/fullscreen/FullscreenController.hpp>
+#include <hyprland/src/render/OpenGL.hpp>
+#include <hyprland/src/render/pass/PassElement.hpp>
+
+namespace Liquid::Milk {
+
+using namespace Kit;
+
+namespace {
+
+const char* const MILK_FRAG =
+#include "milk.frag.inc"
+    ;
+const char* const LIGHT_FRAG =
+#include "light.frag.inc"
+    ;
+
+SProgram g_milk, g_film, g_light;
+
+struct SWall {
+    SWallpaper picture;
+    bool       due      = true;
+    bool       animated = false;
+    uint64_t   layers   = 0; // which stood behind the windows when it was taken
+    uint64_t   frame    = 0, wanted = 0;
+};
+std::unordered_map<MONITORID, SWall> g_walls;
+
+bool                                      compileAll() {
+    return compile(g_milk, MILK_FRAG, nullptr) && compile(g_film, MILK_FRAG, "FILM") && compile(g_light, LIGHT_FRAG, nullptr);
+}
+
+// Framebuffer px -> UV of what was sampled: offset, scale
+std::array<float, 4> mapOf(const GlassRenderer::SSampleMap& map) {
+    return {static_cast<float>(-map.srcX0) / map.fullWidth, static_cast<float>(-map.srcY0) / map.fullHeight, 1.0f / map.fullWidth, 1.0f / map.fullHeight};
+}
+
+// The small passes, only around what changed
+bool film(Render::CRenderContext& ctx, const SDraw& data, const CRegion& damage, float scale, float white) {
+    auto&     f = data.film;
+    const int w = static_cast<int>(data.box.w), h = static_cast<int>(data.box.h);
+    const auto at = [](int size, int by) { return std::max((size + by - 1) / by, 1); };
+    const bool fresh = f.box != data.box || !f.quarter;
+    if (!allocate(f.quarter, at(w, 4), at(h, 4), DRM_FORMAT_ABGR8888) || !allocate(f.eighth, at(w, 8), at(h, 8), DRM_FORMAT_ABGR8888) ||
+        !allocate(f.sizeRaw, at(w, 16), at(h, 16), DRM_FORMAT_ABGR16161616F) || !allocate(f.size, at(w, 16), at(h, 16), DRM_FORMAT_ABGR16161616F) ||
+        !allocate(f.middle, at(w, 16), at(h, 16), DRM_FORMAT_ABGR16161616F))
+        return false;
+    f.box = data.box;
+
+    CRegion region = fresh ? CRegion(data.box) : damage.copy();
+    region.translate(-data.box.pos());
+
+    scissorOff();
+    g_pHyprRenderer->blend(false);
+    auto shader = g_pHyprOpenGL->useShader(g_film.shader);
+    shader->setUniformMatrix3fv(SHADER_PROJ, 1, GL_FALSE, FULLSCREEN);
+    glUniform1i(g_film.at("drawnTex"), 0);
+    glUniform1i(g_film.at("tex"), 0);
+    glUniform1f(g_film.at("fade"), std::max(data.alpha, 0.01f));
+    glUniform1f(g_film.at("white"), white);
+    glUniform1f(g_film.at("reach"), 13.0f * scale);
+    glBindVertexArray(shader->getUniformLocation(SHADER_SHADER_VAO));
+
+    const auto pass = [&](int mode, const SP<Render::IFramebuffer>& from, const SP<Render::IFramebuffer>& to, int cell, double grow) {
+        g_pHyprOpenGL->setViewport(0, 0, static_cast<int>(to->m_size.x), static_cast<int>(to->m_size.y));
+        g_pHyprOpenGL->bindFramebuffer(GL_FRAMEBUFFER, fbId(to));
+        bindTexture(0, from->getTexture());
+        glUniform1i(g_film.at("mode"), mode);
+        glUniform2f(g_film.at("texel"), 1.0f / from->m_size.x, 1.0f / from->m_size.y);
+        glUniform2f(g_film.at("uvScale"), to->m_size.x * cell / from->m_size.x, to->m_size.y * cell / from->m_size.y);
+        region.copy().expand(grow).intersect(CBox{0, 0, data.box.w, data.box.h}).forEachRect([&](const auto& r) {
+            const double x = std::floor(static_cast<double>(r.x1) / cell), y = std::floor(static_cast<double>(r.y1) / cell);
+            g_pHyprOpenGL->scissor(ctx, CBox(x, y, std::ceil(static_cast<double>(r.x2) / cell) - x, std::ceil(static_cast<double>(r.y2) / cell) - y), false);
+            glDrawArrays(GL_TRIANGLE_STRIP, 0, 4);
+        });
+    };
+    // The box starts at the framebuffer's corner or the drawing is read from there on
+    glUniform2f(g_film.at("uvOffset"), data.box.x / data.drawn->m_size.x, data.box.y / data.drawn->m_size.y);
+    pass(0, data.drawn, f.quarter, 4, 8);
+    pass(1, f.quarter, f.eighth, 8, 16);
+    pass(2, f.eighth, f.sizeRaw, 16, 32);
+    pass(3, f.sizeRaw, f.size, 16, 64);
+    pass(4, f.size, f.middle, 16, 64);
+
+    g_pHyprOpenGL->scissor(ctx, nullptr);
+    glBindVertexArray(0);
+    g_pHyprRenderer->blend(true);
+    return true;
+}
+
+// `source` holds the whole monitor as it is before any window
+void capture(Render::CRenderContext& ctx, const PHLMONITOR& monitor, const SP<Render::IFramebuffer>& source) {
+    auto& state = g_walls[monitor->m_id];
+    auto& wall  = state.picture;
+    if (!compileAll())
+        return;
+
+    if (!wall.sharp)
+        wall.sharp = g_pHyprRenderer->createFB("isola-wallpaper");
+    if (wall.sharp->m_size != source->m_size || wall.sharp->m_drmFormat != source->m_drmFormat)
+        wall.sharp->alloc(static_cast<int>(source->m_size.x), static_cast<int>(source->m_size.y), source->m_drmFormat);
+    if (!wall.sharp->isAllocated() || !allocate(wall.light, 2, 1, DRM_FORMAT_ABGR16161616F))
+        return;
+
+    Diagnostics::CScopedStageTimer stageTimer(ctx, Diagnostics::EStage::SampleBackground);
+    const int                      width = static_cast<int>(source->m_size.x), height = static_cast<int>(source->m_size.y);
+    scissorOff();
+    g_pHyprOpenGL->bindFramebuffer(GL_READ_FRAMEBUFFER, fbId(source));
+    g_pHyprOpenGL->bindFramebuffer(GL_DRAW_FRAMEBUFFER, fbId(wall.sharp));
+    glBlitFramebuffer(0, 0, width, height, 0, 0, width, height, GL_COLOR_BUFFER_BIT, GL_NEAREST);
+
+    GlassRenderer::sampleBackground(ctx, wall.half, wall.sharp, CBox{{}, source->m_size}, wall.map, DOWNSCALE);
+    buildPyramid(ctx, wall.half, wall.map, wall.pyramid, 1.0f, wall.sharp, source);
+    if (!wall.pyramid.ready())
+        return;
+
+    scissorOff();
+    bindTexture(0, wall.sharp->getTexture(), GL_LINEAR_MIPMAP_LINEAR);
+    glGenerateMipmap(GL_TEXTURE_2D);
+
+    g_pHyprRenderer->blend(false);
+    auto shader = g_pHyprOpenGL->useShader(g_light.shader);
+    shader->setUniformMatrix3fv(SHADER_PROJ, 1, GL_FALSE, FULLSCREEN);
+    glBindVertexArray(shader->getUniformLocation(SHADER_SHADER_VAO));
+    g_pHyprOpenGL->setViewport(0, 0, 2, 1);
+    g_pHyprOpenGL->bindFramebuffer(GL_FRAMEBUFFER, fbId(wall.light));
+    bindTexture(0, wall.pyramid.steps[2]->getTexture());
+    glUniform1i(g_light.at("tex"), 0);
+    glUniform1f(g_light.at("white"), linearWhite(ctx));
+    const auto map = mapOf(wall.map);
+    glUniform4f(g_light.at("map"), map[0], map[1], map[2] * width, map[3] * height);
+    glDrawArrays(GL_TRIANGLE_STRIP, 0, 4);
+    glBindVertexArray(0);
+    g_pHyprRenderer->blend(true);
+    state.due = false;
+}
+
+// Queued before the first window. The frame it is in draws the whole screen, also what
+// lies under an opaque window
+class CCaptureElement : public IPassElement {
+  public:
+    std::vector<UP<IPassElement>> draw(Render::CRenderContext& ctx) override {
+        const auto monitor = ctx.m_data.pMonitor.lock();
+        const auto source  = ctx.m_data.currentFB;
+        if (!g_pGlobalState || !monitor || !source)
+            return {};
+        capture(ctx, monitor, source);
+        g_pHyprOpenGL->setViewport(0, 0, static_cast<int>(source->m_size.x), static_cast<int>(source->m_size.y));
+        source->bind();
+        return {};
+    }
+    bool                needsLiveBlur(Render::CRenderContext&) override { return true; }
+    bool                needsPrecomputeBlur(Render::CRenderContext&) override { return false; }
+    bool                requiresFullDamage(Render::CRenderContext&) override { return true; }
+    std::optional<CBox> boundingBox(Render::CRenderContext& ctx) override {
+        const auto monitor = ctx.m_data.pMonitor.lock();
+        return monitor ? CBox{{}, monitor->m_size} : CBox{0, 0, 1, 1};
+    }
+    const char*      passName() override { return "CGlassWallpaperElement"; }
+    ePassElementType type() override { return EK_CUSTOM; }
+};
+
+} // namespace
+
+bool enabled() {
+    const auto& config = g_pGlobalState->config;
+    return Liquid::enabled() && config.milk && **config.milk && !g_milk.failed && !g_film.failed && !g_light.failed;
+}
+
+void want(PHLMONITOR monitor) {
+    if (!monitor)
+        return;
+    auto& state = g_walls[monitor->m_id];
+    // it was not taken while nothing showed it
+    if (state.due && state.wanted != state.frame)
+        g_pHyprRenderer->damageMonitor(monitor);
+    state.wanted = state.frame;
+}
+
+void backdropChanged(PHLMONITOR monitor) {
+    if (!monitor)
+        return;
+    if (const auto it = g_walls.find(monitor->m_id); it != g_walls.end())
+        it->second.due = true;
+}
+
+void queueCapture(Render::CRenderContext& ctx) {
+    if (!enabled() || RenderGuards::isForeignRender(ctx) || ctx.m_renderingSnapshot || ctx.m_data.projectionType != Render::RPT_MONITOR)
+        return;
+    const auto monitor = ctx.m_data.pMonitor.lock();
+    const auto source  = ctx.m_data.currentFB;
+    if (!monitor || !source || source->m_size.x <= 0 || source->m_size.y <= 0)
+        return;
+    const auto it = g_walls.find(monitor->m_id);
+    if (it == g_walls.end())
+        return;
+    auto& state = it->second;
+    // a second one in the same frame (special workspace) has windows under it
+    if (state.frame == g_pGlobalState->frameSerial)
+        return;
+    const bool shown = state.wanted == state.frame;
+    state.frame      = g_pGlobalState->frameSerial;
+
+    // Layers that come, go, move or fade commit nothing
+    uint64_t layers   = 1;
+    bool     animated = false;
+    for (int level = 0; level < 2; level++)
+        for (const auto& reference : monitor->m_layerSurfaceLayers[level]) {
+            const auto layer = reference.lock();
+            if (!layer)
+                continue;
+            layers = layers * 1099511628211ULL ^ reinterpret_cast<uintptr_t>(layer.get()) ^ (layer->mapped() ? 1 : 0);
+            animated |= layer->positionAnimation()->isBeingAnimated() || layer->sizeAnimation()->isBeingAnimated() ||
+                layer->alpha()[Desktop::View::LS_ALPHA_FADE]->isBeingAnimated();
+        }
+    const auto& held = state.picture.sharp;
+    if (layers != state.layers || animated || state.animated || !held || held->m_size != source->m_size || held->m_drmFormat != source->m_drmFormat)
+        state.due = true;
+    state.layers   = layers;
+    state.animated = animated;
+
+    if (state.due && shown)
+        g_pHyprRenderer->currentPass(ctx).add(makeUnique<CCaptureElement>());
+}
+
+const SWallpaper* wallpaper(MONITORID monitor) {
+    const auto it = g_walls.find(monitor);
+    return it != g_walls.end() && it->second.picture.light && it->second.picture.pyramid.ready() ? &it->second.picture : nullptr;
+}
+
+void forget(MONITORID monitor) {
+    g_walls.erase(monitor);
+}
+
+std::optional<CBox> windowsBehind(PHLMONITOR monitor, const CRegion& panes) {
+    if (!monitor || panes.empty())
+        return std::nullopt;
+
+    CRegion pixels = panes.copy().translate(-monitor->m_position);
+    pixels.scale(static_cast<float>(monitor->m_scale));
+
+    double top = 1e9;
+    for (const auto& window : Desktop::viewState()->windows()) {
+        if (!window || !window->mapped() || window->isHidden() || window->presentation().alphaTotal() == 0.f || !g_pHyprRenderer->shouldRenderWindow(window, monitor))
+            continue;
+        const auto box = WindowGeometry::computeWindowBox(window, monitor);
+        if (!box)
+            continue;
+        if (CRegion covered = pixels.copy().intersect(*box); !covered.empty())
+            top = std::min(top, static_cast<double>(covered.getExtents().y));
+    }
+    if (top > 1e8)
+        return std::nullopt;
+
+    // every pane that reaches below that line, a window behind it or not: one line for all
+    CRegion below;
+    pixels.forEachRect([&](const auto& r) {
+        if (r.y2 > top)
+            below.add(CBox(r.x1, top, r.x2 - r.x1, r.y2 - top));
+    });
+    return below.getExtents();
+}
+
+CBox sampleBox(PHLMONITOR monitor, const CBox& behind) {
+    constexpr double STEP = 480.0;
+    const double     x0 = std::floor(behind.x / STEP) * STEP, y0 = std::floor(behind.y / STEP) * STEP;
+    const double     x1 = std::ceil((behind.x + behind.w) / STEP) * STEP, y1 = std::ceil((behind.y + behind.h) / STEP) * STEP;
+    return CBox{x0, y0, x1 - x0, y1 - y0}.intersection(CBox{{}, monitor->m_transformedSize});
+}
+
+bool draw(Render::CRenderContext& ctx, const SDraw& data, const SResolveContext& settings) {
+    if (!data.target || !data.drawn || !data.drawn->getTexture() || !compileAll())
+        return false;
+    const auto monitor = ctx.m_data.pMonitor.lock();
+    if (!monitor)
+        return false;
+
+    CRegion damage = ctx.m_data.damage.copy().intersect(data.box).intersect(data.parts);
+    if (damage.empty())
+        return true;
+    const float scale = monitor->m_scale > 0.0f ? monitor->m_scale : 1.0f;
+    const float white = linearWhite(ctx);
+    if (!film(ctx, data, damage, scale, white))
+        return false;
+
+    g_pHyprOpenGL->bindFramebuffer(GL_FRAMEBUFFER, fbId(data.target));
+    g_pHyprOpenGL->setViewport(0, 0, static_cast<int>(data.target->m_size.x), static_cast<int>(data.target->m_size.y));
+
+    auto       shader = g_pHyprOpenGL->useShader(g_milk.shader);
+    const auto at     = [&](const char* name) { return g_milk.at(name); };
+    Mat3x3     matrix = g_pHyprRenderer->projectBoxToTarget(ctx, data.box);
+    matrix.transpose();
+    shader->setUniformMatrix3fv(SHADER_PROJ, 1, GL_FALSE, matrix.getMatrix());
+
+    int        unit = 0;
+    const auto bind = [&](const char* name, const SP<Render::IFramebuffer>& from, GLint filter = GL_LINEAR) {
+        bindTexture(unit, from->getTexture(), filter);
+        glUniform1i(at(name), unit++);
+    };
+    const auto& deep = data.wall.pyramid.steps[2];
+    bind("drawnTex", data.drawn);
+    bind("wallTex", data.wall.sharp, GL_LINEAR_MIPMAP_LINEAR);
+    bind("wallDeep", deep);
+    bind("liveDeep", data.live ? data.live->steps[2] : deep);
+    bind("lightTex", data.wall.light);
+    bind("filmTex", data.film.quarter);
+    bind("sizeTex", data.film.size);
+    bind("middleTex", data.film.middle);
+    g_pHyprOpenGL->setActiveTexture(GL_TEXTURE0);
+
+    glUniform2f(at("sizePx"), data.box.w, data.box.h);
+    glUniform2f(at("origin"), data.box.x, data.box.y);
+    glUniform2f(at("frame"), data.drawn->m_size.x, data.drawn->m_size.y);
+    glUniform4fv(at("wallMap"), 1, mapOf(data.wall.map).data());
+    glUniform4fv(at("liveMap"), 1, mapOf(data.live ? data.liveMap : data.wall.map).data());
+    glUniform2f(at("live"), data.live ? data.liveFrom : -1.0f, 56.0f * scale);
+    glUniform1f(at("scale"), scale);
+    glUniform1f(at("fade"), std::max(data.alpha, 0.01f));
+    glUniform1f(at("light"), settings.isDark ? 0.0f : 1.0f);
+    glUniform1f(at("white"), white);
+
+    glBindVertexArray(shader->getUniformLocation(SHADER_SHADER_VAO));
+    g_pHyprRenderer->blend(true);
+    double pixels = 0.0;
+    damage.forEachRect([&](const auto& r) {
+        g_pHyprOpenGL->scissor(ctx, CBox(r.x1, r.y1, r.x2 - r.x1, r.y2 - r.y1), ctx.m_data.transformDamage);
+        glDrawArrays(GL_TRIANGLE_STRIP, 0, 4);
+        pixels += static_cast<double>(r.x2 - r.x1) * (r.y2 - r.y1);
+    });
+    g_pHyprOpenGL->scissor(ctx, nullptr);
+    glBindVertexArray(0);
+    Diagnostics::recordGlassPixels(monitor->m_id, pixels);
+    return true;
+}
+
+void destroy() {
+    for (auto* program : {&g_milk, &g_film, &g_light}) {
+        if (program->shader)
+            program->shader->destroy();
+        *program = {};
+    }
+    g_walls.clear();
+}
+
+} // namespace Liquid::Milk

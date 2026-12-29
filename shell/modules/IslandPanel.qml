@@ -42,6 +42,8 @@ Scope {
     property bool shown: false      // surface visible (scrim active)
     property bool expanded: false   // drives the morph animation
     property bool fading: false     // final crossfade of the box over the pill
+    // The box stands for the pill it came out of
+    readonly property bool covers: Theme.milk ? shown && !fading : expanded
     // Opening or closing: the content fades in slower than it leaves. The
     // morph itself runs on "smooth" both ways, without any overshoot.
     property bool opening: false

@@ -1,4 +1,6 @@
 #include "Liquid.hpp"
+#include "Kit.hpp"
+#include "Milk.hpp"
 #include "../BuiltInPresets.hpp"
 #include "../Diagnostics.hpp"
 #include "../Globals.hpp"
@@ -16,6 +18,8 @@
 
 namespace Liquid {
 
+using namespace Kit;
+
 namespace {
 
 const char* const PYRAMID_FRAG =
@@ -31,56 +35,7 @@ const char* const MATERIAL_FRAG =
 #include "material.frag.inc"
     ;
 
-// Uniform locations by name, asked once per program
-struct SProgram {
-    SP<CShader>                                  shader;
-    std::unordered_map<std::string_view, GLint>  locations; // keys are string literals
-    bool                                         failed = false;
-
-    GLint at(std::string_view name) {
-        const auto [it, fresh] = locations.try_emplace(name, -1);
-        if (fresh)
-            it->second = glGetUniformLocation(shader->program(), name.data());
-        return it->second;
-    }
-};
-
 SProgram g_pyramid, g_window, g_layer, g_field, g_matter;
-
-GLuint   fbId(const SP<Render::IFramebuffer>& framebuffer) {
-    return dynamic_cast<Render::GL::CGLFramebuffer*>(framebuffer.get())->getFBID();
-}
-
-bool compile(SProgram& program, std::string source, const char* define) {
-    if (program.shader)
-        return !program.failed;
-
-    if (define) {
-        const auto line = source.find('\n', source.find("#version"));
-        source.insert(line + 1, std::string("#define ") + define + " 1\n");
-    }
-
-    program.shader = makeShared<CShader>();
-    // dynamic: a program the driver rejects comes back false instead of aborting the compositor
-    program.failed = !program.shader->createProgram(g_pHyprOpenGL->m_shaders->TEXVERTSRC, source, true, true);
-    if (program.failed) {
-        Log::logger->log(Log::ERR, "[{}] The liquid glass shader failed to compile", PLUGIN_NAME);
-        HyprlandAPI::addNotification(PHANDLE, std::format("[{}] The liquid glass shader failed to compile, drawing the classic glass", PLUGIN_NAME),
-                                     CHyprColor{1.0, 0.6, 0.2, 1.0}, 8000);
-    }
-    return !program.failed;
-}
-
-// The value of SDR white where Hyprland composites in linear light (HDR), 0 where it does not
-float linearWhite(Render::CRenderContext& ctx) {
-    const auto monitor = ctx.m_data.pMonitor.lock();
-    const auto space   = g_pHyprRenderer->workBufferImageDescription(ctx);
-    if (!monitor || !space || space->value().transferFunction != NColorManagement::CM_TRANSFER_FUNCTION_EXT_LINEAR)
-        return 0.0f;
-    const auto sdr = g_pHyprRenderer->getCMSettings(ctx, NColorManagement::DEFAULT_SRGB_IMAGE_DESCRIPTION, space, nullptr, true, monitor->m_sdrMinLuminance,
-                                                    monitor->m_sdrMaxLuminance, false);
-    return std::max(sdr.srcTFRange.max * sdr.sdrBrightnessMultiplier / std::max(sdr.dstTFRange.max, 1.0f), 0.1f);
-}
 
 bool compileAll() {
     return compile(g_pyramid, PYRAMID_FRAG, nullptr) && compile(g_window, MATERIAL_FRAG, nullptr) && compile(g_layer, MATERIAL_FRAG, "LIQUID_LAYER");
@@ -95,15 +50,6 @@ std::array<float, 4> validUV(const GlassRenderer::SSampleMap& map, const Vector2
     const double u0 = x0 / map.fullWidth + hx, v0 = y0 / map.fullHeight + hy;
     return {static_cast<float>(u0), static_cast<float>(v0), static_cast<float>(std::max(x1 / map.fullWidth - hx, u0)),
             static_cast<float>(std::max(y1 / map.fullHeight - hy, v0))};
-}
-
-void scissorOff() {
-    g_pHyprOpenGL->setCapStatus(GL_SCISSOR_TEST, false);
-    if (glIsEnabled(GL_SCISSOR_TEST))
-        glDisable(GL_SCISSOR_TEST);
-    g_pHyprOpenGL->setCapStatus(GL_STENCIL_TEST, false);
-    if (glIsEnabled(GL_STENCIL_TEST))
-        glDisable(GL_STENCIL_TEST);
 }
 
 float positive(float value, float fallback = 0.0f) {
@@ -144,7 +90,6 @@ void buildPyramid(Render::CRenderContext& ctx, const SP<Render::IFramebuffer>& s
         }
     }
 
-    static constexpr std::array<float, 9> FULLSCREEN = {2.0f, 0.0f, 0.0f, 0.0f, 2.0f, 0.0f, -1.0f, -1.0f, 1.0f};
 
     g_pHyprRenderer->blend(false);
     scissorOff();
@@ -345,20 +290,6 @@ float              ageOf(const SWave& wave) {
     return std::chrono::duration<float>(std::chrono::steady_clock::now() - wave.since).count();
 }
 
-bool allocate(FB& framebuffer, int width, int height) {
-    if (!framebuffer)
-        framebuffer = g_pHyprRenderer->createFB("isola-matter");
-    if (framebuffer->m_size.x != width || framebuffer->m_size.y != height || framebuffer->m_drmFormat != DRM_FORMAT_ABGR16161616F) {
-        framebuffer->alloc(width, height, DRM_FORMAT_ABGR16161616F);
-        if (!framebuffer->isAllocated() || !framebuffer->getTexture())
-            return false;
-        glBindFramebuffer(GL_FRAMEBUFFER, fbId(framebuffer));
-        glClearColor(0.0f, 0.0f, 0.0f, 0.0f);
-        glClear(GL_COLOR_BUFFER_BIT);
-    }
-    return true;
-}
-
 bool sameRegion(const CRegion& a, const CRegion& b) {
     return pixman_region32_equal(const_cast<CRegion&>(a).pixman(), const_cast<CRegion&>(b).pixman());
 }
@@ -379,7 +310,7 @@ bool solve(Render::CRenderContext& ctx, const SMatterDraw& data, float scale, fl
     scissorOff();
     const int w = static_cast<int>(box.w), h = static_cast<int>(box.h);
     bool      ok = true;
-    const auto level = [&](FB& fb, int l) { ok = ok && allocate(fb, std::max(w >> l, 1), std::max(h >> l, 1)); };
+    const auto level = [&](FB& fb, int l) { ok = ok && allocate(fb, std::max(w >> l, 1), std::max(h >> l, 1), DRM_FORMAT_ABGR16161616F); };
     for (int l = 0; l < SWork::LEVELS; l++)
         for (auto& fb : g_work.height[l])
             level(fb, l);
@@ -399,7 +330,6 @@ bool solve(Render::CRenderContext& ctx, const SMatterDraw& data, float scale, fl
     if (!ok)
         return false;
 
-    static constexpr std::array<float, 9> FULLSCREEN = {2.0f, 0.0f, 0.0f, 0.0f, 2.0f, 0.0f, -1.0f, -1.0f, 1.0f};
     g_pHyprRenderer->blend(false);
     auto shader = g_pHyprOpenGL->useShader(g_field.shader);
     shader->setUniformMatrix3fv(SHADER_PROJ, 1, GL_FALSE, FULLSCREEN);
@@ -632,6 +562,7 @@ void destroy() {
         *program = {};
     }
     g_work = {};
+    Milk::destroy();
 }
 
 } // namespace Liquid

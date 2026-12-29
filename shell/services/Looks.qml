@@ -14,7 +14,7 @@ import "../circus"
 // The looks of the shell. A look is a folder with a Look.qml: its bar, its
 // fonts and colors (Theme.skin), and how islands, sheets and the surfaces in
 // them are drawn. Built in are ../tiles, ../glyphs, ../village, ../galaxy and ../circus;
-// "pills" is the shell without one. More can lie in ~/.config/isola/looks/<name>/ - they import
+// "pills" is the shell without one, and so are "scenes", which the glass draws (Theme.liquid). More can lie in ~/.config/isola/looks/<name>/ - they import
 // the shell's modules as qs.theme, qs.services, qs.tiles ...
 // =============================================================================
 Singleton {
@@ -22,7 +22,7 @@ Singleton {
     readonly property string home: Quickshell.env("HOME") + "/.config/isola/looks"
     property var own: []                 // names of the user's looks
     readonly property var builtIn: ["tiles", "glyphs", "village", "galaxy", "circus"]
-    readonly property var names: ["pills", ...builtIn, ...own]
+    readonly property var names: ["pills", ...(Theme.surfaceMode === "glass" ? ["scenes"] : []), ...builtIn, ...own]
     readonly property var loaded: ({})   // a plain cache: reading it binds nothing
     property string name: "pills"        // the one in use
     property var bar: null               // Bar.qml: takes the requests of the signs, knows the backends
@@ -32,13 +32,13 @@ Singleton {
     Binding { target: Theme; property: "night"; value: root.current?.night ?? false }
 
     function load(look) {
-        if (look === "pills" || loaded[look]) return loaded[look] ?? null;
+        if (look === "pills" || look === "scenes" || loaded[look]) return loaded[look] ?? null;
         const url = builtIn.includes(look) ? Qt.resolvedUrl("../" + look + "/Look.qml") : "file://" + home + "/" + look + "/Look.qml";
         const c = Qt.createComponent(url);
         if (c.status !== Component.Ready) { console.warn("Look " + look + ": " + c.errorString()); return null; }
         return loaded[look] = c.createObject(root);
     }
-    function use(look) { current = load(look); name = current ? look : "pills"; }
+    function use(look) { current = load(look); name = current || look === "scenes" ? look : "pills"; }
 
     Process {
         running: true

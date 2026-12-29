@@ -31,28 +31,52 @@ Singleton {
     //   solid  opaque + accent frame   flat  opaque, frameless
     property string surfaceMode: "blur"
     readonly property bool translucent: surfaceMode === "glass" || surfaceMode === "blur"
-    // Glass has no panes: letters, digits and signs are cut from it themselves
-    // (liquid-glass/matter.frag draws whatever this shell draws at half alpha as
-    // a solid body of glass). Where the plugin does not reach, the lock and the
-    // login screen, `plain` turns that off. Designs bring panes of their own and
-    // keep them, in glass as well (surfaces.lua, `matter`).
+    // Glass comes in two looks. Where the plugin does not reach, the lock and the
+    // login screen, `plain` turns both off. Designs bring panes of their own and
+    // keep them, in glass as well (surfaces.lua).
+    //
+    // MILK, "pills": islands, pills and chips of milk glass, and all type a window
+    // through it to the wallpaper. What is painted here is a code that survives
+    // blending, not a color; liquid-glass/milk.frag reads it. Three things exist:
+    //   pane   Theme.bg, only ever over nothing
+    //   chip   chip, card, veil(): a control on a pane. fill, dye(): one that is on
+    //   type   text, accent, level(), glass(): white or a pure color, always light,
+    //          in the light scheme too. trace() for tracks and lines
+    // What keeps its own colors (covers, app icons) is painted opaque, and what lies
+    // on such a picture takes the solid colors.
+    // SCENES: no panes, letters, digits and signs are cut from glass themselves
+    // (matter.frag draws whatever is painted at half alpha as a solid body of glass)
     //   clear glass  on, or simply there    ice     off, waiting, secondary
     //   object glass has its own colors     liquid  only while something moves
     // Nothing lies behind it: the desk steps back instead (liquid/Focus.qml)
     property bool plain: false
-    readonly property bool liquid: surfaceMode === "glass" && !plain && barStyle === "pills"
+    readonly property bool milk: surfaceMode === "glass" && !plain && barStyle === "pills"
+    readonly property bool liquid: surfaceMode === "glass" && !plain && barStyle === "scenes"
+    // Either: letters are glass, colors are dyes
+    readonly property bool clearType: milk || liquid
     readonly property real glassA: 0.5
     // An object with colors of its own (an app icon): glass that stays what it is
     readonly property real objectA: 0.6
     readonly property real iceA: 0.34
-    function glass(c) { return liquid ? Qt.rgba(c.r, c.g, c.b, glassA) : c; }
-    function ice(c) { return liquid ? Qt.rgba(c.r, c.g, c.b, iceA) : c; }
-    // The ground of a card, a chip, a field: in glass there is none
-    function veil(c, a) { return liquid ? Qt.rgba(c.r, c.g, c.b, 0) : Qt.rgba(c.r, c.g, c.b, a); }
-    // A track, a grid line: something thin that has to stay, in ice
-    function trace(c, a) { return liquid ? Qt.rgba(c.r, c.g, c.b, 0.06 + 0.44 * Math.min(0.6, 1.9 * a)) : Qt.rgba(c.r, c.g, c.b, a); }
+    function glass(c) { return milk ? type(c, 1) : liquid ? Qt.rgba(c.r, c.g, c.b, glassA) : c; }
+    function ice(c) { return milk ? type(c, quiet) : liquid ? Qt.rgba(c.r, c.g, c.b, iceA) : c; }
+    // The ground of a card, a chip, a field: in scenes there is none
+    function veil(c, a) { return milk ? Qt.alpha(chip, chip.a * Math.min(1, 5 * a)) : liquid ? Qt.rgba(c.r, c.g, c.b, 0) : Qt.rgba(c.r, c.g, c.b, a); }
+    // milk.frag knows these numbers: PANE, CHIP, DYED, TYPE
+    readonly property color pane: Qt.rgba(0, 0, 0, 0.30)
+    readonly property color chip: Qt.rgba(0, 0, 0, 0.2857)
+    readonly property real quiet: 0.62   // type that steps back
+    // A color at full strength: its brightest channel is 1
+    function type(c, strength) {
+        const m = Math.max(c.r, c.g, c.b);
+        return m < 0.02 ? Qt.rgba(1, 1, 1, 0.9 * strength) : Qt.rgba(c.r / m, c.g / m, c.b / m, 0.9 * strength);
+    }
+    // A chip dyed in it
+    function dye(c) { const m = Math.max(c.r, c.g, c.b, 0.02); return Qt.rgba(0.431 * c.r / m, 0.431 * c.g / m, 0.431 * c.b / m, 0.4643); }
+    // A track, a grid line: something thin that has to stay
+    function trace(c, a) { return milk ? type(c, Math.min(0.62, 1.5 * a)) : liquid ? Qt.rgba(c.r, c.g, c.b, 0.06 + 0.44 * Math.min(0.6, 1.9 * a)) : Qt.rgba(c.r, c.g, c.b, a); }
     // A color that only glows on the desk: `a` is 0..1
-    function fog(c, a) { return Qt.rgba(c.r, c.g, c.b, 0.06 * Math.min(1, a)); }
+    function fog(c, a) { return milk ? Qt.rgba(0, 0, 0, 0) : Qt.rgba(c.r, c.g, c.b, 0.06 * Math.min(1, a)); }
     // From one color to another, alpha included
     function blend(a, b, t) { return Qt.rgba(a.r + (b.r - a.r) * t, a.g + (b.g - a.g) * t, a.b + (b.b - a.b) * t, a.a + (b.a - a.a) * t); }
 
@@ -67,8 +91,9 @@ Singleton {
     readonly property bool lightScheme: colorScheme === "light"
     // CRT screen filter over everything (toggle-crt.sh state file)
     property bool crtFilter: false
-    // The look of the shell (bar-style.sh state file): pills, tiles, glyphs,
-    // village, galaxy, circus or one of the user's own. services/Looks.qml loads it and hands its values
+    // The look of the shell (bar-style.sh state file): pills, scenes, tiles, glyphs,
+    // village, galaxy, circus or one of the user's own. Scenes only exist in glass,
+    // on any other surface they are the pills. services/Looks.qml loads it and hands its values
     // in as `skin`; without one everything below is as written here
     property string barStyle: "pills"
     property var skin: ({})
@@ -81,6 +106,7 @@ Singleton {
     // Pure base of the current scheme
     readonly property color base: lightBase ? "#ffffff" : "#000000"
     readonly property color bg: {
+        if (milk) return pane;
         if (liquid) return Qt.rgba(base.r, base.g, base.b, 0);
         if (skin.bg) return skin.bg;
         // A design in glass: only a breath of the base, the plugin's material
@@ -95,7 +121,7 @@ Singleton {
         return highContrast ? base : themeBg;
     }
     // Sheet background of the fullscreen modals (shortcuts, activity)
-    readonly property color sheetBg: liquid ? Qt.rgba(base.r, base.g, base.b, 0) : skin.sheetBg ?? Qt.rgba(base.r, base.g, base.b, lightBase ? 0.96 : 0.93)
+    readonly property color sheetBg: milk ? pane : liquid ? Qt.rgba(base.r, base.g, base.b, 0) : skin.sheetBg ?? Qt.rgba(base.r, base.g, base.b, lightBase ? 0.96 : 0.93)
     // The wallpaper's colors; a look can bring its own
     readonly property QtObject palette: QtObject {
         property color surface: "#251d21"
@@ -107,8 +133,8 @@ Singleton {
         property color danger: "#ffb4ab"
         property color dangerFg: "#690005"
     }
-    readonly property color surface: skin.surface ?? palette.surface
-    readonly property color surfaceAlt: skin.surfaceAlt ?? palette.surfaceAlt
+    readonly property color surface: milk ? chip : skin.surface ?? palette.surface
+    readonly property color surfaceAlt: milk ? chip : skin.surfaceAlt ?? palette.surfaceAlt
     // Opaque, for what lies on a picture. Everywhere else glass wears them its
     // own way: clear, or in the pure color; a tinted gray would only look dirty
     readonly property color solidText: skin.text ?? palette.text
@@ -117,18 +143,18 @@ Singleton {
     readonly property color solidAccentFg: skin.accentFg ?? palette.accentFg
     readonly property color solidDanger: skin.danger ?? palette.danger
     readonly property color solidDangerFg: skin.dangerFg ?? palette.dangerFg
-    readonly property color clear: lightBase ? "#0d1116" : "#ffffff"
-    readonly property color text: liquid ? glass(clear) : solidText
-    readonly property color textDim: liquid ? ice(clear) : solidTextDim
+    readonly property color clear: milk ? "#ffffff" : lightBase ? "#0d1116" : "#ffffff"
+    readonly property color text: clearType ? glass(clear) : solidText
+    readonly property color textDim: clearType ? ice(clear) : solidTextDim
     readonly property color accent: glass(solidAccent)
-    readonly property color danger: liquid ? level(1) : solidDanger
+    readonly property color danger: clearType ? level(1) : solidDanger
     // What is on, chosen or to be pressed: filled, with ink on top. In glass
-    // there is no filled ground, the sign or word itself takes the color.
-    readonly property color fill: liquid ? veil(solidAccent, 0) : solidAccent
-    readonly property color dangerFill: liquid ? veil(solidDanger, 0) : solidDanger
-    readonly property color idle: liquid ? textDim : solidText       // a switch that is off
-    readonly property color accentFg: liquid ? accent : solidAccentFg
-    readonly property color dangerFg: liquid ? danger : solidDangerFg
+    // scenes there is no filled ground, the sign or word itself takes the color.
+    readonly property color fill: milk ? dye(solidAccent) : liquid ? veil(solidAccent, 0) : solidAccent
+    readonly property color dangerFill: milk ? dye(levelStops[3][1]) : liquid ? veil(solidDanger, 0) : solidDanger
+    readonly property color idle: clearType ? textDim : solidText       // a switch that is off
+    readonly property color accentFg: milk ? text : liquid ? accent : solidAccentFg
+    readonly property color dangerFg: milk ? text : liquid ? danger : solidDangerFg
 
     // Status scale of the bar pills, independent of the wallpaper: 0 = green
     // (all well), over yellow and orange to 1 = red. Blends in between.
@@ -140,29 +166,29 @@ Singleton {
         const s = levelStops, v = Math.min(1, Math.max(0, t));
         const i = Math.max(1, s.findIndex(p => v <= p[0]));
         const [a, ca] = s[i - 1], [b, cb] = s[i], f = (v - a) / (b - a);
-        return Qt.rgba(ca.r + (cb.r - ca.r) * f, ca.g + (cb.g - ca.g) * f, ca.b + (cb.b - ca.b) * f, liquid ? glassA : 1);
+        return glass(Qt.rgba(ca.r + (cb.r - ca.r) * f, ca.g + (cb.g - ca.g) * f, ca.b + (cb.b - ca.b) * f, 1));
     }
 
     // Surface of the cards and quiet buttons in the quick settings: a deeper
     // shade of the accent, laid on thinly. A light gray (textDim) over the
     // dark base turns the hue of the theme into gray.
     readonly property color cardInk: Qt.hsla(Math.max(0, accent.hslHue), 0.8 * accent.hslSaturation, lightBase ? 0.45 : 0.64, 1)
-    readonly property color card: liquid ? veil(cardInk, 0) : skin.card ?? veil(cardInk, 0.19)
-    readonly property color cardTrack: liquid ? veil(cardInk, 0) : skin.cardTrack ?? veil(cardInk, 0.27)   // sliders
+    readonly property color card: milk ? chip : liquid ? veil(cardInk, 0) : skin.card ?? veil(cardInk, 0.19)
+    readonly property color cardTrack: milk ? chip : liquid ? veil(cardInk, 0) : skin.cardTrack ?? veil(cardInk, 0.27)   // sliders
 
-    readonly property color hoverBg: liquid ? fog(accent, 0.9) : Qt.rgba(accent.r, accent.g, accent.b, 0.16)
+    readonly property color hoverBg: milk ? chip : liquid ? fog(accent, 0.9) : Qt.rgba(accent.r, accent.g, accent.b, 0.16)
 
     // Fullscreen modal scrim and the fixed light-on-dark ink used on it
     // (independent of the color scheme)
-    readonly property color scrim: Qt.rgba(0, 0, 0, liquid ? 0 : 0.7)
-    readonly property color scrimInk: liquid ? text : "#ffffff"
-    readonly property color scrimInkDim: liquid ? textDim : Qt.rgba(1, 1, 1, 0.6)
+    readonly property color scrim: Qt.rgba(0, 0, 0, clearType ? 0 : 0.7)
+    readonly property color scrimInk: clearType ? text : "#ffffff"
+    readonly property color scrimInkDim: clearType ? textDim : Qt.rgba(1, 1, 1, 0.6)
 
     // ---- Typography & metrics ----
     // Glass: the same letters, with signs of its own (liquid-glass/font.py)
-    readonly property string font: liquid ? "Isola Glass" : skin.font ?? "JetBrainsMono Nerd Font"
-    readonly property string headFont: liquid ? font : skin.headFont ?? font     // titles, large figures
-    readonly property string eyebrowFont: liquid ? font : skin.eyebrowFont ?? headFont           // small labels
+    readonly property string font: clearType ? "Isola Glass" : skin.font ?? "JetBrainsMono Nerd Font"
+    readonly property string headFont: clearType ? font : skin.headFont ?? font     // titles, large figures
+    readonly property string eyebrowFont: clearType ? font : skin.eyebrowFont ?? headFont           // small labels
     readonly property int fontSize: liquid ? 21 : 17
     // Islands render larger type than the bar
     readonly property int islandFontSize: 20
