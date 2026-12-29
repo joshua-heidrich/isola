@@ -22,7 +22,7 @@ Item {
         anchors.centerIn: parent
         width: iseg.width - 10
         height: iseg.height
-        radius: 999
+        radius: Theme.pill
         color: iseg.on ? iseg.fillColor
             : Theme.veil(Theme.textDim, glow.lit ? 0.14 : 0)
         Behavior on color { ColorAnimation { duration: Theme.animBase; easing.type: Easing.OutCubic } }

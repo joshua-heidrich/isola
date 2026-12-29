@@ -9,7 +9,8 @@ import QtQuick.Effects
 import "../theme"
 import "../liquid"
 
-Rectangle {
+Plate {
+    kind: "sunk"
     id: seg
 
     property var options: []            // [{ key, label, icon?, logo? }]
@@ -23,12 +24,12 @@ Rectangle {
     readonly property int inset: 4
 
     implicitHeight: 52
-    radius: 999
+    radius: Theme.pill
     color: Theme.veil(Theme.textDim, 0.10)
 
     HoverGlow { reach: 150 }
 
-    Rectangle {
+    Plate {
         id: thumb
         // Appears in place, glides from then on
         property bool settled: false
@@ -37,7 +38,7 @@ Rectangle {
         x: seg.inset + Math.max(0, seg.index) * seg.cell
         width: seg.cell
         height: seg.height - 2 * seg.inset
-        radius: 999
+        radius: Theme.pill
         color: seg.quiet ? Theme.veil(Theme.text, 0.16) : Theme.fill
         opacity: seg.index >= 0 ? 1 : 0
         Behavior on x { enabled: thumb.settled && seg.visible; Spring { kind: "snappy" } }

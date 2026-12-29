@@ -23,6 +23,7 @@ import "./notifications"
 
 IslandPanel {
     id: nc
+    sign: "notifications"
 
     // Data backend (NotificationStore), wired up by the shell
     property var store: null
@@ -117,7 +118,7 @@ IslandPanel {
                             Layout.fillWidth: true
                             text: "Notifications"
                             color: Theme.text
-                            font { family: Theme.font; pixelSize: Theme.islandFontSize + 6; bold: true }
+                            font { family: Theme.headFont; pixelSize: Theme.islandFontSize + 6; bold: true }
                         }
                         Text {
                             visible: nc.count > 0
@@ -164,7 +165,7 @@ IslandPanel {
                             text: nc.dnd ? "󰂛" : "󰂜"
                             color: Theme.textDim
                             opacity: 0.4
-                            font { family: Theme.font; pixelSize: 76 }
+                            font { family: Theme.headFont; pixelSize: 76 }
                         }
                         Text {
                             anchors.horizontalCenter: parent.horizontalCenter
@@ -329,10 +330,10 @@ IslandPanel {
                                     width: parent.width - 28 * depth
                                     height: 8 * grp.lipP
                                     clip: true
-                                    Rectangle {
+                                    Plate {
                                         anchors { left: parent.left; right: parent.right; bottom: parent.bottom }
                                         height: 40
-                                        radius: 20
+                                        radius: Theme.corner(20)
                                         color: Theme.veil(Theme.textDim, depth === 1 ? 0.07 : 0.045)
                                     }
                                 }

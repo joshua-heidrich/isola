@@ -15,7 +15,7 @@ Item {
     // The field marks the current row: after a click only the light goes out
     property bool selection: false
     readonly property bool shown: active && (selection || !sense.spent || sense.pressed)
-    property real radius: 14
+    property real radius: Theme.corner(14)
     property real reach: 170
 
     anchors.fill: parent
@@ -29,7 +29,7 @@ Item {
         active: field.shown || field.opacity > 0
         sourceComponent: Rectangle {
             radius: field.radius
-            color: Theme.liquid ? Theme.fog(Theme.paletteAccent, 0.35) : Theme.veil(Theme.textDim, 0.14)
+            color: Theme.liquid ? Theme.fog(Theme.solidAccent, 0.35) : Theme.veil(Theme.textDim, 0.14)
             HoverCard {
                 lit: !sense.spent || sense.pressed
                 pressed: sense.pressed

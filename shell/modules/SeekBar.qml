@@ -58,7 +58,7 @@ Item {
         width: parent.width
         height: bar.hot && bar.able ? 18 : 10
         Behavior on height { Spring { kind: "snappy" } }
-        radius: 999
+        radius: Theme.pill
         color: Theme.trace(Theme.text, 0.16)
 
         HoverGlow { watch: bar; reach: 110; active: bar.able && !bar.dragging }
@@ -66,7 +66,7 @@ Item {
         Rectangle {
             height: parent.height
             width: Math.max(height, (bar.dragging ? bar.held : bar.flow) * parent.width)
-            radius: 999
+            radius: Theme.pill
             color: Theme.accent
             opacity: bar.playing || bar.hot ? 1 : 0.6
             Behavior on opacity { NumberAnimation { duration: 2 * Theme.animSheet; easing.type: Easing.OutCubic } }

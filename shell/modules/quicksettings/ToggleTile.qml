@@ -6,7 +6,7 @@ import QtQuick.Layouts
 import "../../theme"
 import ".."
 
-Rectangle {
+Plate {
     id: tile
 
     property string icon: ""
@@ -48,7 +48,7 @@ Rectangle {
             text: tile.label
             color: tile.on ? Theme.accentFg : Theme.textDim
             Behavior on color { ColorAnimation { duration: Theme.animBase; easing.type: Easing.OutCubic } }
-            font { family: Theme.font; pixelSize: Theme.fontEyebrow; bold: tile.on }
+            font { family: Theme.headFont; pixelSize: Theme.fontEyebrow; bold: tile.on }
         }
     }
     MouseArea { id: area; anchors.fill: parent; hoverEnabled: true; onClicked: tile.clicked() }

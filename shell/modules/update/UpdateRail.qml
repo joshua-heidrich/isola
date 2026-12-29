@@ -12,7 +12,7 @@ import ".."
 import "../monitor"
 import "../auth"
 
-Rectangle {
+Plate {
     id: rail
 
     required property var backend      // SoftwareUpdate scope
@@ -24,7 +24,7 @@ Rectangle {
     onAskingChanged: if (asking) takeFocus()
     function takeFocus() { input.takeFocus(); }
 
-    radius: 24
+    radius: Theme.corner(24)
 
     // The steps have the place while a run is on, or waits to be continued
     readonly property bool processing: backend.busy || backend.mode === "paused"
@@ -97,7 +97,7 @@ Rectangle {
                         : rail.backend.mode === "available" ? rail.backend.count
                         : rail.backend.mode === "current" ? "󰄬" : "󰏗"
                     color: rail.asking || glyph && !rail.backend.busy ? rail.backend.tone : Theme.text
-                    font { family: Theme.font; pixelSize: rail.backend.busy && !rail.asking ? 56 : 72; bold: true }
+                    font { family: Theme.headFont; pixelSize: rail.backend.busy && !rail.asking ? 56 : 72; bold: true }
                 }
                 Text {
                     Layout.alignment: Qt.AlignHCenter
@@ -111,7 +111,7 @@ Rectangle {
                         : rail.backend.checking ? "CHECKING" : "NOT CHECKED"
                     color: rail.backend.tone
                     Behavior on color { ColorAnimation { duration: 400 } }
-                    font { family: Theme.font; pixelSize: Theme.fontEyebrow; bold: true; letterSpacing: 3 }
+                    font { family: Theme.headFont; pixelSize: Theme.fontEyebrow; bold: true; letterSpacing: 3 }
                 }
             }
         }
@@ -133,7 +133,7 @@ Rectangle {
                     Layout.alignment: Qt.AlignHCenter
                     text: rail.auth?.title ?? ""
                     color: Theme.text
-                    font { family: Theme.font; pixelSize: Theme.fontTitle; bold: true }
+                    font { family: Theme.headFont; pixelSize: Theme.fontTitle; bold: true }
                 }
                 AuthInput {
                     id: input
@@ -164,11 +164,11 @@ Rectangle {
                         readonly property bool active: index === rail.backend.step
                         Layout.fillWidth: true
                         spacing: 18
-                        Rectangle {
+                        Plate {
                             id: dot
                             implicitWidth: 26
                             implicitHeight: 26
-                            radius: 13
+                            radius: Theme.corner(13)
                             color: stepRow.active ? rail.backend.tone : stepRow.done ? Theme.accent
                                 : Theme.trace(Theme.text, 0.10)
                             Behavior on color { ColorAnimation { duration: Theme.animSheet; easing.type: Easing.OutCubic } }

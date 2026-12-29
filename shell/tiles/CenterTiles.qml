@@ -9,8 +9,8 @@ import "Sun.js" as Sun
 TileGroup {
     id: center
     required property var shell          // Bar.qml, takes the requests
-    property var notifStore: null
-    property real textRoom: 178
+    readonly property var notifStore: shell.notifStore
+    readonly property real textRoom: shell.narrow ? 110 : 178
     function part(name) { return ({ launcher: mark, calendar: leaf, weather: sky, notifications: bell, media: music })[name] ?? null; }
 
     SystemClock { id: clock; precision: SystemClock.Minutes }

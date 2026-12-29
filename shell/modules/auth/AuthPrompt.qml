@@ -154,7 +154,7 @@ Scope {
                 anchors { left: parent.left; right: parent.right; verticalCenter: parent.verticalCenter; margins: 44 }
                 spacing: 0
 
-                Rectangle {
+                Plate {
                     Layout.alignment: Qt.AlignHCenter
                     implicitWidth: 96
                     implicitHeight: 96
@@ -164,7 +164,7 @@ Scope {
                         anchors.centerIn: parent
                         text: auth.phase === "unlocking" ? "󰌿" : auth.forUpdate ? "󰏔" : "󰌾"
                         color: Theme.accent
-                        font { family: Theme.font; pixelSize: 44 }
+                        font { family: Theme.headFont; pixelSize: 44 }
                     }
                 }
                 Text {

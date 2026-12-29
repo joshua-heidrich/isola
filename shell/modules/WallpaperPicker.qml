@@ -206,7 +206,7 @@ Scope {
                         Text {
                             text: "Choose a wallpaper"
                             color: Theme.scrimInk
-                            font { family: Theme.font; pixelSize: Theme.fontDisplay; weight: Font.DemiBold }
+                            font { family: Theme.headFont; pixelSize: Theme.fontDisplay; weight: Font.DemiBold }
                         }
                         Text {
                             text: win.count + (win.count === 1 ? " wallpaper" : " wallpapers")
@@ -337,12 +337,12 @@ Scope {
                                     }
 
                                     // Badge on the wallpaper in use
-                                    Rectangle {
+                                    Plate {
                                         anchors { left: parent.left; bottom: parent.bottom; margins: 14 }
                                         width: badge.implicitWidth + 24
                                         height: 30
-                                        radius: 999
-                                        color: Theme.paletteAccent
+                                        radius: Theme.pill
+                                        color: Theme.solidAccent
                                         opacity: cell.current ? 1 : 0
                                         scale: cell.current ? 1 : 0.8
                                         Behavior on opacity { NumberAnimation { duration: Theme.animBase; easing.type: Easing.OutCubic } }
@@ -351,8 +351,8 @@ Scope {
                                             id: badge
                                             anchors.centerIn: parent
                                             text: "CURRENT"
-                                            color: Theme.paletteAccentFg
-                                            font { family: Theme.font; pixelSize: Theme.fontEyebrow - 2; bold: true; letterSpacing: 2 }
+                                            color: Theme.solidAccentFg
+                                            font { family: Theme.headFont; pixelSize: Theme.fontEyebrow - 2; bold: true; letterSpacing: 2 }
                                         }
                                     }
                                 }
@@ -363,7 +363,7 @@ Scope {
                                     radius: picker.tileRadius
                                     color: "transparent"
                                     border.width: 3
-                                    border.color: Theme.paletteAccent
+                                    border.color: Theme.solidAccent
                                     opacity: cell.selected ? 1 : 0
                                     Behavior on opacity { NumberAnimation { duration: Theme.animFast; easing.type: Easing.OutCubic } }
                                 }
@@ -383,7 +383,7 @@ Scope {
                                     anchors { right: parent.right; top: parent.top; margins: 14 }
                                     width: 176
                                     height: 38
-                                    radius: 999
+                                    radius: Theme.pill
                                     color: Qt.rgba(0, 0, 0, 0.58)
                                     opacity: cell.selected ? 1 : 0.75
                                     Behavior on opacity { NumberAnimation { duration: Theme.animBase; easing.type: Easing.OutCubic } }
@@ -396,8 +396,8 @@ Scope {
                                         x: 4 + (picker.wantsLive ? width : 0)
                                         width: (parent.width - 8) / 2
                                         height: parent.height - 8
-                                        radius: 999
-                                        color: cell.selected ? Theme.paletteAccent : Qt.rgba(1, 1, 1, 0.18)
+                                        radius: Theme.pill
+                                        color: cell.selected ? Theme.solidAccent : Qt.rgba(1, 1, 1, 0.18)
                                         Behavior on x { enabled: thumb.settled; Spring { kind: "snappy" } }
                                         Behavior on color { ColorAnimation { duration: Theme.animBase; easing.type: Easing.OutCubic } }
                                     }
@@ -417,9 +417,9 @@ Scope {
                                                 Text {
                                                     anchors.centerIn: parent
                                                     text: side.modelData
-                                                    color: side.on && cell.selected ? Theme.paletteAccentFg : side.on || sideArea.containsMouse ? "#ffffff" : Qt.rgba(1, 1, 1, 0.65)
+                                                    color: side.on && cell.selected ? Theme.solidAccentFg : side.on || sideArea.containsMouse ? "#ffffff" : Qt.rgba(1, 1, 1, 0.65)
                                                     Behavior on color { ColorAnimation { duration: Theme.animFast; easing.type: Easing.OutCubic } }
-                                                    font { family: Theme.font; pixelSize: Theme.fontEyebrow; bold: true }
+                                                    font { family: Theme.headFont; pixelSize: Theme.fontEyebrow; bold: true }
                                                 }
                                                 MouseArea {
                                                     id: sideArea

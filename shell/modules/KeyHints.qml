@@ -17,7 +17,7 @@ Row {
             id: hint
             required property var modelData
             spacing: 8
-            Rectangle {
+            Plate {
                 anchors.verticalCenter: parent.verticalCenter
                 width: Math.max(24, cap.implicitWidth + 12)
                 height: 22
@@ -35,7 +35,7 @@ Row {
                 anchors.verticalCenter: parent.verticalCenter
                 text: hint.modelData[1]
                 color: Theme.textDim
-                font { family: Theme.font; pixelSize: Theme.fontEyebrow }
+                font { family: Theme.headFont; pixelSize: Theme.fontEyebrow }
             }
         }
     }

@@ -44,7 +44,7 @@ QsPage {
             text: page.links.btPowered ? "󰂯" : "󰂲"
             color: Theme.textDim
             opacity: 0.4
-            font { family: Theme.font; pixelSize: 64 }
+            font { family: Theme.headFont; pixelSize: 64 }
         }
         Text {
             Layout.alignment: Qt.AlignHCenter

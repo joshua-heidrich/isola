@@ -4,8 +4,8 @@
 //   crt          a little CRT whose tube lights up while the filter is on
 //   tinted/pure  contrast of the opaque surfaces as a split disc: themed
 //                colors, or pure black and white
-//   pills/tiles  a piece of the bar: capsules with signs, drawn
-//                tiles, or runes
+//   pills        a piece of the bar: capsules with signs. The other looks
+//                draw themselves (`look`)
 //   glass/blur/solid/flat  a mini window over a wallpaper blob: clear glass
 //                shows the blob sharp behind a lit rim, blur shows it
 //                frosted, solid cuts it off inside an accent frame, flat
@@ -14,14 +14,13 @@ import QtQuick
 import QtQuick.Effects
 import QtQuick.Layouts
 import "../../theme"
-import "../../tiles"
-import "../../runes"
 import ".."
 
 Item {
     id: lt
 
     property string kind: "dark"
+    property QtObject look: null         // a look of the shell (services/Looks.qml)
     property string label: ""
     property bool on: false
     property bool dimmed: false
@@ -64,8 +63,8 @@ Item {
             readonly property color ink: inkA(0.63)
             function inkA(a) { return Qt.rgba(1, 1, 1, a); }
             // Wallpaper gradient ends, and the color at a point across it
-            readonly property color wallA: Qt.darker(Theme.paletteAccent, 1.9)
-            readonly property color wallB: Qt.lighter(Theme.paletteAccent, 1.15)
+            readonly property color wallA: Qt.darker(Theme.solidAccent, 1.9)
+            readonly property color wallB: Qt.lighter(Theme.solidAccent, 1.15)
             function wallAt(t) {
                 return Qt.rgba(wallA.r + (wallB.r - wallA.r) * t, wallA.g + (wallB.g - wallA.g) * t,
                     wallA.b + (wallB.b - wallA.b) * t, 1);
@@ -92,27 +91,11 @@ Item {
                     }
                 }
             }
+            // Any other look shows itself (Look.qml, `preview`)
             Loader {
-                active: lt.kind === "tiles"
                 anchors.centerIn: parent
-                sourceComponent: Row {
-                    spacing: 7; scale: 0.82
-                    IsolaTile { clickable: false }
-                    ShieldTile { clickable: false; score: "97"; hue: Theme.level(0) }
-                    GearTile { clickable: false }
-                }
-            }
-
-            Loader {
-                active: lt.kind === "runes"
-                anchors.centerIn: parent
-                sourceComponent: Item {
-                    Repeater {
-                        model: ["isola", "shield", "wheel"]
-                        Rune { required property string modelData; required property int index; name: modelData; x: (index - 1) * 56; size: 0.8; color: Theme.accent; strength: lt.on ? 1 : 0.75 }
-                    }
-                    RuneText { y: 1; text: "97"; size: 14; color: Theme.text }
-                }
+                sourceComponent: lt.look?.preview ?? null
+                onLoaded: item.on = Qt.binding(() => lt.on)
             }
 
             // Theme: just the symbol - moon or sun
@@ -236,7 +219,7 @@ Item {
                 anchors.fill: parent
                 radius: 10
                 border.width: 1
-                border.color: Qt.rgba(Theme.paletteTextDim.r, Theme.paletteTextDim.g, Theme.paletteTextDim.b, 0.4)
+                border.color: Qt.rgba(Theme.solidTextDim.r, Theme.solidTextDim.g, Theme.solidTextDim.b, 0.4)
                 clip: true
                 gradient: Gradient {
                     orientation: Gradient.Horizontal
@@ -248,7 +231,7 @@ Item {
                     x: 8; y: 4
                     width: 40; height: 40
                     radius: 20
-                    color: Qt.lighter(Theme.paletteAccent, 1.7)
+                    color: Qt.lighter(Theme.solidAccent, 1.7)
                 }
 
                 Rectangle {   // solid: dark ring that sets the accent frame off
@@ -271,7 +254,7 @@ Item {
                         : lt.kind === "blur" ? "transparent"
                         : Theme.surface
                     border.width: lt.kind === "solid" ? 3 : lt.kind === "flat" ? 0 : 1
-                    border.color: lt.kind === "solid" ? Theme.paletteAccent
+                    border.color: lt.kind === "solid" ? Theme.solidAccent
                         : pv.inkA(lt.kind === "glass" ? 0.75 : 0.3)
 
                     // Blur: the wallpaper behind the window, frosted - its
@@ -299,7 +282,7 @@ Item {
                         Rectangle {
                             anchors.fill: parent
                             radius: 20
-                            color: Qt.lighter(Theme.paletteAccent, 1.7)
+                            color: Qt.lighter(Theme.solidAccent, 1.7)
                         }
                     }
                     Rectangle {

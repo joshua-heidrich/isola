@@ -10,13 +10,15 @@ Item {
 
     implicitHeight: 8
 
-    Rectangle {
+    Plate {
+        kind: "sunk"
         anchors { left: parent.left; right: parent.right; verticalCenter: parent.verticalCenter }
         height: Theme.liquid ? 2 : parent.height
         radius: 4
         color: Theme.trace(Theme.text, 0.10)
     }
-    Rectangle {
+    Plate {
+        kind: "fill"
         width: Math.max(parent.height, parent.width * Math.max(0, Math.min(1, meter.frac)))
         height: parent.height
         radius: 4

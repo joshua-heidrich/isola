@@ -32,11 +32,12 @@ Singleton {
     // Glass has no panes: letters, digits and signs are cut from it themselves
     // (liquid-glass/matter.frag draws whatever this shell draws at half alpha as
     // a solid body of glass). Where the plugin does not reach, the lock and the
-    // login screen, `plain` turns that off.
+    // login screen, `plain` turns that off. Designs bring panes of their own and
+    // keep them, in glass as well (surfaces.lua, `matter`).
     //   clear glass  on, or simply there    ice     off, waiting, secondary
     //   fog          the ground around it   liquid  only while something moves
     property bool plain: false
-    readonly property bool liquid: surfaceMode === "glass" && !plain
+    readonly property bool liquid: surfaceMode === "glass" && !plain && barStyle === "pills"
     readonly property real glassA: 0.5
     readonly property real iceA: 0.34
     function glass(c) { return liquid ? Qt.rgba(c.r, c.g, c.b, glassA) : c; }
@@ -61,8 +62,11 @@ Singleton {
     readonly property bool lightScheme: colorScheme === "light"
     // CRT screen filter over everything (toggle-crt.sh state file)
     property bool crtFilter: false
-    // The bar as pills, as tiles with drawings, or as runes (bar-style.sh state file)
+    // The look of the shell (bar-style.sh state file): pills, tiles, runes, or
+    // one of the user's own. services/Looks.qml loads it and hands its values
+    // in as `skin`; without one everything below is as written here
     property string barStyle: "pills"
+    property var skin: ({})
     // Rounded screen corners (toggle-corners.sh state file, ScreenCorners.qml)
     property bool screenCorners: false
     // Until there is a palette (first login): the one of the default wallpaper
@@ -71,6 +75,10 @@ Singleton {
     readonly property color base: lightBase ? "#ffffff" : "#000000"
     readonly property color bg: {
         if (liquid) return Qt.rgba(base.r, base.g, base.b, 0);
+        if (skin.bg) return skin.bg;
+        // A design in glass: only a breath of the base, the plugin's material
+        // (tones, tint, lens) does the rest; frosted blur carries a dense veil
+        if (surfaceMode === "glass") return Qt.rgba(base.r, base.g, base.b, 0.14);
         return paneBg;
     }
     // The same where the plugin draws nothing behind it (lock and login screen)
@@ -80,29 +88,40 @@ Singleton {
         return highContrast ? base : themeBg;
     }
     // Sheet background of the fullscreen modals (shortcuts, activity)
-    readonly property color sheetBg: Qt.rgba(base.r, base.g, base.b, liquid ? 0 : lightBase ? 0.96 : 0.93)
-    property color surface: "#251d21"
-    property color surfaceAlt: "#30282b"
-    // The palette as matugen made it, and as the look wears it: glass is clear
-    // or takes the pure color, a tinted gray would only look dirty in it
-    property color paletteText: "#eedfe3"
-    property color paletteTextDim: "#d4c2c8"
-    property color paletteAccent: "#fcb0d6"
-    property color paletteAccentFg: "#521d3c"
-    property color paletteDanger: "#ffb4ab"
-    property color paletteDangerFg: "#690005"
+    readonly property color sheetBg: liquid ? Qt.rgba(base.r, base.g, base.b, 0) : skin.sheetBg ?? Qt.rgba(base.r, base.g, base.b, lightBase ? 0.96 : 0.93)
+    // The wallpaper's colors; a look can bring its own
+    readonly property QtObject palette: QtObject {
+        property color surface: "#251d21"
+        property color surfaceAlt: "#30282b"
+        property color text: "#eedfe3"
+        property color textDim: "#d4c2c8"
+        property color accent: "#fcb0d6"
+        property color accentFg: "#521d3c"
+        property color danger: "#ffb4ab"
+        property color dangerFg: "#690005"
+    }
+    readonly property color surface: skin.surface ?? palette.surface
+    readonly property color surfaceAlt: skin.surfaceAlt ?? palette.surfaceAlt
+    // Opaque, for what lies on a picture. Everywhere else glass wears them its
+    // own way: clear, or in the pure color; a tinted gray would only look dirty
+    readonly property color solidText: skin.text ?? palette.text
+    readonly property color solidTextDim: skin.textDim ?? palette.textDim
+    readonly property color solidAccent: skin.accent ?? palette.accent
+    readonly property color solidAccentFg: skin.accentFg ?? palette.accentFg
+    readonly property color solidDanger: skin.danger ?? palette.danger
+    readonly property color solidDangerFg: skin.dangerFg ?? palette.dangerFg
     readonly property color clear: lightBase ? "#0d1116" : "#ffffff"
-    readonly property color text: liquid ? glass(clear) : paletteText
-    readonly property color textDim: liquid ? ice(clear) : paletteTextDim
-    readonly property color accent: glass(paletteAccent)
-    readonly property color danger: liquid ? level(1) : paletteDanger
+    readonly property color text: liquid ? glass(clear) : solidText
+    readonly property color textDim: liquid ? ice(clear) : solidTextDim
+    readonly property color accent: glass(solidAccent)
+    readonly property color danger: liquid ? level(1) : solidDanger
     // What is on, chosen or to be pressed: filled, with ink on top. In glass
     // there is no filled ground, the sign or word itself takes the color.
-    readonly property color fill: liquid ? veil(paletteAccent, 0) : paletteAccent
-    readonly property color dangerFill: liquid ? veil(paletteDanger, 0) : paletteDanger
-    readonly property color idle: liquid ? textDim : paletteText       // a switch that is off
-    readonly property color accentFg: liquid ? accent : paletteAccentFg
-    readonly property color dangerFg: liquid ? danger : paletteDangerFg
+    readonly property color fill: liquid ? veil(solidAccent, 0) : solidAccent
+    readonly property color dangerFill: liquid ? veil(solidDanger, 0) : solidDanger
+    readonly property color idle: liquid ? textDim : solidText       // a switch that is off
+    readonly property color accentFg: liquid ? accent : solidAccentFg
+    readonly property color dangerFg: liquid ? danger : solidDangerFg
 
     // Status scale of the bar pills, independent of the wallpaper: 0 = green
     // (all well), over yellow and orange to 1 = red. Blends in between.
@@ -121,8 +140,8 @@ Singleton {
     // shade of the accent, laid on thinly. A light gray (textDim) over the
     // dark base turns the hue of the theme into gray.
     readonly property color cardInk: Qt.hsla(Math.max(0, accent.hslHue), 0.8 * accent.hslSaturation, lightBase ? 0.45 : 0.64, 1)
-    readonly property color card: veil(cardInk, 0.19)
-    readonly property color cardTrack: veil(cardInk, 0.27)   // sliders
+    readonly property color card: liquid ? veil(cardInk, 0) : skin.card ?? veil(cardInk, 0.19)
+    readonly property color cardTrack: liquid ? veil(cardInk, 0) : skin.cardTrack ?? veil(cardInk, 0.27)   // sliders
 
     readonly property color hoverBg: liquid ? fog(accent, 0.9) : Qt.rgba(accent.r, accent.g, accent.b, 0.16)
 
@@ -134,7 +153,8 @@ Singleton {
 
     // ---- Typography & metrics ----
     // Glass: the same letters, with signs of its own (liquid-glass/font.py)
-    readonly property string font: liquid ? "Isola Glass" : "JetBrainsMono Nerd Font"
+    readonly property string font: liquid ? "Isola Glass" : skin.font ?? "JetBrainsMono Nerd Font"
+    readonly property string headFont: liquid ? font : skin.headFont ?? font     // titles, eyebrows, large figures
     readonly property int fontSize: liquid ? 21 : 17
     // Islands render larger type than the bar
     readonly property int islandFontSize: 20
@@ -146,8 +166,10 @@ Singleton {
     readonly property int fontDisplay: 40
     // Corners: islands and the cards inside them (concentric with the 18px
     // margin between the two); pills and discs are always 999
-    readonly property int islandRadius: 32
-    readonly property int cardRadius: 20
+    readonly property int islandRadius: skin.islandRadius ?? 32
+    readonly property int cardRadius: corner(20)
+    readonly property int pill: skin.pill ?? 999
+    function corner(r) { return Math.min(r, skin.corner ?? r); }
     // Shared width of the wide center islands (calendar, weather, media):
     // a little more than the center pill at its widest, so they look the
     // same whether music plays or not
@@ -194,14 +216,14 @@ Singleton {
                 const luma = 0.299 * col.r + 0.587 * col.g + 0.114 * col.b;
                 root.lightBase = luma > 0.5;
             }
-            if (c.surface) root.surface = c.surface;
-            if (c.surfaceAlt) root.surfaceAlt = c.surfaceAlt;
-            if (c.text) root.paletteText = c.text;
-            if (c.textDim) root.paletteTextDim = c.textDim;
-            if (c.accent) root.paletteAccent = c.accent;
-            if (c.onAccent) root.paletteAccentFg = c.onAccent;
-            if (c.danger) root.paletteDanger = c.danger;
-            if (c.onDanger) root.paletteDangerFg = c.onDanger;
+            if (c.surface) root.palette.surface = c.surface;
+            if (c.surfaceAlt) root.palette.surfaceAlt = c.surfaceAlt;
+            if (c.text) root.palette.text = c.text;
+            if (c.textDim) root.palette.textDim = c.textDim;
+            if (c.accent) root.palette.accent = c.accent;
+            if (c.onAccent) root.palette.accentFg = c.onAccent;
+            if (c.danger) root.palette.danger = c.danger;
+            if (c.onDanger) root.palette.dangerFg = c.onDanger;
         } catch (e) {
             console.log("Theme: colors.json unreadable, using defaults");
         }
@@ -253,7 +275,7 @@ Singleton {
         onFileChanged: reload()
         onLoaded: {
             const look = text().trim();
-            root.barStyle = ["pills", "tiles", "runes"].includes(look) ? look : "pills";
+            root.barStyle = /^[a-z0-9-]+$/.test(look) ? look : "pills";
         }
         onLoadFailed: {}
     }

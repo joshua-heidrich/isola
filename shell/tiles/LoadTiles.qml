@@ -6,6 +6,8 @@ import "../services"
 TileGroup {
     id: loads
     required property var shell          // Bar.qml, takes the requests
+    present: !shell.quickSettingsOpen    // they show all this themselves
+    enabled: present
     function tone(l) { return Theme.level((l - 40) / 55); }
     CpuTile { load: SystemState.cpu; hue: loads.tone(load); onClicked: loads.shell.activityRequested("cpu") }
     RamTile { load: SystemState.mem; hue: loads.tone(load); onClicked: loads.shell.activityRequested("mem") }

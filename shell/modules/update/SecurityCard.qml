@@ -7,7 +7,7 @@ import "../../theme"
 import ".."
 import "../monitor"
 
-Rectangle {
+Plate {
     id: card
 
     required property var auditor      // SecurityAudit scope
@@ -36,7 +36,7 @@ Rectangle {
     }
 
     implicitHeight: col.implicitHeight + 40
-    radius: 20
+    radius: Theme.corner(20)
     color: Theme.veil(Theme.text, 0.05)
     HoverCard {}
 
@@ -53,7 +53,7 @@ Rectangle {
                 text: card.latest ? card.latest.score : "–"
                 color: card.tone
                 Behavior on color { ColorAnimation { duration: 400 } }
-                font { family: Theme.font; pixelSize: 44; bold: true }
+                font { family: Theme.headFont; pixelSize: 44; bold: true }
             }
             ColumnLayout {
                 Layout.fillWidth: true
@@ -75,11 +75,11 @@ Rectangle {
                     }
                 }
             }
-            Rectangle {
+            Plate {
                 visible: card.scannable
                 implicitWidth: 44
                 implicitHeight: 44
-                radius: 999
+                radius: Theme.pill
                 color: Theme.veil(Theme.text, 0.10)
                 HoverGlow { active: !card.auditor.running; reach: 60 }
                 scale: scanArea.pressed ? 0.9 : 1

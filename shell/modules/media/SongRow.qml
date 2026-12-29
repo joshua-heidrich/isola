@@ -17,7 +17,7 @@ Item {
     property bool playing: false
     signal picked()
 
-    HoverField { selection: true; active: row.current; radius: 16 }
+    HoverField { selection: true; active: row.current; radius: Theme.corner(16) }
 
     RowLayout {
         anchors.fill: parent
@@ -28,7 +28,7 @@ Item {
         ClippingRectangle {
             implicitWidth: 44
             implicitHeight: 44
-            radius: 10
+            radius: Theme.corner(10)
             color: row.entry.liked ? Theme.fill : Theme.card
             Text {
                 anchors.centerIn: parent

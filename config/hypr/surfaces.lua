@@ -1,7 +1,8 @@
 -- Surface looks (Quick Settings > Appearance > Surface):
---   glass  liquid glass: a calm, tinted body, a thick rounded rim that bends
---          what is behind it and splits it into a spectrum, one lamp from the
---          top left, a soft shadow. Drawn by our own optics (../../liquid-glass)
+--   glass  liquid glass, drawn by our own optics (../../liquid-glass). Windows
+--          are calm, tinted panes with a thick rounded rim that bends what is
+--          behind it and splits it into a spectrum. The shell has no panes at
+--          all: its letters, digits and signs are the glass
 --   blur   frosted material: deep saturated blur with a fine grain and
 --          rainbow fringes along the edges, no light (glow, shine, dome)
 --   solid  opaque, accent frame on the active window and open islands
@@ -25,6 +26,7 @@
 
 local STATE = os.getenv("HOME") .. "/.local/state/quickshell/surface-mode"
 local COLORS = os.getenv("HOME") .. "/.local/state/quickshell/colors.json"
+local DESIGN = os.getenv("HOME") .. "/.local/state/quickshell/bar-style"
 local CRT_STATE = os.getenv("HOME") .. "/.local/state/quickshell/crt-filter"
 local CRT_SHADER = os.getenv("HOME") .. "/.config/hypr/crt.frag"
 
@@ -63,6 +65,9 @@ local GLASS = {
     layers = { enabled = true, mask_mode = "alpha", preset = "default" },
   },
   glass = {
+    -- matter: the shell draws no panes, every letter and sign in it is a piece
+    -- of glass (liquid-glass/matter.frag). Off for the designs, which have
+    -- panes of their own (surface_apply)
     enabled = true, liquid = true, matter = true, drawn_region = true,
     -- What the keys mean to our optics: liquid-glass/Liquid.hpp.
     -- The body: blurred enough to be calm ground for text, clear enough to
@@ -89,8 +94,6 @@ local GLASS = {
     -- in light glass. Everything in between keeps its hue and its order
     dark  = { brightness = 0.92, contrast = 1.0, saturation = 1.6, vibrancy = 0.45, vibrancy_darkness = 0.0, adaptive_dim = 0.36, adaptive_boost = 0.0 },
     light = { brightness = 0.92, contrast = 1.0, saturation = 1.35, vibrancy = 0.28, vibrancy_darkness = 0.0, adaptive_dim = 0.62, adaptive_boost = 0.0 },
-    -- Contour: every pill and island is a pane of its own
-    -- (alpha would make the whole bar layer one)
     layers = { enabled = true, mask_mode = "alpha", preset = "shell_glass" },
   },
 }
@@ -180,7 +183,14 @@ function surface_apply(mode)
   if not FRAME[mode] then mode = "blur" end
   local hg = hl.plugin and hl.plugin.hyprglass
   if hg then
-    hg.config(GLASS[mode] or { enabled = false })
+    local look = GLASS[mode]
+    if look and look.liquid then
+      look.matter = (state_word(DESIGN) or "pills") == "pills"
+      -- Contour: every pill and island of a design is a pane of its own
+      -- (alpha would make the whole bar layer one)
+      look.layers.mask_mode = look.matter and "alpha" or "contour"
+    end
+    hg.config(look or { enabled = false })
     local dark, light = tints(mode)
     if dark then hg.config({ dark = { tint_color = dark }, light = { tint_color = light } }) end
   end

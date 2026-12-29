@@ -1,0 +1,42 @@
+pragma Singleton
+import QtQuick
+import Quickshell
+import Quickshell.Io
+import "../theme"
+import "../tiles"   // not used here: Quickshell only knows the files of folders that are imported
+import "../runes"
+
+// =============================================================================
+// The looks of the shell. A look is a folder with a Look.qml: its bar, its
+// fonts and colors (Theme.skin), and how islands, sheets and the surfaces in
+// them are drawn. Built in are ../tiles and ../runes; "pills" is the shell
+// without one. More can lie in ~/.config/isola/looks/<name>/ - they import
+// the shell's modules as qs.theme, qs.services, qs.tiles ...
+// =============================================================================
+Singleton {
+    id: root
+    readonly property string home: Quickshell.env("HOME") + "/.config/isola/looks"
+    property var own: []                 // names of the user's looks
+    readonly property var names: ["pills", "tiles", "runes", ...own]
+    readonly property var loaded: ({})   // a plain cache: reading it binds nothing
+    property string name: "pills"        // the one in use
+    property var bar: null               // Bar.qml: takes the requests of the signs, knows the backends
+    property QtObject current: null
+    readonly property bool drawn: current !== null
+    Binding { target: Theme; property: "skin"; value: root.current?.skin ?? ({}) }
+
+    function load(look) {
+        if (look === "pills" || loaded[look]) return loaded[look] ?? null;
+        const url = look === "tiles" || look === "runes" ? Qt.resolvedUrl("../" + look + "/Look.qml") : "file://" + home + "/" + look + "/Look.qml";
+        const c = Qt.createComponent(url);
+        if (c.status !== Component.Ready) { console.warn("Look " + look + ": " + c.errorString()); return null; }
+        return loaded[look] = c.createObject(root);
+    }
+    function use(look) { current = load(look); name = current ? look : "pills"; }
+
+    Process {
+        running: true
+        command: ["sh", "-c", "cd \"$1\" 2>/dev/null && for f in */Look.qml; do [ -e \"$f\" ] && echo \"${f%/*}\"; done; true", "sh", root.home]
+        stdout: StdioCollector { onStreamFinished: root.own = text.trim().split("\n").filter(n => /^[a-z0-9-]+$/.test(n)) }
+    }
+}

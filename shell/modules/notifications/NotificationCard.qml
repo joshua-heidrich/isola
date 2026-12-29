@@ -10,7 +10,7 @@ import Quickshell.Widgets
 import "../../theme"
 import ".."
 
-Rectangle {
+Plate {
     id: card
 
     required property var entry      // { n: Notification, at: Date }
@@ -61,7 +61,7 @@ Rectangle {
             Layout.topMargin: 2
             implicitWidth: 44
             implicitHeight: 44
-            radius: 12
+            radius: Theme.corner(12)
             color: card.pic ? "transparent" : Theme.veil(Theme.accent, 0.18)
 
             Image {
@@ -135,12 +135,12 @@ Rectangle {
                 spacing: 8
                 Repeater {
                     model: card.extraActions
-                    Rectangle {
+                    Plate {
                         id: chip
                         required property var modelData
                         implicitWidth: chipLabel.implicitWidth + 28
                         implicitHeight: chipLabel.implicitHeight + 14
-                        radius: 999
+                        radius: Theme.pill
                         color: Theme.veil(Theme.textDim, 0.14)
                         Behavior on color { ColorAnimation { duration: Theme.animBase; easing.type: Easing.OutCubic } }
                         scale: chipArea.pressed ? 0.94 : 1
@@ -169,11 +169,11 @@ Rectangle {
     }
 
     // ---- Dismiss: a small round button in the corner, on hover ----
-    Rectangle {
+    Plate {
         anchors { top: parent.top; right: parent.right; topMargin: 12; rightMargin: 12 }
         width: 28
         height: 28
-        radius: 14
+        radius: Theme.corner(14)
         color: closeArea.containsMouse ? Theme.fill
             : Theme.veil(Theme.textDim, 0.18)
         Behavior on color { ColorAnimation { duration: Theme.animBase; easing.type: Easing.OutCubic } }

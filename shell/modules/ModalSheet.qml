@@ -11,12 +11,14 @@ import QtQuick
 import Quickshell
 import Quickshell.Wayland
 import "../theme"
+import "../services"
 
 PanelWindow {
     id: modal
 
     property int sheetWidth: 1200
     property int sheetHeight: modal.height - 160
+    property string sign: ""          // what it is about, for a look that draws it
     default property alias content: sheetBody.data
     signal dismissed()
     signal focusRequested()
@@ -56,14 +58,15 @@ PanelWindow {
             // Only once it is open: the window gets its real size a moment
             // after it appears, and the sheet must not grow into that
             Behavior on height { enabled: surface.opacity === 1; Spring { kind: "sheet" } }
-            radius: 32
-            color: Theme.sheetBg
+            radius: Theme.islandRadius
+            color: Looks.current?.panel ? "transparent" : Theme.sheetBg
             clip: true
 
             // Arrives from slightly small, like the power confirm, no overshoot
             scale: 0.94
             Component.onCompleted: scale = 1
             Behavior on scale { Spring { kind: "sheet" } }
+            Backing { sign: modal.sign; sheet: true; full: Qt.size(modal.sheetWidth, modal.sheetHeight); radius: parent.radius }
 
             // Swallow clicks so only the scrim dismisses
             MouseArea { anchors.fill: parent; onClicked: modal.focusRequested() }

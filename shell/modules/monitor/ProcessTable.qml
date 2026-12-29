@@ -64,7 +64,7 @@ ColumnLayout {
             Behavior on color { ColorAnimation { duration: Theme.animBase; easing.type: Easing.OutCubic } }
             font { family: Theme.font; pixelSize: 12; bold: true; letterSpacing: 2 }
         }
-        HoverField { anchors.leftMargin: -10; anchors.rightMargin: -10; radius: 999; reach: 90 }
+        HoverField { anchors.leftMargin: -10; anchors.rightMargin: -10; radius: Theme.pill; reach: 90 }
         MouseArea {
             anchors.fill: parent
             onClicked: table.sortClicked(hc.key)
@@ -120,7 +120,7 @@ ColumnLayout {
             readonly property bool armed: table.armedPid === pid
             width: list.width
             height: 46
-            radius: 14
+            radius: Theme.corner(14)
             color: selected ? Theme.veil(Theme.accent, 0.18)
                 : "transparent"
             Behavior on color { ColorAnimation { duration: Theme.animFast; easing.type: Easing.OutCubic } }
@@ -160,13 +160,13 @@ ColumnLayout {
                         font.pixelSize: 13
                     }
                     // End pill: appears on the selected row, second click confirms
-                    Rectangle {
+                    Plate {
                         id: endPill
                         anchors.right: parent.right
                         anchors.verticalCenter: parent.verticalCenter
                         width: endText.implicitWidth + 24
                         height: 30
-                        radius: 999
+                        radius: Theme.pill
                         color: prow.armed ? Theme.dangerFill
                             : Theme.veil(Theme.text, 0.10)
                         Behavior on color { ColorAnimation { duration: Theme.animFast; easing.type: Easing.OutCubic } }

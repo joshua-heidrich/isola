@@ -52,7 +52,7 @@ Rectangle {
     }
     function shade(k) {
         const a = level(pos(k) * width);
-        return Theme.liquid ? Theme.fog(Theme.paletteAccent, 2.2 * a) : Qt.rgba(tint.r, tint.g, tint.b, a);
+        return Theme.liquid ? Theme.fog(Theme.solidAccent, 2.2 * a) : Qt.rgba(tint.r, tint.g, tint.b, a);
     }
     gradient: Gradient {
         orientation: Gradient.Horizontal

@@ -24,6 +24,15 @@ pkgs.testers.runNixOSTest {
 
   nodes.machine = {
     imports = [ isola ];
+    # A design of the user's own (services/Looks.qml)
+    environment.etc."own-look.qml".text = ''
+      import QtQuick
+      import qs.theme
+      QtObject {
+        property string label: "Plain"
+        property var skin: ({ islandRadius: 6, accent: "#ff0000" })
+      }
+    '';
     users.users.alice = { isNormalUser = true; description = "Alice"; password = "correct horse"; extraGroups = [ "wheel" ]; };
     isola = {
       enable = true;
@@ -104,18 +113,21 @@ pkgs.testers.runNixOSTest {
             machine.sleep(1)
 
   '' + pkgs.lib.optionalString (part == "islands") ''
-    with subtest("the bar as tiles, and as runes"):
-        for look in ["tiles", "runes"]:
+    with subtest("the designs: tiles, runes, one of the user's own"):
+        user("mkdir -p ~/.config/isola/looks/plain; cp /etc/own-look.qml ~/.config/isola/looks/plain/Look.qml")
+        user("systemctl --user restart quickshell")
+        machine.sleep(5)
+        for look in ["plain", "tiles", "runes"]:
             user(f"~/.config/isola/scripts/bar-style.sh {look}")
             machine.sleep(3)
             machine.screenshot(f"2-{look}")
-            for target in ["calendar", "quicksettings"]:
+            for target in ["calendar", "quicksettings", "activity"]:
                 user(f"qs ipc call {target} toggle")
                 machine.sleep(2)
                 machine.screenshot(f"2-{look}-{target}")
                 user(f"qs ipc call {target} toggle")
                 machine.sleep(1)
-        log = machine.succeed("journalctl _UID=$(id -u alice) --no-pager | grep -E '(tiles|runes|modules/Bar)[^ ]*\\.qml.*(Error|Unable|Cannot|loop)' || true")
+        log = machine.succeed("journalctl _UID=$(id -u alice) --no-pager | grep -E '((tiles|runes|modules/Bar|LookPage)[^ ]*\\.qml.*(Error|Unable|Cannot|loop)|Look [a-z]+:)' || true")
         assert log == "", log
         user("~/.config/isola/scripts/bar-style.sh pills")
         machine.sleep(2)

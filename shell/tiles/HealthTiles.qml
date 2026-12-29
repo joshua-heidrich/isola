@@ -6,6 +6,8 @@ import "../theme"
 TileGroup {
     id: health
     required property var shell          // Bar.qml, takes the requests
+    present: !shell.quickSettingsOpen    // they show all this themselves
+    enabled: present
     HealthState { id: now; updater: health.shell.updater; auditor: health.shell.auditor }
     BoxTile {
         mode: now.mode; busy: now.busy; waiting: now.waiting; pausable: now.pausable

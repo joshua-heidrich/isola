@@ -17,7 +17,7 @@ ClippingRectangle {
     onOnChanged: if (on) beat.restart()
 
     implicitHeight: 88
-    radius: 20
+    radius: Theme.corner(20)
     color: Theme.fill
     scale: area.pressed ? 0.985 : 1
     Behavior on scale { Spring { kind: "press" } }
@@ -38,7 +38,7 @@ ClippingRectangle {
         color: Theme.accent
         opacity: Theme.liquid ? 0.68 : 0.55      // ice
         rotation: -14
-        font { family: Theme.font; pixelSize: 150 }
+        font { family: Theme.headFont; pixelSize: 150 }
         SequentialAnimation {
             id: beat
             NumberAnimation { target: heart; property: "scale"; to: 1.12; duration: Theme.animBase; easing.type: Easing.OutCubic }
@@ -55,7 +55,7 @@ ClippingRectangle {
             visible: !Theme.liquid
             text: "󰋑"
             color: Theme.accentFg
-            font { family: Theme.font; pixelSize: 34 }
+            font { family: Theme.headFont; pixelSize: 34 }
         }
         Column {
             anchors.verticalCenter: parent.verticalCenter
@@ -63,7 +63,7 @@ ClippingRectangle {
             Text {
                 text: "Liked Songs"
                 color: Theme.accentFg
-                font { family: Theme.font; pixelSize: Theme.fontTitle; bold: true }
+                font { family: Theme.headFont; pixelSize: Theme.fontTitle; bold: true }
             }
             Text {
                 text: "Everything you liked"
@@ -77,7 +77,7 @@ ClippingRectangle {
         anchors { right: parent.right; rightMargin: 22; verticalCenter: parent.verticalCenter }
         width: 46
         height: 46
-        radius: 999
+        radius: Theme.pill
         color: Theme.liquid ? Theme.fill : Theme.accentFg
         scale: card.on ? 1.08 : 1
         Behavior on scale { Spring { kind: "pop" } }

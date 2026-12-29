@@ -129,7 +129,7 @@ Item {
                 visible: Spotify.liked !== ""
                 Item {
                     anchors { fill: card; margins: -6 }
-                    HoverField { active: browse.onLiked; selection: true; radius: 26 }
+                    HoverField { active: browse.onLiked; selection: true; radius: Theme.corner(26) }
                 }
                 LikedCard {
                     id: card
@@ -207,7 +207,7 @@ Item {
         visible: waiting.visible
         width: grid.cellWidth * grid.columns - 20
         height: 88
-        radius: 20
+        radius: Theme.corner(20)
     }
     Row {
         id: waiting
@@ -219,7 +219,7 @@ Item {
                 required property int index
                 width: grid.cellWidth
                 height: grid.cellHeight
-                Skeleton { x: 10; y: 10; width: parent.width - 20; height: width; radius: 14; step: parent.index }
+                Skeleton { x: 10; y: 10; width: parent.width - 20; height: width; radius: Theme.corner(14); step: parent.index }
             }
         }
     }

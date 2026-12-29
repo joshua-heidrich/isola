@@ -56,11 +56,11 @@ Item {
             spacing: 26
 
             // ---- A scan on its own (not as part of an update) ----
-            Rectangle {
+            Plate {
                 Layout.fillWidth: true
                 visible: panel.auditor.running
                 implicitHeight: scanCol.implicitHeight + 40
-                radius: 18
+                radius: Theme.corner(18)
                 color: panel.cardBg
                 ColumnLayout {
                     id: scanCol
@@ -118,7 +118,7 @@ Item {
             }
 
             // ---- One package with CVEs ----
-            component CveCard: Rectangle {
+            component CveCard: Plate {
                 id: card
                 required property var modelData
                 readonly property var route: panel.auditor.routeOf(modelData)
@@ -131,7 +131,7 @@ Item {
                 Layout.fillWidth: true
                 implicitHeight: cardCol.implicitHeight + 32
                 Behavior on implicitHeight { NumberAnimation { duration: Theme.animBase; easing.type: Easing.OutCubic } }
-                radius: 18
+                radius: Theme.corner(18)
                 clip: true
                 color: panel.cardBg
                 HoverCard { reach: 260 }
@@ -170,9 +170,9 @@ Item {
                     RowLayout {
                         Layout.fillWidth: true
                         spacing: 16
-                        Rectangle {
+                        Plate {
                             implicitWidth: 58; implicitHeight: 34
-                            radius: 10
+                            radius: Theme.corner(10)
                             color: card.modelData.score >= 9 || card.exploited ? Theme.dangerFill
                                 : card.severe ? Theme.liquid ? Theme.fill : "#f0b35c"
                                 : Theme.veil(Theme.text, 0.10)
@@ -214,11 +214,11 @@ Item {
                             }
                         }
                         // How it gets fixed
-                        Rectangle {
+                        Plate {
                             visible: card.info !== null
                             implicitWidth: badge.implicitWidth + 32
                             implicitHeight: 40
-                            radius: 999
+                            radius: Theme.pill
                             color: card.solved ? Theme.veil(Theme.accent, 0.16)
                                 : Theme.veil(Theme.text, 0.08)
                             Text {
@@ -328,12 +328,12 @@ Item {
                 SectionHead { title: group.title; n: group.rows.length }
                 Repeater {
                     model: group.rows
-                    delegate: Rectangle {
+                    delegate: Plate {
                         id: finding
                         required property var modelData
                         Layout.fillWidth: true
                         implicitHeight: findingRow.implicitHeight + 30
-                        radius: 18
+                        radius: Theme.corner(18)
                         color: panel.cardBg
                         RowLayout {
                             id: findingRow
@@ -409,12 +409,12 @@ Item {
                     spacing: 8
                     Repeater {
                         model: passed.rows
-                        delegate: Rectangle {
+                        delegate: Plate {
                             id: chip
                             required property var modelData
                             implicitWidth: chipRow.implicitWidth + 26
                             implicitHeight: 34
-                            radius: 999
+                            radius: Theme.pill
                             color: panel.cardBg
                             RowLayout {
                                 id: chipRow

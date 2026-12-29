@@ -101,13 +101,13 @@ Item {
         spacing: 10
         Repeater {
             model: list.scopes
-            delegate: Rectangle {
+            delegate: Plate {
                 id: chip
                 required property var modelData
                 readonly property bool on: list.scope === modelData.k
                 implicitWidth: chipRow.implicitWidth + 44
                 implicitHeight: 56
-                radius: 999
+                radius: Theme.pill
                 color: on ? Theme.fill : list.cardBg
                 Behavior on color { ColorAnimation { duration: Theme.animBase; easing.type: Easing.OutCubic } }
                 scale: chipArea.pressed ? 0.95 : 1
@@ -196,12 +196,12 @@ Item {
                 rowSpacing: 18
                 Repeater {
                     model: list.tiles
-                    delegate: Rectangle {
+                    delegate: Plate {
                         id: tile
                         required property var modelData
                         Layout.fillWidth: true
                         implicitHeight: 128
-                        radius: 22
+                        radius: Theme.corner(22)
                         color: list.cardBg
                         ColumnLayout {
                             anchors { left: parent.left; right: parent.right; verticalCenter: parent.verticalCenter }

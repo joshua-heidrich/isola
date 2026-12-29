@@ -22,6 +22,7 @@ import "./media"
 
 IslandPanel {
     id: media
+    sign: "media"
 
     panelWidth: Theme.islandWide
     cascade: deck
@@ -138,14 +139,14 @@ IslandPanel {
                 Layout.alignment: Qt.AlignHCenter
                 text: Settings.playerApp?.icon ?? "󰝚"
                 color: Theme.textDim
-                font { family: Theme.font; pixelSize: 40 }
+                font { family: Theme.headFont; pixelSize: 40 }
             }
-            Rectangle {
+            Plate {
                 visible: Settings.playerApp !== null
                 Layout.alignment: Qt.AlignHCenter
                 implicitWidth: startLabel.implicitWidth + 28
                 implicitHeight: startLabel.implicitHeight + 14
-                radius: 999
+                radius: Theme.pill
                 color: Theme.card
                 scale: startArea.pressed ? 0.95 : 1
                 Behavior on scale { Spring { kind: "press" } }
@@ -266,7 +267,7 @@ IslandPanel {
                     Layout.fillWidth: true
                     text: media.player?.trackTitle || "Nothing playing"
                     color: Theme.text
-                    font { family: Theme.font; pixelSize: Theme.liquid ? 40 : Theme.fontTitle; bold: true }
+                    font { family: Theme.headFont; pixelSize: Theme.liquid ? 40 : Theme.fontTitle; bold: true }
                     elide: Text.ElideRight
                 }
                 Text {
@@ -315,10 +316,10 @@ IslandPanel {
                     }
                     GlyphButton { text: "󰒮"; onClicked: media.player?.previous() }
 
-                    Rectangle {
+                    Plate {
                         implicitWidth: 50
                         implicitHeight: 50
-                        radius: 999
+                        radius: Theme.pill
                         color: Theme.fill
                         scale: playArea.pressed ? 0.88 : (playArea.containsMouse ? 1.06 : 1)
                         Behavior on scale { Spring { kind: "press" } }

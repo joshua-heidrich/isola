@@ -176,6 +176,7 @@ Scope {
 
         ModalSheet {
             id: win
+            sign: "activity"
             WlrLayershell.namespace: Theme.liquid ? "glass-sheet" : "activity"
 
             readonly property int pad: 44
@@ -248,7 +249,7 @@ Scope {
                             Text {
                                 text: "Activity"
                                 color: Theme.text
-                                font { family: Theme.font; pixelSize: Theme.fontDisplay; bold: true }
+                                font { family: Theme.headFont; pixelSize: Theme.fontDisplay; bold: true }
                             }
                             DimText {
                                 Layout.fillWidth: true
@@ -369,7 +370,7 @@ Scope {
                                     ? mon.visibleProcs.length + " of " + mon.procs.length
                                     : mon.procs.length + " running"
                                 color: Theme.text
-                                font { family: Theme.font; pixelSize: Theme.islandFontSize + 6; bold: true }
+                                font { family: Theme.headFont; pixelSize: Theme.islandFontSize + 6; bold: true }
                             }
                         }
                         Item { Layout.fillWidth: true }

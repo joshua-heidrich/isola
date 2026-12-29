@@ -14,14 +14,14 @@ Item {
     property bool current: false
     signal picked()
 
-    HoverField { active: area.containsMouse || tile.current; selection: tile.current; radius: 20 }
+    HoverField { active: area.containsMouse || tile.current; selection: tile.current; radius: Theme.corner(20) }
 
     ClippingRectangle {
         id: cover
         x: 10; y: 10
         width: tile.width - 20
         height: width
-        radius: 14
+        radius: Theme.corner(14)
         color: Theme.card
         scale: area.pressed ? 0.96 : 1
         Behavior on scale { Spring { kind: "press" } }
@@ -31,7 +31,7 @@ Item {
             visible: art.status !== Image.Ready
             text: "󰲸"
             color: Theme.accent
-            font { family: Theme.font; pixelSize: 40 }
+            font { family: Theme.headFont; pixelSize: 40 }
         }
         Image {
             id: art
@@ -43,12 +43,12 @@ Item {
             opacity: status === Image.Ready ? 1 : 0
             Behavior on opacity { NumberAnimation { duration: Theme.animSheet; easing.type: Easing.OutCubic } }
         }
-        Rectangle {
+        Plate {
             anchors { right: parent.right; bottom: parent.bottom; margins: 8 }
             width: 40
             height: 40
-            radius: 999
-            color: Theme.paletteAccent
+            radius: Theme.pill
+            color: Theme.solidAccent
             readonly property bool on: area.containsMouse || tile.current
             opacity: on ? 1 : 0
             scale: on ? 1 : 0.6
@@ -57,7 +57,7 @@ Item {
             Text {
                 anchors.centerIn: parent
                 text: "󰐊"
-                color: Theme.paletteAccentFg
+                color: Theme.solidAccentFg
                 font { family: Theme.font; pixelSize: 20 }
             }
         }
@@ -79,7 +79,7 @@ Item {
         textFormat: Text.PlainText
         color: Theme.textDim
         elide: Text.ElideRight
-        font { family: Theme.font; pixelSize: Theme.fontEyebrow - 1 }
+        font { family: Theme.headFont; pixelSize: Theme.fontEyebrow - 1 }
     }
     MouseArea {
         id: area

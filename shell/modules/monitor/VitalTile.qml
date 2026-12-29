@@ -23,7 +23,7 @@ Item {
     property bool on: false
     // Clear of the panel's edge, as far as the tiles are from each other
     property real gutter: 12
-    property real radius: 26
+    property real radius: Theme.corner(26)
     signal clicked()
 
     Layout.fillWidth: true

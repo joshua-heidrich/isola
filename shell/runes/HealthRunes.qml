@@ -7,6 +7,8 @@ import "../tiles"
 TileGroup {
     id: health
     required property var shell          // Bar.qml, takes the requests
+    present: !shell.quickSettingsOpen    // they show all this themselves
+    enabled: present
     gap: 4; tall: Theme.barHeight
     HealthState { id: now; updater: health.shell.updater; auditor: health.shell.auditor }
     Sign {

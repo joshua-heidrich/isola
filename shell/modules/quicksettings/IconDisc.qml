@@ -5,7 +5,7 @@ import QtQuick
 import "../../theme"
 import ".."
 
-Rectangle {
+Plate {
     id: disc
 
     property string icon: ""
@@ -15,7 +15,7 @@ Rectangle {
 
     implicitWidth: Theme.liquid ? 54 : 46
     implicitHeight: 46
-    radius: 999
+    radius: Theme.pill
     color: on ? Theme.fill : Theme.veil(Theme.text, 0.10)
     Behavior on color { ColorAnimation { duration: Theme.animBase; easing.type: Easing.OutCubic } }
     scale: area.pressed ? 0.88 : 1

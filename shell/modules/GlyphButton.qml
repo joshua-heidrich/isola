@@ -25,7 +25,7 @@ Text {
     Behavior on scale { NumberAnimation { duration: Theme.animFast; easing.type: Easing.OutCubic } }
 
     // The button's surface: a disc, or a capsule around a word
-    Rectangle {
+    Plate {
         id: disc
         z: -1
         anchors.centerIn: parent

@@ -61,8 +61,8 @@ Item {
                 strokeWidth: -1
                 fillGradient: LinearGradient {
                     x1: 0; y1: strip.lineTop; x2: 0; y2: strip.floor
-                    GradientStop { position: 0; color: Theme.liquid ? Theme.fog(Theme.paletteAccent, 1) : Theme.trace(Theme.accent, 0.26) }
-                    GradientStop { position: 1; color: Theme.liquid ? Theme.fog(Theme.paletteAccent, 0) : Theme.trace(Theme.accent, 0) }
+                    GradientStop { position: 0; color: Theme.liquid ? Theme.fog(Theme.solidAccent, 1) : Theme.trace(Theme.accent, 0.26) }
+                    GradientStop { position: 1; color: Theme.liquid ? Theme.fog(Theme.solidAccent, 0) : Theme.trace(Theme.accent, 0) }
                 }
                 PathSvg { path: strip.line === "" ? "" : strip.line + " L " + strip.width + " " + strip.floor + " L 0 " + strip.floor + " Z" }
             }
@@ -125,7 +125,7 @@ Item {
                 visible: hour.modelData.rain >= 10
                 text: "󰖌" + hour.modelData.rain + "%"
                 color: hour.modelData.rain >= 50 ? Theme.accent : Theme.textDim
-                font { family: Theme.font; pixelSize: Theme.fontEyebrow; bold: hour.modelData.rain >= 50 }
+                font { family: Theme.headFont; pixelSize: Theme.fontEyebrow; bold: hour.modelData.rain >= 50 }
             }
         }
     }

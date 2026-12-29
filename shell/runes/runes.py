@@ -5,7 +5,7 @@
 Everything is made of one stroke: a pen with a broad nib, held at one angle,
 that swells and runs out into a point. A sign is a list of such strokes on a
 field of 60 x 60 with an empty middle, where its value stands. Letters and
-digits are 100 high. Needs numpy and shapely."""
+digits are 100 high. Needs numpy and shapely. font.py makes fonts of the same strokes."""
 import json, math, sys
 import numpy as np
 from shapely.geometry import MultiPoint, Point, Polygon
@@ -330,6 +330,8 @@ letters = {
     "'": (16, [("l", 10, 0, 6, 24, .9, 0)]), "°": (30, [("r", 15, 14, 11)]), "-": (34, [("l", 3, 54, 31, 54, 0, 0)]), "–": (48, [("l", 3, 54, 45, 54, 0, 0)]),
     "+": (46, [("l", 3, 54, 43, 54, 0, 0), ("l", 23, 32, 23, 76, 0, 0)]), "/": (40, [("l", 37, 0, 3, 104, .1, .1)]), "!": (20, [("l", 10, 0, 10, 70, 1, 0), ("g", 10, 92, 8)]),
     "?": (46, [("c", 4, 18, 10, -8, 48, -6, 42, 28, 38, 46, 22, 44, 21, 68), ("g", 21, 92, 8)]), "(": (26, [("c", 23, -4, -2, 24, -2, 78, 23, 106)]), ")": (26, [("c", 3, -4, 28, 24, 28, 78, 3, 106)]),
+    "%": (74, [("l", 60, 0, 14, 100, .2, .2), ("r", 16, 20, 14), ("r", 58, 80, 14)]), "·": (24, [("g", 12, 54, 9)]), "…": (70, [("g", 10, 94, 8), ("g", 35, 94, 8), ("g", 60, 94, 8)]), "_": (50, [("l", 0, 104, 50, 104, .2, .2)]),
+    "\"": (30, [("l", 9, 0, 7, 24, .9, 0), ("l", 23, 0, 21, 24, .9, 0)]), "→": (60, [("l", 3, 54, 56, 54, 0, .9), ("l", 57, 54, 38, 36, .9, 0), ("l", 57, 54, 38, 72, .9, 0)]),
     "&": (64, [("c", 60, 100, 34, 72, 4, 32, 14, 12, 24, -8, 46, 6, 36, 26, 26, 44, 0, 56, 6, 82, 14, 106, 48, 100, 56, 58)]), " ": (30, []),
 }
 for a, b, x in (("A", "Ä", 32), ("O", "Ö", 33), ("U", "Ü", 30)):

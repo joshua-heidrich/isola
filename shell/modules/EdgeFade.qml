@@ -11,7 +11,7 @@ Rectangle {
     id: fade
 
     required property Flickable flickable
-    property color ground: Theme.base
+    property color ground: Theme.skin.ground ?? Theme.base
     readonly property real left_: flickable.contentHeight - flickable.height - (flickable.contentY - flickable.originY)
 
     height: 56
