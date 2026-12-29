@@ -14,7 +14,9 @@ Item {
     property color tone: Theme.accent
     property alias font: label.font
     readonly property alias label: label
-    implicitWidth: label.implicitWidth
+    // (signs reach a little beyond their place in a line)
+    readonly property real room: Math.round(0.16 * label.font.pixelSize)
+    implicitWidth: label.implicitWidth - 2 * room
     implicitHeight: label.implicitHeight
 
     property real level: value
@@ -34,10 +36,13 @@ Item {
     FontMetrics { id: metrics; font: label.font }
     Text {
         id: label
+        x: -vessel.room
+        leftPadding: vessel.room; rightPadding: vessel.room
         text: vessel.text
         visible: false
         color: "white"
-        layer.enabled: true
+        layer { enabled: true; smooth: true; textureSize: Qt.size(3 * width, 3 * height) }
+        renderTypeQuality: font.pixelSize >= 60 ? Text.VeryHighRenderTypeQuality : Text.DefaultRenderTypeQuality
         font { family: Theme.font; bold: true }
     }
     ShaderEffect {
@@ -45,7 +50,7 @@ Item {
         readonly property var source: label
         property color full: vessel.tone
         Behavior on full { ColorAnimation { duration: 400; easing.type: Easing.OutCubic } }
-        readonly property color rest: Theme.textDim
+        readonly property color rest: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.40)
         readonly property size size: Qt.size(width, height)
         readonly property real level: vessel.level
         readonly property real slosh: vessel.slosh

@@ -92,6 +92,8 @@ Scope {
     }
     SpeedLane { id: down; direction: "down"; onDied: st.fail() }
     SpeedLane { id: up; direction: "up"; onDied: st.fail() }
+    readonly property alias downLane: down
+    readonly property alias upLane: up
 
     readonly property string title: phase === "down" ? "Measuring download…"
         : phase === "up" ? "Measuring upload…"
@@ -104,7 +106,7 @@ Scope {
         : "Measured at " + finishedAt + "  ·  against fast.com"
 
     LazyLoader {
-        active: st.shown
+        active: st.shown && !Theme.liquid     // glass: scenes/SpeedScene.qml
 
         ModalSheet {
             id: win

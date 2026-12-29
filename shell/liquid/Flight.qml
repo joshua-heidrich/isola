@@ -38,9 +38,9 @@ Item {
     }
     ParallelAnimation {
         id: away
-        Spring { target: flight; property: "across"; to: 1; kind: "float" }
-        Spring { target: flight; property: "down"; to: 1; kind: "glide" }
-        Spring { target: flight; property: "grown"; to: 1; kind: "float" }
+        Spring { target: flight; property: "across"; to: 1; kind: "glide" }
+        Spring { target: flight; property: "down"; to: 1; kind: "sheet" }
+        Spring { target: flight; property: "grown"; to: 1; kind: "glide" }
     }
     ParallelAnimation {
         id: back

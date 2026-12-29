@@ -437,6 +437,7 @@ Scope {
 
     // ---- Live log: user half and root half of the last run in one stream.
     // --merge: plain --follow only knows the current boot ----
+    readonly property alias logLines: logLines
     ListModel { id: logLines }
     Process {
         running: upd.shown && upd.logOpen
@@ -452,7 +453,7 @@ Scope {
     }
 
     LazyLoader {
-        active: upd.shown
+        active: upd.shown && !Theme.liquid     // glass: scenes/SystemScene.qml
 
         ModalSheet {
             id: win

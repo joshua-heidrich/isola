@@ -36,10 +36,11 @@ Scene {
             id: ask
             anchors.fill: parent
             size: 112
-            hint: s.clip ? "Clipboard" : "Open"
+            // What the pointer or the keys are on is named here, so the field needs no names
+            hint: s.clip ? "Clipboard" : (field.touched && s.d.gridApps || s.d.catApps) && s.chosen ? s.chosen.name : "Open"
             ghost: s.clip || s.d.aiActive ? "" : s.chosen?.name ?? ""
             text: s.d.query
-            onEdited: t => { s.d.setQuery(t); field.at = 0; s.d.catIndex = 0; list.currentIndex = 0; ai.currentIndex = 0; }
+            onEdited: t => { field.touched = t !== ""; s.d.setQuery(t); field.at = 0; s.d.catIndex = 0; list.currentIndex = 0; ai.currentIndex = 0; }
             Connections { target: s.d; function onQueryChanged() { if (ask.text !== s.d.query) ask.text = s.d.query; } }
             onKeyed: ev => {
                 const n = s.found.length, cat = s.d.catApps;
@@ -65,10 +66,11 @@ Scene {
         id: app
         property var entry: null
         property bool here: false
-        property real nearness: 0          // 0..1: how close the magnifier is
+        property bool named: true
+        property real size: 124
         Image {
-            anchors { horizontalCenter: parent.horizontalCenter; verticalCenter: parent.verticalCenter; verticalCenterOffset: -24 }
-            width: 124; height: 124
+            anchors { horizontalCenter: parent.horizontalCenter; verticalCenter: parent.verticalCenter; verticalCenterOffset: app.named ? -24 : 0 }
+            width: app.size; height: app.size
             sourceSize: Qt.size(384, 384)
             fillMode: Image.PreserveAspectFit
             asynchronous: true; mipmap: true
@@ -77,6 +79,7 @@ Scene {
         }
         Word {
             anchors { horizontalCenter: parent.horizontalCenter; bottom: parent.bottom; bottomMargin: 8 }
+            visible: app.named
             width: Math.min(implicitWidth, parent.width - 44)
             text: app.entry?.name ?? ""
             size: 24
@@ -91,12 +94,14 @@ Scene {
         depth: 0.8
         Flickable {
             id: field
-            readonly property int cols: Math.max(4, Math.floor(width / 252))
+            readonly property int cols: Math.max(4, Math.floor(width / 262))
             readonly property real cw: width / cols
-            readonly property real ch: 246
+            readonly property real ch: 250
+            property bool touched: false
             property int at: 0
             readonly property var now: { const e = s.found[Math.min(at, s.found.length - 1)]; return e ? { e: e } : null; }
             function go(i) {
+                touched = true;
                 at = Math.max(0, Math.min(s.found.length - 1, i));
                 lensX = (at % cols + 0.5) * cw; lensY = (Math.floor(at / cols) + 0.5) * ch + topMargin;
                 const y = Math.floor(at / cols) * ch;
@@ -138,15 +143,16 @@ Scene {
                     readonly property real fy: homeY + height / 2 - field.my
                     readonly property real far: Math.hypot(fx, fy) / 235
                     readonly property real close: far > 3 ? 0 : Math.exp(-far * far)
-                    readonly property real push: far > 4 ? 0 : 46 * Math.exp(-0.42 * far * far)
+                    readonly property real push: far > 4 || !field.touched ? 0 : 62 * Math.exp(-0.42 * far * far)
                     x: gx + push * fx / 235
                     y: gy + push * fy / 235
                     width: field.cw; height: field.ch
-                    scale: 0.92 + 0.40 * close
+                    scale: 1 + (field.touched ? 0.62 : 0) * close
+                    Behavior on scale { enabled: !field.touched; Spring { kind: "touch" } }
                     z: close
                     opacity: Math.max(0, Math.min(1, (place + 60) / 130, (field.height - place - 20) / 200))
                     visible: opacity > 0.01
-                    App { anchors.fill: parent; entry: cell.modelData; here: field.at === cell.index }
+                    App { anchors.fill: parent; entry: cell.modelData; size: 148; named: false }
                 }
             }
             MouseArea {
@@ -158,6 +164,7 @@ Scene {
                     return c >= 0 && c < field.cols && i >= 0 && i < s.found.length ? i : -1;
                 }
                 onPositionChanged: ev => {
+                    field.touched = true;
                     field.lensX = ev.x; field.lensY = ev.y;
                     const i = cellAt(ev.x, ev.y);
                     if (i >= 0) field.at = i;

@@ -20,12 +20,20 @@ import QtQuick
 import QtQuick.Layouts
 import Quickshell
 import "../theme"
+import "../scenes"
 import "../services"
 import "./quicksettings"
 
 IslandPanel {
     id: qsPanel
     sign: page === "net" || page === "bt" ? page : "settings"
+
+    scene: Component { SettingsScene { panel: qsPanel } }
+    // For the glass scene, which draws the same state itself
+    readonly property alias links: linkState
+    readonly property alias sound: soundState
+    readonly property alias look: lookPage
+    readonly property alias account: footer
 
     // SecurityAudit scope, wired up by the shell
     property var auditBackend: null

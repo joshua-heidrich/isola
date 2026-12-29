@@ -29,7 +29,7 @@ Scene {
         id: hero
         x: s.side; y: 380
         width: time.width; height: time.height
-        Clockwork { id: time; size: 0.205 * s.w; text: Qt.formatDateTime(s.d.now, "HH:mm") }
+        Clockwork { id: time; size: 0.188 * s.w; text: Qt.formatDateTime(s.d.now, "HH:mm") }
     }
 
     // ---- The day ----
@@ -37,7 +37,7 @@ Scene {
         id: day
         x: s.side + 12; y: hero.y + hero.height + 96
         Row {
-            spacing: 34
+            spacing: 48
             Morph { text: s.d.weekday(s.d.selectedDate); color: Theme.text; font { family: Theme.font; pixelSize: 88; weight: Font.ExtraBold; letterSpacing: -4 } }
             Morph { text: Qt.locale("en_US").toString(s.chosen, "d MMMM"); color: Theme.textDim; font { family: Theme.font; pixelSize: 88; weight: Font.ExtraBold; letterSpacing: -4 } }
         }

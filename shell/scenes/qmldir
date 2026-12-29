@@ -7,3 +7,13 @@ LauncherScene 1.0 LauncherScene.qml
 PowerScene 1.0 PowerScene.qml
 CaptureScene 1.0 CaptureScene.qml
 PasswordScene 1.0 PasswordScene.qml
+SettingsScene 1.0 SettingsScene.qml
+SheetStage 1.0 SheetStage.qml
+ShortcutScene 1.0 ShortcutScene.qml
+SpeedScene 1.0 SpeedScene.qml
+WallpaperScene 1.0 WallpaperScene.qml
+ConfirmScene 1.0 ConfirmScene.qml
+AuthScene 1.0 AuthScene.qml
+MonitorScene 1.0 MonitorScene.qml
+SystemScene 1.0 SystemScene.qml
+SystemLists 1.0 SystemLists.qml

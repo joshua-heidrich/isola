@@ -25,7 +25,8 @@ Item {
 
     function part(n) {
         return ({ launcher: logo, calendar: clock, center: clock, weather: weather, media: song.shown ? disc : note,
-            notifications: bellMark, capture: capture, passwords: keys, net: link, bt: blue })[n] ?? gear;
+            notifications: bellMark, capture: capture, passwords: keys, net: link, bt: blue,
+            shortcuts: board, system: workMark, security: score, cpu: loads.itemAt(0), mem: loads.itemAt(1), gpu: loads.itemAt(2) })[n] ?? gear;
     }
     Component.onCompleted: { for (const n of ["center", "capture", "right"]) shell.registerPill(n, gb); }
 
@@ -277,7 +278,7 @@ Item {
         }
         Item { width: 10; height: 1 }
 
-        Bit { glyph: "󰌌"; onClicked: gb.shell.shortcutsRequested() }
+        Bit { id: board; opacity: gb.shell.hiddenPart === "shortcuts" ? 0 : 1; glyph: "󰌌"; onClicked: gb.shell.shortcutsRequested() }
         Bit { id: keys; visible: Settings.passwords; opacity: gb.shell.hiddenPart === "passwords" ? 0 : 1; glyph: "󰌆"; onClicked: gb.shell.passwordsRequested() }
         Bit {
             glyph: SystemState.caffeineOn ? "󰅶" : "󰒲"
@@ -305,6 +306,7 @@ Item {
         // Each sign is a vessel, as full as the machine is busy. The number
         // comes out under the pointer
         Repeater {
+            id: loads
             model: [["󰻠", "cpu"], ["󰍛", "mem"], ["󰢮", "gpu"]]
             Item {
                 id: load
@@ -312,6 +314,7 @@ Item {
                 readonly property int value: SystemState[modelData[1]]
                 property color tone: Theme.level((value - 40) / 55)
                 width: loadRow.width; height: parent.height
+                opacity: gb.shell.hiddenPart === modelData[1] ? 0 : 1
                 Row {
                     id: loadRow
                     anchors.verticalCenter: parent.verticalCenter
@@ -350,6 +353,8 @@ Item {
             readonly property string action: mode === "running" ? (gb.updater.pausable ? "󰏤" : "") : mode === "restart" ? "󰜉"
                 : busy ? "" : ({ paused: "󰐊", available: "󰇚", failed: "󰑐" })[mode] ?? ""
             Bit {
+                id: workMark
+                opacity: gb.shell.hiddenPart === "system" ? 0 : 1
                 on: work.mode !== "unknown"
                 tone: work.tone
                 glyph: over && work.action !== "" ? work.action
@@ -375,6 +380,7 @@ Item {
             readonly property bool exploited: (latest?.cves?.exploited ?? 0) > 0
             readonly property color tone: exploited ? Theme.level(1) : latest ? gb.auditor.scoreColor(latest.score) : Theme.text
             width: scoreRow.width; height: parent.height
+            opacity: gb.shell.hiddenPart === "security" ? 0 : 1
             Row {
                 id: scoreRow
                 anchors.verticalCenter: parent.verticalCenter
@@ -388,14 +394,16 @@ Item {
 
         Bit {
             id: link
+            opacity: gb.shell.hiddenPart === "net" ? 0 : 1
             on: SystemState.netKind !== "none"
             tone: SystemState.netKind === "none" ? Theme.level(1) : SystemState.netLimited ? Theme.level(0.65) : Theme.text
             glyph: SystemState.netKind === "ethernet" ? "󰈀" : SystemState.netKind === "wifi" ? "󰤨" : "󰤮"
             onClicked: gb.shell.settingsRequested("net")
         }
-        Bit { id: blue; visible: SystemState.btOn; glyph: "󰂯"; on: SystemState.btConnected > 0; onClicked: gb.shell.settingsRequested("bt") }
+        Bit { id: blue; visible: SystemState.btOn; opacity: gb.shell.hiddenPart === "bt" ? 0 : 1; glyph: "󰂯"; on: SystemState.btConnected > 0; onClicked: gb.shell.settingsRequested("bt") }
         Bit {
             id: gear
+            opacity: gb.shell.hiddenPart === "settings" ? 0 : 1
             glyph: "󰒓"
             on: true
             turn: over ? 45 : 0

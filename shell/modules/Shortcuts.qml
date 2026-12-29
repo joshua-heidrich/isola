@@ -81,7 +81,7 @@ Scope {
     }
 
     LazyLoader {
-        active: sc.shown
+        active: sc.shown && !Theme.liquid     // glass: scenes/ShortcutScene.qml
 
         ModalSheet {
             id: win

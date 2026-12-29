@@ -136,6 +136,7 @@ Scope {
     }
     onVisibleProcsChanged: procModel.sync()
 
+    readonly property alias procModel: procModel
     ListModel {
         id: procModel
         function sync() {
@@ -172,7 +173,7 @@ Scope {
     }
 
     LazyLoader {
-        active: mon.shown
+        active: mon.shown && !Theme.liquid     // glass: scenes/MonitorScene.qml
 
         ModalSheet {
             id: win

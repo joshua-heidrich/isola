@@ -44,6 +44,7 @@ import Quickshell.Io
 import Quickshell.Wayland
 import Quickshell.Hyprland
 import "./theme"
+import "./scenes"
 import "./modules"
 import "./modules/auth"
 
@@ -95,12 +96,13 @@ ShellRoot {
         launcher.shown || powerMenu.shown || calendarPanel.shown
         || weatherPanel.shown || mediaPanel.shown
         || quickSettings.shown || capturePanel.shown || passwordsPanel.shown
-        || notifCenter.shown
+        || notifCenter.shown || stages.some(x => x.shown)
+    readonly property var stages: [monitorStage, systemStage, shortcutStage, speedStage, wallpaperStage]
 
     Bar {
         id: bar
         overlayOpen: root.islandOpen
-        sheetOpen: monitor.shown || shortcuts.shown || speedTest.shown || softwareUpdate.shown || wallpaperPicker.shown
+        sheetOpen: !Theme.liquid && (monitor.shown || shortcuts.shown || speedTest.shown || softwareUpdate.shown || wallpaperPicker.shown)
             || powerConfirm.action !== "" || (authPrompt.active && !authPrompt.inSheet)
         notifStore: notifStore
         auditor: securityAudit
@@ -134,7 +136,9 @@ ShellRoot {
             : notifCenter.expanded ? "center"
             : ""
         hiddenPart: calendarPanel.shown ? "calendar" : weatherPanel.shown ? "weather" : mediaPanel.shown ? "media"
-            : notifCenter.shown ? "notifications" : launcher.shown ? "launcher" : capturePanel.shown ? "capture" : passwordsPanel.shown ? "passwords" : ""
+            : notifCenter.shown ? "notifications" : launcher.shown ? "launcher" : capturePanel.shown ? "capture" : passwordsPanel.shown ? "passwords"
+            : quickSettings.shown ? quickSettings.startPage === "net" || quickSettings.startPage === "bt" ? quickSettings.startPage : "settings" : powerMenu.shown ? "settings"
+            : root.stages.find(x => x.shown)?.part ?? ""
         // The pills left of an open right island slide out of its way
         rightIslandWidth: quickSettings.expanded ? quickSettings.panelWidth
             : powerMenu.expanded ? powerMenu.panelWidth : 0
@@ -181,6 +185,12 @@ ShellRoot {
     SpeedTest { id: speedTest }
     Shortcuts { id: shortcuts }    // keyboard cheat sheet (SUPER+K)
     Monitor { id: monitor }        // system monitor (CTRL SHIFT ESC)
+    // In glass those sheets are scenes that grow out of the bar as well
+    SheetStage { id: monitorStage; owner: monitor; bar: bar; part: monitor.vital; scene: Component { MonitorScene { panel: monitorStage } } }
+    SheetStage { id: systemStage; owner: softwareUpdate; bar: bar; part: softwareUpdate.tab === "security" ? "security" : "system"; scene: Component { SystemScene { panel: systemStage } } }
+    SheetStage { id: shortcutStage; owner: shortcuts; bar: bar; part: "shortcuts"; scene: Component { ShortcutScene { panel: shortcutStage } } }
+    SheetStage { id: speedStage; owner: speedTest; bar: bar; part: "net"; scene: Component { SpeedScene { panel: speedStage } } }
+    SheetStage { id: wallpaperStage; owner: wallpaperPicker; bar: bar; scene: Component { WallpaperScene { panel: wallpaperStage } } }
     SecurityAudit { id: securityAudit }   // audits and how vulnerabilities get fixed
     SoftwareUpdate {               // System sheet: updates + security (health pill, quick settings)
         id: softwareUpdate

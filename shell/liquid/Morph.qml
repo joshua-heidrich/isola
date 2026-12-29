@@ -15,7 +15,7 @@ Item {
     property int ms: 560
     property int way: 1                 // -1: the new one comes from above
     property string _old: ""
-    property string _shown: text
+    property string _shown: ""           // empty until it stands there: nothing to give way yet
     property real t: 1
     readonly property bool moving: t < 1
     readonly property real leave: Math.min(1, t / 0.45)
@@ -46,8 +46,9 @@ Item {
         scale: 0.90 + 0.10 * morph.eased
     }
     onTextChanged: {
-        if (_shown !== "" && visible) { _old = _shown; run.restart(); }
-        _shown = text;
+        if (_shown !== "" && _shown !== text && visible) { _old = _shown; run.restart(); }
+        if (_shown !== "") _shown = text;
     }
+    Component.onCompleted: _shown = text || " "
     NumberAnimation { id: run; target: morph; property: "t"; from: 0; to: 1; duration: morph.ms }
 }

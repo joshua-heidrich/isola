@@ -21,7 +21,8 @@ FocusScope {
     focus: true
     Word {
         anchors.verticalCenter: parent.verticalCenter
-        width: parent.width
+        x: 0.17 * ask.size
+        width: parent.width - x
         text: ask.hint
         size: ask.size
         dim: true
@@ -52,11 +53,11 @@ FocusScope {
         font { family: Theme.font; pixelSize: ask.size; weight: Font.ExtraBold; letterSpacing: -0.045 * ask.size }
         onTextEdited: ask.edited(text)
         Keys.onPressed: ev => ask.keyed(ev)
-        cursorDelegate: Rectangle {
+        cursorDelegate: Item {
             id: cursor
-            width: 0.075 * ask.size; radius: width / 2
-            color: Theme.accent
-            visible: input.activeFocus && input.text !== ""
+            width: 0.075 * ask.size
+            Rectangle { anchors.verticalCenter: parent.verticalCenter; width: parent.width; height: 0.84 * ask.size; radius: width / 2; color: Theme.accent }
+            visible: input.activeFocus
             Behavior on x { SmoothedAnimation { velocity: -1; duration: 90 } }
             SequentialAnimation on opacity {
                 running: cursor.visible; loops: Animation.Infinite

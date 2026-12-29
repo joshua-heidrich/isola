@@ -97,6 +97,13 @@ Scope {
         onExited: picker.thumbsReady = picker.previewsReady = true
     }
 
+    function apply(wall) {
+        if (!wall) return;
+        Quickshell.execDetached([Theme.scripts + "/wallpaper-set.sh", wall.still || wall.live,
+                                 wall.live !== "" && wantsLive ? "live" : "still"]);
+        shown = false;
+    }
+
     function prettyName(base) {
         let n = base.replace(/^\d+-?/, "").replace(/[-_]/g, " ").trim();
         if (n === "") n = base;
@@ -119,7 +126,7 @@ Scope {
     }
 
     LazyLoader {
-        active: picker.shown
+        active: picker.shown && !Theme.liquid     // glass: scenes/WallpaperScene.qml
 
         PanelWindow {
             id: win
@@ -138,11 +145,7 @@ Scope {
 
             function applySelected() {
                 if (count === 0) return;
-                const wall = picker.walls[picker.selectedIndex];
-                if (!wall) return;
-                Quickshell.execDetached([Theme.scripts + "/wallpaper-set.sh", wall.still || wall.live,
-                                         wall.live !== "" && picker.wantsLive ? "live" : "still"]);
-                picker.shown = false;
+                picker.apply(picker.walls[picker.selectedIndex]);
             }
 
             function select(idx) {

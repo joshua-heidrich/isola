@@ -20,6 +20,8 @@ import Quickshell.Services.Polkit
 import "../../theme"
 import ".."
 import "../monitor"
+import "../../liquid"
+import "../../scenes"
 
 Scope {
     id: auth
@@ -136,9 +138,32 @@ Scope {
         }
     }
 
-    // ---- Own sheet ----
+    // ---- Own sheet: in glass a scene, otherwise a window with a box ----
+    Linger { id: linger; on: auth.active && !auth.inSheet }
     LazyLoader {
-        active: auth.active && !auth.inSheet
+        active: linger.live && Theme.liquid
+        PanelWindow {
+            id: win
+            anchors { top: true; bottom: true; left: true; right: true }
+            color: "transparent"
+            exclusionMode: ExclusionMode.Ignore
+            WlrLayershell.namespace: "glass-sheet"
+            WlrLayershell.layer: WlrLayer.Overlay
+            WlrLayershell.keyboardFocus: WlrKeyboardFocus.Exclusive
+            QtObject {
+                id: place
+                readonly property var owner: auth
+                property bool started: false
+                readonly property bool expanded: started && linger.on
+                readonly property rect originRect: Qt.rect(win.width / 2 - 20, win.height / 2 - 20, 40, 40)
+                function close() { scene.takeFocus(); }     // a stray click refuses nothing, Esc does (Beads)
+            }
+            Focus { amount: place.expanded ? 1 : 0; Behavior on amount { NumberAnimation { duration: 260; easing.type: Easing.OutCubic } } }
+            AuthScene { id: scene; panel: place; Component.onCompleted: Qt.callLater(() => { place.started = true; takeFocus(); }) }
+        }
+    }
+    LazyLoader {
+        active: auth.active && !auth.inSheet && !Theme.liquid
 
         ModalSheet {
             WlrLayershell.namespace: Theme.liquid ? "glass-sheet" : "auth-prompt"

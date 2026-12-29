@@ -90,7 +90,9 @@ Scope {
             const p = Quickshell.iconPath(de.icon, true);
             if (p) return p;
         }
-        return "";
+        // Said only by name: the app of that name, if there is one
+        const named = n.appName ? DesktopEntries.heuristicLookup(n.appName) : null;
+        return named?.icon ? Quickshell.iconPath(named.icon, true) : "";
     }
 
     function relTime(at, now) {

@@ -22,6 +22,8 @@ void main() {
     vec2  p = qt_TexCoord0 * size;
     float y = mix(ground, crest, level) * size.y;
     y += slosh * (0.65 * sin(p.x * 0.055 + phase) + 0.35 * sin(p.x * 0.11 - 1.7 * phase));
-    vec4 ink = mix(rest, full, smoothstep(-0.6, 0.6, p.y - y));
+    // at the glass the liquid climbs a little, and its surface catches the light
+    vec4 wet = mix(full, vec4(1.0), 0.55 * exp(-pow((p.y - y - 1.6) / 1.5, 2.0)) * step(40.0, size.y));
+    vec4 ink = mix(rest, wet, smoothstep(-0.6, 0.6, p.y - y));
     fragColor = ink * body * qt_Opacity;
 }

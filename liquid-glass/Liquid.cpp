@@ -316,7 +316,7 @@ using FB = SP<Render::IFramebuffer>;
 // The body of the glass and its surroundings, for the layer drawn last. One set for all of
 // them: it is rebuilt within a fraction of a millisecond, and as large as a screen.
 struct SWork {
-    static constexpr int LEVELS = 4; // 1/1 .. 1/8
+    static constexpr int LEVELS = 6; // 1/1 .. 1/32: so coarse that a few steps settle it
 
     std::array<std::array<FB, 2>, LEVELS> height;  // r: height squared, g: glass
     std::array<FB, 6>                     color;   // [1] 1/2 .. [5] 1/32
@@ -451,8 +451,8 @@ bool solve(Render::CRenderContext& ctx, const SMatterDraw& data, float scale, fl
         glUniform1f(at("cell"), static_cast<float>(1 << l));
         bind(1, l == 0 ? data.drawn : g_work.color[l]);
         if (!guess)
-            guess = &g_work.height[l][1]; // the last solution of this very level
-        static constexpr std::array<int, SWork::LEVELS> STEPS = {4, 6, 6, 8}; // even: ends in [1]
+            guess = &g_work.height[l][1]; // whatever is there: it is forgotten within these steps
+        static constexpr std::array<int, SWork::LEVELS> STEPS = {4, 6, 8, 10, 12, 16}; // even: ends in [1]
         for (int i = 0; i < STEPS[l]; i++) {
             pass(2, *guess, pair[i & 1]);
             guess = &pair[i & 1];

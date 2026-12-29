@@ -52,9 +52,12 @@ Scene {
         }
     }
     Rise {
-        anchors.horizontalCenter: parent.horizontalCenter
-        y: 1010; width: label.implicitWidth; height: 240
+        id: word
+        readonly property real mid: s.w / 2 + (s.at - (s.d.actions.length - 1) / 2) * 0.155 * s.w
+        x: mid - width / 2
+        Behavior on x { Spring { kind: "glide" } }
+        y: 900; width: label.implicitWidth; height: 150
         depth: 1.6
-        Morph { id: label; text: s.d.actions[s.at].label; color: s.at >= 3 ? Theme.danger : Theme.text; font { family: Theme.font; pixelSize: 170; weight: Font.ExtraBold; letterSpacing: -8 } }
+        Morph { id: label; text: s.d.actions[s.at].label; color: s.at >= 3 ? Theme.danger : Theme.text; font { family: Theme.font; pixelSize: 110; weight: Font.ExtraBold; letterSpacing: -5 } }
     }
 }

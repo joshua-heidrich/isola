@@ -11,6 +11,7 @@ import Quickshell
 import Quickshell.Wayland
 import "../theme"
 import "../liquid"
+import "../scenes"
 
 Scope {
     id: pc
@@ -29,6 +30,12 @@ Scope {
     })
     readonly property var current: actions[action] ?? actions.poweroff
 
+    // What stands there, also while it leaves
+    property string shown: ""
+    readonly property var shownAction: actions[shown] ?? actions.poweroff
+    onActionChanged: if (action !== "") shown = action
+    Linger { id: linger; on: pc.action !== "" }
+
     function open(a) { action = a; }
     function cancel() { action = ""; }
     function confirm() {
@@ -38,9 +45,10 @@ Scope {
     }
 
     LazyLoader {
-        active: pc.action !== ""
+        active: linger.live
 
         PanelWindow {
+            id: win
             anchors { top: true; bottom: true; left: true; right: true }
             color: "transparent"
             exclusionMode: ExclusionMode.Ignore
@@ -48,13 +56,34 @@ Scope {
             WlrLayershell.layer: WlrLayer.Overlay
             WlrLayershell.keyboardFocus: WlrKeyboardFocus.Exclusive
 
-            Item {
+            // Glass: a scene, the sign grows out of the middle of the desk
+            QtObject {
+                id: place
+                readonly property var owner: pc
+                property bool started: false
+                readonly property bool expanded: started && pc.action !== ""
+                readonly property rect originRect: Qt.rect(win.width / 2 - 20, win.height / 2 - 20, 40, 40)
+                function close() { pc.cancel(); }
+            }
+            Loader {
                 anchors.fill: parent
                 focus: true
+                active: Theme.liquid
+                sourceComponent: Item {
+                    Focus { amount: place.expanded ? 1 : 0; Behavior on amount { NumberAnimation { duration: 260; easing.type: Easing.OutCubic } } }
+                    ConfirmScene { panel: place }
+                    Component.onCompleted: Qt.callLater(() => place.started = true)
+                }
+            }
+
+            Item {
+                anchors.fill: parent
+                visible: !Theme.liquid
+                focus: !Theme.liquid
                 opacity: 0
                 Component.onCompleted: {
                     opacity = 1;
-                    forceActiveFocus();
+                    if (!Theme.liquid) forceActiveFocus();
                 }
                 Behavior on opacity { NumberAnimation { duration: Theme.animSheet; easing.type: Easing.OutCubic } }
 
