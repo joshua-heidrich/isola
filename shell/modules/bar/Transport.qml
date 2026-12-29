@@ -1,7 +1,6 @@
 // =============================================================================
 // Previous, play and next as the end of a pill: three fields as tall as the
-// pill and one accent field that glides to the one under the pointer, like
-// the workspaces': straight where the pill goes on, on the last one the pill's
+// pill and one accent field that glides to the one under the pointer: straight where the pill goes on, on the last one the pill's
 // own cap.
 // =============================================================================
 import QtQuick

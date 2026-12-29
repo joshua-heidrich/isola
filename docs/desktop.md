@@ -140,8 +140,9 @@ A press makes it flare, letting go puts it out until the pointer moves on
 hit, not the whole pill: every target is a `bar/Hotspot.qml`, which takes the
 click and gives the light its shape, and the light springs from one to the
 next. It ends in a straight line where the pill goes on and in the pill's own
-round cap where the pill ends; the accent fields (active workspace, song
-controls, the health pill's button) are cut the same way. List rows, app icons and
+round cap where the pill ends; the accent fields (song controls, the
+health pill's button) are cut the same way. The active workspace stays a whole
+capsule. List rows, app icons and
 calendar days have no surface at rest; there `HoverField.qml` fades in a
 bounded field with the same light. On the volume and microphone sliders and
 the song's position the light goes out while they are dragged, and the right edge of the fill glows
@@ -167,7 +168,7 @@ at the lower edge (`EdgeFade.qml`).
   its settle time as duration. The results live in `Theme.springs`;
   modules use them through `Spring { kind: "pop" }` in place of a
   `NumberAnimation`.
-- The workspace pills show the active workspace as one accent field
+- The workspace pills show the active workspace as one accent capsule
   that glides between segments, with the labels inverting exactly where
   it covers them. The pills follow Hyprland's `workspacev2` event
   directly, because `Hyprland.focusedWorkspace` updates about 200 ms late.

@@ -1,8 +1,7 @@
 // =============================================================================
 // The state of a pill that is a button too: an icon with an optional number.
 // While the pill is hovered the icon turns into that of the action; under the
-// pointer both sit in an accent field as tall as the pill, the shape the bar
-// marks a workspace with: straight where the pill goes on, and its cap where
+// pointer both sit in an accent field as tall as the pill: straight where the pill goes on, and its cap where
 // the pill starts (`first`, `leftPad` reaches the edge). It lies around the
 // content, so nothing moves.
 // =============================================================================

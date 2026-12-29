@@ -110,6 +110,8 @@ Rectangle {
     // the full cap at the end, none further in, and on the way always inside
     // the outline
     function cap(gap) { return Math.max(0, height / 2 - Math.max(0, gap)); }
+    // The pointer is on the selected segment, which has a light of its own
+    readonly property bool onThumb: glide && selected !== null && spot !== null && spot.segment === selected
     HoverGlow {
         id: light
         // The last spot, kept while the light goes out
@@ -117,8 +119,21 @@ Rectangle {
         property bool gliding: false
 
         anchors.fill: undefined
-        x: target ? grp.within(target) : 0
-        width: target ? grp.reach(target, target.width - target.cut) : 0
+        // Next to the selection it runs on below the capsule, so it ends at
+        // the capsule's round side and not a little before it
+        function tuck(side) {
+            const t = target, s = grp.selected;
+            if (!grp.glide || !t || !s || t.segment === s) return 0;
+            const l = grpRow.x + s.x, x = grp.within(t);
+            const gap = side < 0 ? x - l - s.width : l - x - t.width;
+            return Math.abs(gap) < 4 ? gap + s.width / 2 : 0;
+        }
+        property real tuckLeft: tuck(-1)
+        property real tuckRight: tuck(1)
+        Behavior on tuckLeft { enabled: light.opacity > 0.05; Spring { kind: "snappy" } }
+        Behavior on tuckRight { enabled: light.opacity > 0.05; Spring { kind: "snappy" } }
+        x: target ? grp.within(target) - tuckLeft : 0
+        width: target ? grp.reach(target, target.width - target.cut) + tuckLeft + tuckRight : 0
         height: grp.height
         radius: 0
         topLeftRadius: grp.cap(x)
@@ -127,7 +142,7 @@ Rectangle {
         bottomRightRadius: topRightRadius
         watch: grp
         offset: x
-        aimed: grp.spot !== null
+        aimed: grp.spot !== null && !grp.onThumb
         rest: 0.17
         Behavior on x { enabled: light.gliding; Spring { kind: "snappy" } }
         Behavior on width { enabled: light.gliding; Spring { kind: "snappy" } }
@@ -152,15 +167,11 @@ Rectangle {
         property bool gliding: false
 
         visible: grp.glide && opacity > 0
-        // As far as a click on the segment reaches, cut like the light
-        x: target ? grp.within(target.hotspot) : 0
+        x: target ? grpRow.x + target.x : 0
         y: target ? grpRow.y + target.y : 0
-        width: target ? grp.reach(target.hotspot, target.hotspot.width) : 0
+        width: target ? target.width : 0
         height: target ? target.height : 0
-        topLeftRadius: grp.cap(x)
-        bottomLeftRadius: topLeftRadius
-        topRightRadius: grp.cap(grp.width - x - width)
-        bottomRightRadius: topRightRadius
+        radius: 999                  // a whole capsule wherever it is: a state, not a target
         color: Theme.accent
         opacity: grp.selected ? 1 : 0
         scale: grp.selected ? 1 : 0.8
@@ -169,16 +180,13 @@ Rectangle {
         Behavior on x { enabled: thumb.gliding; Spring { kind: "snappy" } }
         Behavior on width { enabled: thumb.gliding; Spring { kind: "snappy" } }
 
-        // On the filled segment the light is white, like on every accent fill
+        // On the filled segment the light is white, like on every accent fill,
+        // and has the capsule's shape
         HoverGlow {
             watch: grp
             offset: thumb.x
-            topLeftRadius: thumb.topLeftRadius
-            bottomLeftRadius: thumb.topLeftRadius
-            topRightRadius: thumb.topRightRadius
-            bottomRightRadius: thumb.topRightRadius
             onAccent: true
-            aimed: grp.spot !== null && grp.spot.segment === thumb.target
+            aimed: grp.onThumb
         }
         Timer {
             id: glideEnd
