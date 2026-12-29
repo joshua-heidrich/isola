@@ -25,6 +25,7 @@ import "./quicksettings"
 
 IslandPanel {
     id: qsPanel
+    sign: page === "net" || page === "bt" ? page : "settings"
 
     // SecurityAudit scope, wired up by the shell
     property var auditBackend: null
@@ -224,7 +225,7 @@ IslandPanel {
                             required property color modelData
                             width: 26
                             height: 26
-                            radius: 999
+                            radius: Theme.pill
                             color: modelData
                             border.width: 2
                             border.color: Theme.themeBg

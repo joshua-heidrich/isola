@@ -7,6 +7,8 @@ import "../tiles"
 TileGroup {
     id: loads
     required property var shell          // Bar.qml, takes the requests
+    present: !shell.quickSettingsOpen    // they show all this themselves
+    enabled: present
     gap: 4; tall: Theme.barHeight
     component Load: Sign {
         property int load: 0

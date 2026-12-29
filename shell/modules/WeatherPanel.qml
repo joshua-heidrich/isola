@@ -16,6 +16,7 @@ import "../services"
 
 IslandPanel {
     id: weather
+    sign: "weather"
 
     panelWidth: Theme.islandWide
     cascade: weatherContent
@@ -210,7 +211,7 @@ IslandPanel {
                 Text {
                     text: weather.current ? SystemState.weatherIcon(weather.current.code) : ""
                     color: Theme.accent
-                    font { family: Theme.font; pixelSize: 84 }
+                    font { family: Theme.headFont; pixelSize: 84 }
                 }
                 ColumnLayout {
                     Layout.fillWidth: true
@@ -218,7 +219,7 @@ IslandPanel {
                     Text {
                         text: weather.current ? weather.current.temp + "°" : ""
                         color: Theme.text
-                        font { family: Theme.font; pixelSize: 64; bold: true }
+                        font { family: Theme.headFont; pixelSize: 64; bold: true }
                     }
                     Text {
                         Layout.fillWidth: true
@@ -249,7 +250,7 @@ IslandPanel {
                             Text {
                                 text: detail.modelData[0] + " " + detail.modelData[1]
                                 color: Theme.textDim
-                                font { family: Theme.font; pixelSize: Theme.fontEyebrow }
+                                font { family: Theme.headFont; pixelSize: Theme.fontEyebrow }
                             }
                             Text {
                                 text: detail.modelData[2]

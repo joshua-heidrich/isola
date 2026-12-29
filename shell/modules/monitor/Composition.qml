@@ -37,7 +37,7 @@ ColumnLayout {
         id: bar
         Layout.fillWidth: true
         implicitHeight: 24
-        radius: 12
+        radius: Theme.corner(12)
         color: "transparent"
 
         Row {

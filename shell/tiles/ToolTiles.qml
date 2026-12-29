@@ -7,7 +7,7 @@ import "../services"
 TileGroup {
     id: tools
     required property var shell          // Bar.qml, takes the requests
-    property bool stowed: false
+    readonly property bool stowed: shell.quickSettingsOpen
     readonly property real gone: caffeine.natural - caffeine.width
     readonly property real restWidth: width + gone
     function part(name) { return ({ capture: lens, passwords: lock })[name] ?? null; }

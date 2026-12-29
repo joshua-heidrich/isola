@@ -17,7 +17,7 @@ Item {
     signal hoverEntered()
     signal activated()
 
-    HoverField { selection: true; active: cell.current; anchors.margins: 5; radius: 16; reach: 110 }
+    HoverField { selection: true; active: cell.current; anchors.margins: 5; radius: Theme.corner(16); reach: 110 }
 
     HoverHandler { onHoveredChanged: if (hovered) cell.hoverEntered() }
     TapHandler { onTapped: cell.activated() }

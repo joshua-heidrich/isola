@@ -14,7 +14,8 @@ import QtQuick.Layouts
 import "../../theme"
 import ".."
 
-Rectangle {
+Plate {
+    kind: "sunk"
     id: lp
 
     required property var node       // Pipewire node (sink or source)
@@ -30,7 +31,7 @@ Rectangle {
 
     Layout.fillWidth: true
     Layout.preferredHeight: 56
-    radius: 999
+    radius: Theme.pill
     // Subtle track; the accent fill shows the level
     color: Theme.cardTrack
     clip: true
@@ -52,10 +53,11 @@ Rectangle {
     HoverGlow { reach: 170; active: !lp.dragging }
 
     // Level fill (radius clamps itself on small widths)
-    Rectangle {
+    Plate {
+        kind: "fill"
         anchors { top: parent.top; bottom: parent.bottom; left: parent.left }
         width: lp.fillWidth
-        radius: 999
+        radius: Theme.pill
         color: lp.muted ? Theme.surfaceAlt : Theme.accent
         Behavior on color { ColorAnimation { duration: Theme.animBase; easing.type: Easing.OutCubic } }
         // The same light, going on across the fill
@@ -79,7 +81,7 @@ Rectangle {
         Rectangle {
             anchors { top: parent.top; bottom: parent.bottom; left: parent.left }
             width: lp.fillWidth
-            radius: 999
+            radius: Theme.pill
         }
     }
 
@@ -113,7 +115,7 @@ Rectangle {
                     text: lp.glyph
                     color: labels.accented ? Theme.accentFg : Theme.text
                     Behavior on color { ColorAnimation { duration: Theme.animBase; easing.type: Easing.OutCubic } }
-                    font { family: Theme.font; pixelSize: Theme.fontTitle }
+                    font { family: Theme.headFont; pixelSize: Theme.fontTitle }
                     MouseArea {
                         anchors.fill: parent
                         enabled: !labels.onFill   // one mute target, not two

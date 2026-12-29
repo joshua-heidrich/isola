@@ -4,7 +4,7 @@ import QtQuick
 import "../../theme"
 import ".."
 
-Rectangle {
+Plate {
     id: chip
 
     property string label: ""
@@ -13,7 +13,7 @@ Rectangle {
 
     implicitWidth: hcLabel.implicitWidth + 26
     implicitHeight: hcLabel.implicitHeight + 14
-    radius: 999
+    radius: Theme.pill
     color: on ? Theme.accent : Theme.card
     Behavior on color { ColorAnimation { duration: Theme.animBase; easing.type: Easing.OutCubic } }
 

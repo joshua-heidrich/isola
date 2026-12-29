@@ -35,7 +35,7 @@ Item {
     visible: opacity > 0
     Behavior on opacity { NumberAnimation { duration: Theme.animBase; easing.type: Easing.OutCubic } }
 
-    HoverField { active: retryArea.containsMouse; anchors.margins: -8; radius: 999; reach: 90 }
+    HoverField { active: retryArea.containsMouse; anchors.margins: -8; radius: Theme.pill; reach: 90 }
     Row {
         id: row
         spacing: 8
@@ -69,7 +69,7 @@ Item {
             text: chip.turning ? (chip.since ? "Updating" : "Loading")
                 : (chip.offline ? "Offline" : "Not reachable") + (chip.stamp && chip.showAge ? "  ·  as of " + chip.stamp : "")
             color: chip.turning ? Theme.textDim : chip.warn
-            font { family: Theme.font; pixelSize: Theme.fontEyebrow; bold: true }
+            font { family: Theme.headFont; pixelSize: Theme.fontEyebrow; bold: true }
         }
     }
     MouseArea {

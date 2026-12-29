@@ -25,7 +25,7 @@ ColumnLayout {
 
     spacing: 16
 
-    component Action: Rectangle {
+    component Action: Plate {
         id: action
         property string label: ""
         property bool filled: false
@@ -33,7 +33,7 @@ ColumnLayout {
         signal clicked()
         implicitWidth: word.implicitWidth + 32
         implicitHeight: 42
-        radius: 999
+        radius: Theme.pill
         opacity: able ? 1 : 0.45
         color: filled ? Theme.accent : Qt.rgba(Theme.textDim.r, Theme.textDim.g, Theme.textDim.b, 0.14)
         scale: press.pressed ? 0.95 : 1
@@ -59,7 +59,7 @@ ColumnLayout {
     Text {
         text: Spotify.connecting ? "Waiting for the browser…" : "Connect Spotify"
         color: Theme.text
-        font { family: Theme.font; pixelSize: Theme.fontTitle; bold: true }
+        font { family: Theme.headFont; pixelSize: Theme.fontTitle; bold: true }
     }
     Line {
         visible: !setup.first
@@ -86,10 +86,11 @@ ColumnLayout {
     RowLayout {
         visible: setup.first
         spacing: 14
-        Rectangle {
+        Plate {
+            kind: "sunk"
             Layout.fillWidth: true
             implicitHeight: 46
-            radius: 999
+            radius: Theme.pill
             color: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, field.activeFocus ? 0.12 : 0.07)
             Behavior on color { ColorAnimation { duration: Theme.animBase; easing.type: Easing.OutCubic } }
             HoverGlow { active: !field.activeFocus }

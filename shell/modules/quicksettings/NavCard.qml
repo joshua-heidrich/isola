@@ -6,7 +6,7 @@ import QtQuick.Layouts
 import "../../theme"
 import ".."
 
-Rectangle {
+Plate {
     id: card
 
     property string icon: ""

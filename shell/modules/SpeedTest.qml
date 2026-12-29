@@ -108,6 +108,7 @@ Scope {
 
         ModalSheet {
             id: win
+            sign: "speed"
             WlrLayershell.namespace: "speed-test"
 
             readonly property int pad: 44
@@ -142,7 +143,7 @@ Scope {
                                 text: st.title
                                 color: Theme.text
                                 elide: Text.ElideRight
-                                font { family: Theme.font; pixelSize: Theme.fontDisplay; bold: true }
+                                font { family: Theme.headFont; pixelSize: Theme.fontDisplay; bold: true }
                             }
                             DimText {
                                 Layout.fillWidth: true
@@ -152,11 +153,11 @@ Scope {
                             }
                         }
 
-                        Rectangle {
+                        Plate {
                             id: actBtn
                             implicitWidth: actLabel.implicitWidth + 52
                             implicitHeight: 56
-                            radius: 999
+                            radius: Theme.pill
                             color: st.running ? win.cardOn : Theme.accent
                             Behavior on color { ColorAnimation { duration: Theme.animBase; easing.type: Easing.OutCubic } }
                             Behavior on implicitWidth { Spring { kind: "snappy" } }

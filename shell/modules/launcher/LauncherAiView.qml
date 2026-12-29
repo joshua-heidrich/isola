@@ -46,7 +46,7 @@ RowLayout {
             width: aiList.width
             height: 64
 
-            HoverField { selection: true; active: aiRow.sel; anchors.rightMargin: 6; radius: 16 }
+            HoverField { selection: true; active: aiRow.sel; anchors.rightMargin: 6; radius: Theme.corner(16) }
             // Accent rail marks the selection, media-island style
             Rectangle {
                 anchors.left: parent.left
@@ -96,10 +96,10 @@ RowLayout {
     }
 
     // Conversation card
-    Rectangle {
+    Plate {
         Layout.fillWidth: true
         Layout.fillHeight: true
-        radius: 18
+        radius: Theme.corner(18)
         color: Qt.rgba(Theme.textDim.r, Theme.textDim.g, Theme.textDim.b, 0.07)
 
         ColumnLayout {

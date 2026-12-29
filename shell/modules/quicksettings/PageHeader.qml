@@ -16,11 +16,11 @@ RowLayout {
     Layout.bottomMargin: 6
     spacing: 14
 
-    Rectangle {
+    Plate {
         id: disc
         implicitWidth: 40
         implicitHeight: 40
-        radius: 999
+        radius: Theme.pill
         color: Theme.card
         scale: area.pressed ? 0.9 : 1
         Behavior on scale { Spring { kind: "press" } }
@@ -41,7 +41,7 @@ RowLayout {
         text: head.title
         color: Theme.text
         elide: Text.ElideRight
-        font { family: Theme.font; pixelSize: Theme.fontTitle; bold: true }
+        font { family: Theme.headFont; pixelSize: Theme.fontTitle; bold: true }
     }
     Row { id: slot; spacing: 8 }
 }

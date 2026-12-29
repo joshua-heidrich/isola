@@ -456,6 +456,7 @@ Scope {
 
         ModalSheet {
             id: win
+            sign: "system"
             WlrLayershell.namespace: "software-update"
 
             readonly property int pad: 44
@@ -486,7 +487,7 @@ Scope {
                         Text {
                             text: upd.title
                             color: Theme.text
-                            font { family: Theme.font; pixelSize: Theme.fontDisplay; bold: true }
+                            font { family: Theme.headFont; pixelSize: Theme.fontDisplay; bold: true }
                         }
                         DimText {
                             Layout.fillWidth: true
@@ -498,7 +499,7 @@ Scope {
 
                     // From the first step again; while something would be
                     // cut off it asks once more
-                    Rectangle {
+                    Plate {
                         id: overBtn
                         property bool armed: false
                         readonly property bool on: upd.canStartOver
@@ -506,7 +507,7 @@ Scope {
                         Timer { running: overBtn.armed; interval: 3500; onTriggered: overBtn.armed = false }
                         implicitWidth: overLabel.implicitWidth + 44
                         implicitHeight: 56
-                        radius: 999
+                        radius: Theme.pill
                         visible: opacity > 0
                         opacity: on ? 1 : 0
                         Behavior on opacity { NumberAnimation { duration: Theme.animBase; easing.type: Easing.OutCubic } }
@@ -536,10 +537,10 @@ Scope {
                             }
                         }
                     }
-                    Rectangle {
+                    Plate {
                         implicitWidth: logLabel.implicitWidth + 44
                         implicitHeight: 56
-                        radius: 999
+                        radius: Theme.pill
                         color: upd.logOpen ? win.cardOn : win.cardBg
                         Behavior on color { ColorAnimation { duration: Theme.animBase; easing.type: Easing.OutCubic } }
                         scale: logArea.pressed ? 0.95 : 1
@@ -555,10 +556,10 @@ Scope {
                         }
                         MouseArea { id: logArea; anchors.fill: parent; hoverEnabled: true; onClicked: upd.logOpen = !upd.logOpen }
                     }
-                    Rectangle {
+                    Plate {
                         implicitWidth: actLabel.implicitWidth + 52
                         implicitHeight: 56
-                        radius: 999
+                        radius: Theme.pill
                         readonly property bool quiet: upd.busy
                         id: actBtn
                         opacity: !upd.busy || upd.pausable ? 1 : 0.5
@@ -639,9 +640,9 @@ Scope {
                         }
 
                         // Live log; follows the end until one scrolls up
-                        Rectangle {
+                        Plate {
                             anchors.fill: parent
-                            radius: 24
+                            radius: Theme.corner(24)
                             color: win.cardBg
                             opacity: upd.logOpen ? 1 : 0
                             visible: opacity > 0

@@ -10,7 +10,8 @@ import QtQuick.Controls
 import QtQuick.Layouts
 import "../theme"
 
-Rectangle {
+Plate {
+    kind: "sunk"
     id: pill
 
     property string placeholder: "Search…"
@@ -24,7 +25,7 @@ Rectangle {
 
     implicitWidth: 480
     implicitHeight: 56
-    radius: 999
+    radius: Theme.pill
     color: input.activeFocus
         ? Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.12)
         : Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.07)
@@ -67,7 +68,7 @@ Rectangle {
                 anchors.centerIn: parent
                 width: 36
                 height: 36
-                radius: 18
+                radius: Theme.corner(18)
                 color: Qt.rgba(Theme.textDim.r, Theme.textDim.g, Theme.textDim.b, 0.10)
                 HoverGlow { watch: clearIcon; margin: 8; reach: 60 }
             }

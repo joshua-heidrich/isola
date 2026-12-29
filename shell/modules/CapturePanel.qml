@@ -14,6 +14,7 @@ import "../services"
 
 IslandPanel {
     id: cap
+    sign: "capture"
 
     panelWidth: 520
     // Neighboring system pill sits to the right - grow left instead
@@ -52,7 +53,7 @@ IslandPanel {
         }
 
         // Big mode tile: icon + label, accent fill when chosen, spring on tap
-        component ModeTile: Rectangle {
+        component ModeTile: Plate {
             id: mt
             property string icon: ""
             property string label: ""
@@ -108,7 +109,7 @@ IslandPanel {
             scale: spArea.pressed ? 0.93 : 1
             Behavior on scale { Spring { kind: "press" } }
 
-            Rectangle {
+            Plate {
                 anchors.fill: parent
                 radius: Theme.cardRadius
                 color: Qt.rgba(Theme.textDim.r, Theme.textDim.g, Theme.textDim.b, 0.08)
@@ -231,18 +232,18 @@ IslandPanel {
 
                 Rectangle {   // the ring
                     anchors.fill: parent
-                    radius: 999
+                    radius: Theme.pill
                     color: "transparent"
                     border.width: 3
                     border.color: goArea.containsMouse ? Theme.text
                         : Qt.rgba(Theme.textDim.r, Theme.textDim.g, Theme.textDim.b, 0.55)
                     Behavior on border.color { ColorAnimation { duration: Theme.animBase; easing.type: Easing.OutCubic } }
                 }
-                Rectangle {   // the core morphs with the mode
+                Plate {   // the core morphs with the mode
                     anchors.centerIn: parent
                     width: 64
                     height: 64
-                    radius: 999
+                    radius: Theme.pill
                     color: cap.mode === "record" ? Theme.danger : Theme.text
                     Behavior on color { ColorAnimation { duration: Theme.animBase; easing.type: Easing.OutCubic } }
 

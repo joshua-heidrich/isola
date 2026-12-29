@@ -4,8 +4,8 @@
 //   crt          a little CRT whose tube lights up while the filter is on
 //   tinted/pure  contrast of the opaque surfaces as a split disc: themed
 //                colors, or pure black and white
-//   pills/tiles  a piece of the bar: capsules with signs, drawn
-//                tiles, or runes
+//   pills        a piece of the bar: capsules with signs. The other looks
+//                draw themselves (`look`)
 //   glass/blur/solid/flat  a mini window over a wallpaper blob: clear glass
 //                shows the blob sharp behind a lit rim, blur shows it
 //                frosted, solid cuts it off inside an accent frame, flat
@@ -14,14 +14,13 @@ import QtQuick
 import QtQuick.Effects
 import QtQuick.Layouts
 import "../../theme"
-import "../../tiles"
-import "../../runes"
 import ".."
 
 Item {
     id: lt
 
     property string kind: "dark"
+    property QtObject look: null         // a look of the shell (services/Looks.qml)
     property string label: ""
     property bool on: false
     property bool dimmed: false
@@ -92,27 +91,11 @@ Item {
                     }
                 }
             }
+            // Any other look shows itself (Look.qml, `preview`)
             Loader {
-                active: lt.kind === "tiles"
                 anchors.centerIn: parent
-                sourceComponent: Row {
-                    spacing: 7; scale: 0.82
-                    IsolaTile { clickable: false }
-                    ShieldTile { clickable: false; score: "97"; hue: Theme.level(0) }
-                    GearTile { clickable: false }
-                }
-            }
-
-            Loader {
-                active: lt.kind === "runes"
-                anchors.centerIn: parent
-                sourceComponent: Item {
-                    Repeater {
-                        model: ["isola", "shield", "wheel"]
-                        Rune { required property string modelData; required property int index; name: modelData; x: (index - 1) * 56; size: 0.8; color: Theme.accent; strength: lt.on ? 1 : 0.75 }
-                    }
-                    RuneText { y: 1; text: "97"; size: 14; color: Theme.text }
-                }
+                sourceComponent: lt.look?.preview ?? null
+                onLoaded: item.on = Qt.binding(() => lt.on)
             }
 
             // Theme: just the symbol - moon or sun

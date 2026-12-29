@@ -21,6 +21,7 @@ import "./launcher"
 
 IslandPanel {
     id: launcher
+    sign: "launcher"
 
     signal askAi(string prompt)
     signal resumeAi(string sessionId, string prompt)
@@ -326,10 +327,10 @@ IslandPanel {
         spacing: 12
 
         // ---- Search field ----
-        Rectangle {
+        Plate {
             Layout.fillWidth: true
             implicitHeight: 52
-            radius: 999
+            radius: Theme.pill
             color: Qt.rgba(Theme.textDim.r, Theme.textDim.g, Theme.textDim.b, 0.10)
 
         RowLayout {

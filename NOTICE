@@ -37,6 +37,11 @@ hyprglass (https://github.com/hyprnux/hyprglass)
   liquid-glass/Liquid.cpp and Liquid.hpp build on them. BSD 3-Clause License, Copyright (c) 2025
   Jeremy Trufier, full text in liquid-glass/LICENSE.hyprglass.
 
+Alegreya Sans (https://github.com/huertatipografica/Alegreya-Sans)
+  shell/runes/fonts/IsolaRuneText-*.ttf are made from it by shell/runes/font.py,
+  with other figures, icons and name. SIL Open Font License 1.1, full text in
+  shell/runes/fonts/OFL-AlegreyaSans.txt.
+
 Not part of this repository, but downloaded by it: lanzaboote
 (modules/secure-boot.nix), GPL-3.0.
 

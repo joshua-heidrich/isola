@@ -11,6 +11,7 @@
 import QtQuick
 import Quickshell
 import "../theme"
+import "../services"
 
 Scope {
     id: island
@@ -26,6 +27,9 @@ Scope {
     // Layout whose children rise in one after the other on opening
     property alias cascade: cas.target
     property Item focusTarget: null
+    // What the island is about, for a look that draws it: launcher calendar
+    // weather media notifications capture passwords net bt settings power
+    property string sign: ""
     // Fullscreen layer inside the bar window that hosts all islands
     property Item host: null
     default property alias contentData: slot.data
@@ -165,8 +169,8 @@ Scope {
             y: island.expanded ? targetY : island.originRect.y
             width: island.expanded ? targetW : island.originRect.width
             height: island.expanded ? island.panelHeight : island.originRect.height
-            radius: island.expanded ? Theme.islandRadius : Theme.barStyle === "tiles" ? 16 : height / 2
-            color: Theme.bg
+            radius: island.expanded ? Theme.islandRadius : Math.min(Looks.current?.collapsed ?? 999, height / 2)
+            color: Looks.current?.panel ? "transparent" : Theme.bg
             opacity: island.fading ? 0 : 1
             Behavior on opacity { NumberAnimation { duration: 80; easing.type: Easing.OutCubic } }
             // Same frame as active windows (Hyprland active border); fades in
@@ -183,6 +187,9 @@ Scope {
             Behavior on width { enabled: island.animEnabled; Spring { kind: "smooth" } }
             Behavior on height { enabled: island.animEnabled; Spring { kind: "smooth" } }
             Behavior on radius { enabled: island.animEnabled; Spring { kind: "smooth" } }
+
+            // The look's own ground for it
+            Backing { sign: island.sign; open: island.expanded; full: Qt.size(box.targetW, island.panelHeight); radius: box.radius }
 
             // Don't let clicks inside the panel fall through to the scrim
             MouseArea { anchors.fill: parent; onClicked: {} }

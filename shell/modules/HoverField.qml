@@ -15,7 +15,7 @@ Item {
     // The field marks the current row: after a click only the light goes out
     property bool selection: false
     readonly property bool shown: active && (selection || !sense.spent || sense.pressed)
-    property real radius: 14
+    property real radius: Theme.corner(14)
     property real reach: 170
 
     anchors.fill: parent

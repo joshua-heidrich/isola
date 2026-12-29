@@ -4,7 +4,7 @@ import QtQuick
 import QtQuick.Layouts
 import "../theme"
 
-Rectangle {
+Plate {
     id: card
 
     property string title: ""
@@ -16,7 +16,7 @@ Rectangle {
     readonly property color warn: Theme.level(0.6)
 
     implicitHeight: row.implicitHeight + 32
-    radius: 20
+    radius: Theme.corner(20)
     color: Qt.rgba(warn.r, warn.g, warn.b, 0.12)
 
     RowLayout {
@@ -43,11 +43,11 @@ Rectangle {
                 font { family: Theme.font; pixelSize: Theme.fontCaption - 1 }
             }
         }
-        Rectangle {
+        Plate {
             visible: card.action !== ""
             implicitWidth: label.implicitWidth + 28
             implicitHeight: 38
-            radius: 999
+            radius: Theme.pill
             color: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.10)
             Behavior on color { ColorAnimation { duration: Theme.animFast; easing.type: Easing.OutCubic } }
             scale: area.pressed ? 0.95 : 1

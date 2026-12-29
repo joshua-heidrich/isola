@@ -21,6 +21,6 @@ ColumnLayout {
         text: fig.value
         color: Theme.text
         elide: Text.ElideRight
-        font { family: Theme.font; pixelSize: Theme.fontTitle; bold: true }
+        font { family: Theme.headFont; pixelSize: Theme.fontTitle; bold: true }
     }
 }

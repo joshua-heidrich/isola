@@ -111,14 +111,14 @@ Item {
                     columnSpacing: 14
                     Repeater {
                         model: Settings.ai ? panel.status.providers : []
-                        delegate: Rectangle {
+                        delegate: Plate {
                             id: card
                             required property var modelData
                             readonly property bool on: SystemState.aiProvider === modelData.key
                             readonly property bool usable: modelData.installed
                             Layout.fillWidth: true
                             implicitHeight: cardCol.implicitHeight + 44
-                            radius: 22
+                            radius: Theme.corner(22)
                             color: panel.cardBg
                             border { width: 2; color: on ? Theme.accent : "transparent" }
                             Behavior on border.color { ColorAnimation { duration: Theme.animBase; easing.type: Easing.OutCubic } }
@@ -213,10 +213,10 @@ Item {
                     title: "SECURITY SCAN"
                     note: "Runs on its own with every scan, and always with Claude Code, whichever provider the chats use."
                 }
-                Rectangle {
+                Plate {
                     Layout.fillWidth: true
                     implicitHeight: scanCol.implicitHeight + 48
-                    radius: 22
+                    radius: Theme.corner(22)
                     color: panel.cardBg
                     ColumnLayout {
                         id: scanCol

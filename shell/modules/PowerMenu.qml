@@ -10,6 +10,7 @@ import "../theme"
 
 IslandPanel {
     id: menu
+    sign: "power"
 
     panelWidth: 640
     panelHeight: 176
@@ -73,11 +74,11 @@ IslandPanel {
 
                     // Circular button: quiet track when idle, accent/danger
                     // fill with a spring when selected
-                    Rectangle {
+                    Plate {
                         Layout.alignment: Qt.AlignHCenter
                         implicitWidth: 66
                         implicitHeight: 66
-                        radius: 999
+                        radius: Theme.pill
                         color: btn.isSelected
                             ? (btn.danger ? Theme.danger : Theme.accent)
                             : Qt.rgba(Theme.textDim.r, Theme.textDim.g, Theme.textDim.b, 0.10)

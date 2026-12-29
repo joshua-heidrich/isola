@@ -30,10 +30,10 @@ RowLayout {
         }
     }
 
-    Rectangle {
+    Plate {
         Layout.fillWidth: true
         implicitHeight: 52
-        radius: 999
+        radius: Theme.pill
         color: Theme.card
         scale: area.pressed ? 0.97 : 1
         Behavior on scale { Spring { kind: "press" } }
@@ -44,10 +44,10 @@ RowLayout {
             anchors.leftMargin: 7
             anchors.rightMargin: 16
             spacing: 11
-            Rectangle {
+            Plate {
                 implicitWidth: 38
                 implicitHeight: 38
-                radius: 999
+                radius: Theme.pill
                 color: Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, footer.googleAccount !== "" ? 0.20 : 0.08)
                 Behavior on color { ColorAnimation { duration: Theme.animBase; easing.type: Easing.OutCubic } }
                 Text {

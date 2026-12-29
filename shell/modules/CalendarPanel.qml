@@ -19,6 +19,7 @@ import "../services"
 
 IslandPanel {
     id: cal
+    sign: "calendar"
 
     panelWidth: Theme.islandWide
     cascade: daySide
@@ -234,7 +235,7 @@ IslandPanel {
                         elide: Text.ElideRight
                     text: Qt.locale("en_US").monthName(cal.viewMonth) + " " + cal.viewYear
                         color: Theme.text
-                        font { family: Theme.font; pixelSize: Theme.islandFontSize + 6; bold: true }
+                        font { family: Theme.headFont; pixelSize: Theme.islandFontSize + 6; bold: true }
                     }
 
                     // Back to today, once it is out of sight or not selected
@@ -316,12 +317,12 @@ IslandPanel {
 
                             // Today is a filled disc, the selected day a tinted
                             // one that grows into place
-                            Rectangle {
+                            Plate {
                                 id: dayDisc
                                 anchors.centerIn: parent
                                 width: 44
                                 height: 44
-                                radius: 999
+                                radius: Theme.pill
                                 color: dayCell.isToday ? Theme.accent : Theme.hoverBg
                                 opacity: dayCell.isToday || dayCell.isSelected ? 1 : 0
                                 scale: dayCell.isToday || dayCell.isSelected ? 1 : 0.6
@@ -331,7 +332,7 @@ IslandPanel {
                             }
                             Item {
                                 anchors.fill: dayDisc
-                                HoverField { active: dcArea.containsMouse && !dayCell.isToday; radius: 999; reach: 60 }
+                                HoverField { active: dcArea.containsMouse && !dayCell.isToday; radius: Theme.pill; reach: 60 }
                             }
 
                             Text {
@@ -405,7 +406,7 @@ IslandPanel {
                         text: cal.selectedDate === cal.todayIso ? "Today" : cal.weekday(cal.selectedDate)
                         color: Theme.text
                         elide: Text.ElideRight
-                        font { family: Theme.font; pixelSize: Theme.islandFontSize + 6; bold: true }
+                        font { family: Theme.headFont; pixelSize: Theme.islandFontSize + 6; bold: true }
                     }
                     LoadChip {
                         id: state
@@ -487,7 +488,7 @@ IslandPanel {
                     Repeater {
                         model: cal.allDayEvents
 
-                        Rectangle {
+                        Plate {
                             id: chip
                             required property var modelData
                             readonly property bool multiDay: modelData.dayCount > 1
@@ -495,7 +496,7 @@ IslandPanel {
                             readonly property int maxWidth: parent.width
                             implicitWidth: Math.min(maxWidth, chipRow.implicitWidth + 26)
                             implicitHeight: 36
-                            radius: 999
+                            radius: Theme.pill
                             color: Theme.hoverBg
                             Behavior on color { ColorAnimation { duration: Theme.animBase; easing.type: Easing.OutCubic } }
 
@@ -534,7 +535,7 @@ IslandPanel {
                                     text: "Day " + chip.modelData.dayIdx + " of " + chip.modelData.dayCount
                                     color: Theme.textDim
                                     Behavior on color { ColorAnimation { duration: Theme.animBase; easing.type: Easing.OutCubic } }
-                                    font { family: Theme.font; pixelSize: Theme.fontEyebrow; bold: true; letterSpacing: 0.5 }
+                                    font { family: Theme.headFont; pixelSize: Theme.fontEyebrow; bold: true; letterSpacing: 0.5 }
                                 }
                             }
                         }
@@ -593,7 +594,7 @@ IslandPanel {
                                     visible: ev.next
                                     text: cal.nextIn
                                     color: Theme.accent
-                                    font { family: Theme.font; pixelSize: Theme.fontEyebrow; bold: true }
+                                    font { family: Theme.headFont; pixelSize: Theme.fontEyebrow; bold: true }
                                 }
                             }
                         }

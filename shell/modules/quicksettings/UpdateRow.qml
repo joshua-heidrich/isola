@@ -22,7 +22,7 @@ ColumnLayout {
     Layout.fillWidth: true
     spacing: 10
 
-    Rectangle {
+    Plate {
         Layout.fillWidth: true
         implicitHeight: 80
         radius: Theme.cardRadius
@@ -52,7 +52,7 @@ ColumnLayout {
                     anchors.centerIn: parent
                     width: 46
                     height: 46
-                    radius: 23
+                    radius: Theme.corner(23)
                     color: row.upd.fillTone
                     opacity: row.upd.fillActive ? 1 : 0
                     scale: row.upd.fillActive ? 1 : 0.8
@@ -143,12 +143,12 @@ ColumnLayout {
 
             // Action disc: accent when there is something to do, a quiet
             // track when the system is current (still runs a check + update)
-            Rectangle {
+            Plate {
                 id: actBtn
                 z: 2
                 implicitWidth: 44
                 implicitHeight: 44
-                radius: 999
+                radius: Theme.pill
                 readonly property bool quiet: row.upd.busy || row.upd.mode === "current"
                 // From the password on a run can't be stopped any more
                 opacity: actArea.enabled ? 1 : 0

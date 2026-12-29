@@ -5,7 +5,7 @@ import QtQuick.Layouts
 import "../../theme"
 import ".."
 
-Rectangle {
+Plate {
     id: row
 
     property string icon: ""
@@ -16,7 +16,7 @@ Rectangle {
 
     Layout.fillWidth: true
     implicitHeight: 42
-    radius: 999
+    radius: Theme.pill
     color: Theme.card
     HoverGlow { reach: 170 }
 

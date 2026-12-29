@@ -10,12 +10,14 @@ Item {
 
     implicitHeight: 8
 
-    Rectangle {
+    Plate {
+        kind: "sunk"
         anchors.fill: parent
         radius: 4
         color: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.10)
     }
-    Rectangle {
+    Plate {
+        kind: "fill"
         width: Math.max(parent.height, parent.width * Math.max(0, Math.min(1, meter.frac)))
         height: parent.height
         radius: 4

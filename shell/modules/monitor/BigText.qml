@@ -4,5 +4,5 @@ import "../../theme"
 
 Text {
     color: Theme.text
-    font { family: Theme.font; pixelSize: 36; bold: true }
+    font { family: Theme.headFont; pixelSize: 36; bold: true }
 }

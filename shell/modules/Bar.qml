@@ -4,18 +4,17 @@
 // genuinely morphs into its panel).
 // Strip: workspace pills | app-workspace pill ... center pill ... tools
 // pill | load pill | health pill | system pill. The pills live in bar/*, polling in
-// SystemState. Theme.barStyle makes every pill a group of drawn tiles (../tiles)
-// or of runes (../runes) instead: each place in the strip is a Slot that holds
-// one of the three, all with the same names, so the layout and the islands
-// don't care.
+// SystemState. A look (services/Looks.qml: tiles, runes, or one of the user's)
+// puts a group of its own in the place of every pill: each place in the strip
+// is a Slot that holds the one or the other, both with the same names, so the
+// layout and the islands don't care.
 // =============================================================================
 import QtQuick
 import QtQuick.Layouts
 import Quickshell
 import Quickshell.Wayland
 import "../theme"
-import "../tiles"
-import "../runes"
+import "../services"
 import "./bar"
 
 Scope {
@@ -70,8 +69,8 @@ Scope {
         const it = pillItems[name];
         const at = part !== undefined && it?.part ? it.part(part) ?? it : it;
         if (!at) return Qt.rect(0, 0, 0, 0);
-        // A rune is as high as the bar, an island starts lower
-        const inset = look === "runes" ? 12 : 0;
+        // Signs as high as the bar: an island starts lower
+        const inset = Looks.current?.inset ?? 0;
         return at.mapToItem(null, 0, inset, at.width, at.height - 2 * inset);
     }
 
@@ -83,23 +82,25 @@ Scope {
     }
 
     // One look gives way to the next while the strip is out of sight
-    property string look: "pills"
-    readonly property bool drawn: look !== "pills"
-    Component.onCompleted: look = Theme.barStyle
+    readonly property bool narrow: (Quickshell.screens[0]?.width ?? 3000) < 2300
+    Component.onCompleted: { Looks.bar = bar; Looks.use(Theme.barStyle); }
     property real veil: 0
     Connections { target: Theme; function onBarStyleChanged() { swap.restart(); } }
+    // The user's own looks are found a moment after the start
+    Connections { target: Looks; function onOwnChanged() { if (Looks.name !== Theme.barStyle) swap.restart(); } }
     SequentialAnimation {
         id: swap
         NumberAnimation { target: bar; property: "veil"; to: 1; duration: 180; easing.type: Easing.InCubic }
-        ScriptAction { script: bar.look = Theme.barStyle }
+        ScriptAction { script: Looks.use(Theme.barStyle) }
         PauseAnimation { duration: 60 }
         NumberAnimation { target: bar; property: "veil"; to: 0; duration: 420; easing.type: Easing.OutCubic }
     }
 
-    // The shade and the shine behind the runes
+    // What a look draws between the wallpaper and the bar
     LazyLoader {
-        active: bar.look === "runes" && Quickshell.screens.length > 0
-        component: Veil { screen: Quickshell.screens[0]; shown: 1 - bar.veil }
+        id: ground
+        active: !!Looks.current?.ground && Quickshell.screens.length > 0
+        component: Looks.current?.ground ?? null
     }
 
     // The window is re-created whenever the set of screens changes: on
@@ -130,20 +131,19 @@ Scope {
         screen: Quickshell.screens[0]
         property alias islandHost: islandHost
 
-        // A place in the strip: a pill, or the tiles or runes in its stead
+        // A place in the strip: a pill, or what the look has in its stead
         component Slot: Loader {
             id: slot
             property string name
             property Component pill
-            property Component tiles
-            property Component runes
+            property string part            // its name in a Look.qml
             readonly property real restWidth: item?.restWidth ?? width
-            sourceComponent: ({ tiles: tiles, runes: runes })[bar.look] ?? pill
+            sourceComponent: Looks.current?.[part] ?? pill
             onLoaded: if (name !== "") bar.registerPill(name, item)
             // Hidden while its island is open: that IS the pill then
             readonly property bool away: name !== "" && bar.hiddenPill === name
             opacity: away ? 0 : 1
-            enabled: !(away && bar.drawn)
+            enabled: !(away && Looks.drawn)
             Behavior on opacity { NumberAnimation { duration: Theme.animFast; easing.type: Easing.OutCubic } }
         }
 
@@ -197,7 +197,7 @@ Scope {
             // them the song gives way first, then the strip gets smaller
             readonly property real wanted: wsPills.width + centerPill.width + toolsPill.restWidth + stats.natural + sysPill.width
                 + 32 + 2 * centerGap + 2 * pillRow.spacing
-            property real fit: bar.drawn ? Math.max(0.6, Math.min(1, win.width / wanted)) : 1
+            property real fit: Looks.drawn ? Math.max(0.6, Math.min(1, win.width / wanted)) : 1
             Behavior on fit { Spring { kind: "smooth" } }
             width: win.width / fit
             height: Theme.barHeight / fit
@@ -236,16 +236,16 @@ Scope {
                 anchors.fill: parent
                 anchors.leftMargin: 16
                 anchors.rightMargin: 16
-                spacing: ({ tiles: 18, runes: 22 })[bar.look] ?? 8
+                spacing: Looks.current?.spacing ?? 8
 
-                Slot { id: wsPills; pill: Component { WorkspacePills {} } tiles: Component { SpaceTiles {} }
-                runes: Component { SpaceRunes {} } }
+                Slot { id: wsPills; part: "spaces"; pill: Component { WorkspacePills {} } }
 
                 // Spacer pushing the right side to the right
                 Item { Layout.fillWidth: true }
 
                 Slot {
                     id: toolsPill
+                    part: "tools"
                     name: "capture"
                     pill: Component {
                         ToolsPill {
@@ -255,8 +255,6 @@ Scope {
                             onCaptureRequested: bar.captureRequested()
                         }
                     }
-                    tiles: Component { ToolTiles { shell: bar; stowed: bar.quickSettingsOpen } }
-                    runes: Component { ToolRunes { shell: bar; stowed: bar.quickSettingsOpen } }
                 }
 
                 // Load and health. They slide left (and the pills before them)
@@ -283,6 +281,7 @@ Scope {
 
                     Slot {
                         id: healthPill
+                        part: "health"
                         anchors { right: parent.right; rightMargin: stats.slide; verticalCenter: parent.verticalCenter }
                         pill: Component {
                             HealthPill {
@@ -294,11 +293,10 @@ Scope {
                                 onSecurityClicked: bar.securityRequested()
                             }
                         }
-                        tiles: Component { HealthTiles { shell: bar; present: !stats.stowed; enabled: present } }
-                        runes: Component { HealthRunes { shell: bar; present: !stats.stowed; enabled: present } }
                     }
                     Slot {
                         id: loadPill
+                        part: "load"
                         anchors { right: healthPill.left; rightMargin: pillRow.spacing; verticalCenter: parent.verticalCenter }
                         pill: Component {
                             LoadPill {
@@ -307,17 +305,14 @@ Scope {
                                 onClicked: vital => bar.activityRequested(vital)
                             }
                         }
-                        tiles: Component { LoadTiles { shell: bar; present: !stats.stowed; enabled: present } }
-                        runes: Component { LoadRunes { shell: bar; present: !stats.stowed; enabled: present } }
                     }
                 }
 
                 Slot {
                     id: sysPill
+                    part: "system"
                     name: "right"
                     pill: Component { SystemPill { onClicked: page => bar.settingsRequested(page) } }
-                    tiles: Component { SystemTiles { shell: bar } }
-                    runes: Component { SystemRunes { shell: bar } }
                 }
             }
 
@@ -325,6 +320,7 @@ Scope {
             // notification/launcher islands and hides while one of them is open
             Slot {
                 id: centerPill
+                part: "center"
                 name: "center"
                 x: strip.centerX(strip.rightLimit)
                 anchors.verticalCenter: parent.verticalCenter
@@ -338,8 +334,6 @@ Scope {
                         onNotificationsRequested: bar.notificationsRequested()
                     }
                 }
-                tiles: Component { CenterTiles { shell: bar; notifStore: bar.notifStore; textRoom: win.width < 2300 ? 110 : 178 } }
-                runes: Component { CenterRunes { shell: bar; notifStore: bar.notifStore; textRoom: win.width < 2300 ? 118 : 210 } }
             }
         }
 

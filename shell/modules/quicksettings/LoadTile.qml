@@ -8,7 +8,7 @@ import QtQuick.Shapes
 import "../../theme"
 import ".."
 
-Rectangle {
+Plate {
     id: tile
 
     property string icon: ""
@@ -72,13 +72,13 @@ Rectangle {
                 Layout.fillWidth: true
                 text: tile.load + "%"
                 color: Theme.text
-                font { family: Theme.font; pixelSize: Theme.fontTitle; bold: true }
+                font { family: Theme.headFont; pixelSize: Theme.fontTitle; bold: true }
             }
             Text {
                 Layout.fillWidth: true
                 text: tile.label
                 color: Theme.textDim
-                font { family: Theme.font; pixelSize: Theme.fontEyebrow }
+                font { family: Theme.headFont; pixelSize: Theme.fontEyebrow }
             }
         }
     }

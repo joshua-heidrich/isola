@@ -84,9 +84,9 @@ Scope {
                         Component.onCompleted: scale = 1
                         Behavior on scale { Spring { kind: "sheet" } }
 
-                        Rectangle {
+                        Plate {
                             anchors.fill: parent
-                            radius: 999
+                            radius: Theme.pill
                             color: pc.current.danger ? Theme.danger : Theme.accent
                             scale: confirmArea.pressed ? 0.9
                                 : (confirmArea.containsMouse ? 1.06 : 1)
@@ -96,7 +96,7 @@ Scope {
                                 anchors.centerIn: parent
                                 text: pc.current.icon
                                 color: pc.current.danger ? Theme.dangerFg : Theme.accentFg
-                                font { family: Theme.font; pixelSize: 72 }
+                                font { family: Theme.headFont; pixelSize: 72 }
                             }
                             MouseArea {
                                 id: confirmArea
@@ -111,7 +111,7 @@ Scope {
                         Layout.alignment: Qt.AlignHCenter
                         text: "Click again to " + pc.current.label
                         color: Theme.scrimInk
-                        font { family: Theme.font; pixelSize: Theme.fontTitle; bold: true }
+                        font { family: Theme.headFont; pixelSize: Theme.fontTitle; bold: true }
                     }
                     Text {
                         Layout.alignment: Qt.AlignHCenter

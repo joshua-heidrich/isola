@@ -1,6 +1,6 @@
-// Detail page: how everything looks. Drawn previews for the surface, the bar
-// (pills, tiles or runes), the theme, the CRT filter and the contrast of opaque surfaces (LookTile), then
-// the display: scale (whole desktop, like GNOME's setting), rounded corners
+// Detail page: how everything looks. Drawn previews for the surface, the
+// design (pills, tiles, runes, the user's own), the theme, the CRT filter and the
+// contrast of opaque surfaces (LookTile), then the display: scale (whole desktop, like GNOME's setting), rounded corners
 // and HDR. State comes from the watched state files; the scripts set it.
 // HDR and scale end up in the one monitor rule (monitor_apply in lib.sh).
 import QtQuick
@@ -8,6 +8,7 @@ import QtQuick.Layouts
 import Quickshell
 import Quickshell.Io
 import "../../theme"
+import "../../services"
 import ".."
 
 QsPage {
@@ -68,13 +69,24 @@ QsPage {
         }
     }
 
-    Eyebrow { Layout.leftMargin: 6; Layout.topMargin: 12; text: "BAR" }
-    RowLayout {
+    Eyebrow { Layout.leftMargin: 6; Layout.topMargin: 12; text: "DESIGN" }
+    GridLayout {
         Layout.fillWidth: true
-        spacing: 8
-        LookTile { kind: "pills"; label: "Pills"; on: Theme.barStyle === "pills"; onClicked: page.run("bar-style.sh", "pills") }
-        LookTile { kind: "tiles"; label: "Tiles"; on: Theme.barStyle === "tiles"; onClicked: page.run("bar-style.sh", "tiles") }
-        LookTile { kind: "runes"; label: "Runes"; on: Theme.barStyle === "runes"; onClicked: page.run("bar-style.sh", "runes") }
+        columns: 3
+        columnSpacing: 8
+        rowSpacing: 8
+        Repeater {
+            model: page.current ? Looks.names : []
+            LookTile {
+                required property string modelData
+                kind: modelData
+                look: Looks.load(modelData)
+                visible: modelData === "pills" || look !== null
+                label: look?.label ?? "Pills"
+                on: Theme.barStyle === modelData
+                onClicked: page.run("bar-style.sh", modelData)
+            }
+        }
     }
 
     // Five equal tiles under three headings

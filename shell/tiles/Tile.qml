@@ -25,6 +25,7 @@ Item {
     property color skyBottom: t.bottom
     property real radius: 16
     property bool clickable: true
+    property bool bare: false                // only the scene, without glass and frame (TilePanel.qml)
     Behavior on hue { ColorAnimation { duration: 400; easing.type: Easing.OutCubic } }
     Behavior on sat { NumberAnimation { duration: 400; easing.type: Easing.OutCubic } }
     default property alias scene: stage.data
@@ -48,6 +49,7 @@ Item {
     TapHandler { id: press; enabled: tile.clickable; onTapped: tile.clicked() }
 
     RectangularShadow {
+        visible: !tile.bare
         anchors.fill: body
         y: 0
         offset: Qt.vector2d(0, 2 + 3 * tile.live)
@@ -71,6 +73,7 @@ Item {
 
         // The rim: a hairline that catches the light above and fades below
         Rectangle {
+            visible: !tile.bare
             anchors.fill: parent
             radius: tile.radius
             antialiasing: true
@@ -82,6 +85,7 @@ Item {
         }
         ClippingRectangle {
             id: face
+            visible: !tile.bare
             anchors.fill: parent
             anchors.margins: 1
             radius: tile.radius - 1
@@ -91,7 +95,8 @@ Item {
                 gradient: Gradient { GradientStop { position: 0; color: tile.skyTop } GradientStop { position: 1; color: tile.skyBottom } }
             }
             // In the tile's own coordinates, whatever the rim takes
-            Item { id: stage; x: -1; y: -1; width: tile.width; height: tile.height }
+            Item { id: glass; x: -1; y: -1; width: tile.width; height: tile.height
+                Item { id: stage; parent: tile.bare ? body : glass; width: tile.width; height: tile.height } }
             // The reflection
             Glow { x: (0.5 + 0.5 * tile.px) * tile.width; y: (0.5 + 0.5 * tile.py) * tile.height - 8; r: 58; color: Theme.lightBase ? "white" : tile.t.glow; core: Theme.lightBase ? 0.5 : 0.20; opacity: tile.live }
         }

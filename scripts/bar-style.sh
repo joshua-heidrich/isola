@@ -1,16 +1,25 @@
 #!/usr/bin/env bash
-# Look of the bar (Quick Settings > Appearance > Bar):
-#   bar-style.sh pills|tiles|runes     set
+# Look of the shell (Quick Settings > Appearance > Design):
+#   bar-style.sh pills|tiles|runes     set; or the name of a look of your own,
+#                                      a folder in ~/.config/isola/looks
 #   bar-style.sh [toggle]              the next one
 # State: ~/.local/state/quickshell/bar-style. Quickshell watches it
-# (Theme.barStyle) and swaps the bar's content itself (Bar.qml).
+# (Theme.barStyle) and swaps bar, islands and sheets itself (Looks.qml).
 set -euo pipefail
 . "$HOME/.config/isola/scripts/lib.sh"
 
+looks=(pills tiles runes)
+for f in "$HOME"/.config/isola/looks/*/Look.qml; do
+  [ -e "$f" ] && looks+=("$(basename "$(dirname "$f")")")
+done
 state=$(state_get bar-style pills)
-case "${1:-toggle}" in
-  pills|tiles|runes) state=$1 ;;
-  toggle) case "$state" in pills) state=tiles ;; tiles) state=runes ;; *) state=pills ;; esac ;;
-  *) echo "usage: bar-style.sh [toggle|pills|tiles|runes]" >&2; exit 2 ;;
-esac
-state_set bar-style "$state"
+want=${1:-toggle}
+if [ "$want" = toggle ]; then
+  want=pills
+  for i in "${!looks[@]}"; do
+    [ "${looks[$i]}" = "$state" ] && want=${looks[$(((i + 1) % ${#looks[@]}))]}
+  done
+elif [[ " ${looks[*]} " != *" $want "* ]]; then
+  echo "usage: bar-style.sh [toggle|$(IFS='|'; echo "${looks[*]}")]" >&2; exit 2
+fi
+state_set bar-style "$want"

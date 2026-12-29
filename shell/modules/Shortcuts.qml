@@ -85,6 +85,7 @@ Scope {
 
         ModalSheet {
             id: win
+            sign: "shortcuts"
             WlrLayershell.namespace: "shortcuts"
 
             readonly property color capBg: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.10)
@@ -113,7 +114,7 @@ Scope {
                     Text {
                         text: "Shortcuts"
                         color: Theme.text
-                        font { family: Theme.font; pixelSize: Theme.fontDisplay; bold: true }
+                        font { family: Theme.headFont; pixelSize: Theme.fontDisplay; bold: true }
                     }
                     Text {
                         text: sc.query === ""
@@ -171,7 +172,7 @@ Scope {
                     opacity: body.contentY > 4 ? 1 : 0
                     Behavior on opacity { NumberAnimation { duration: Theme.animFast; easing.type: Easing.OutCubic } }
                     gradient: Gradient {
-                        GradientStop { position: 0.0; color: Qt.rgba(Theme.base.r, Theme.base.g, Theme.base.b, 0.9) }
+                        GradientStop { position: 0.0; color: Theme.skin.ground ?? Qt.rgba(Theme.base.r, Theme.base.g, Theme.base.b, 0.9) }
                         GradientStop { position: 1.0; color: "transparent" }
                     }
                 }
@@ -193,12 +194,12 @@ Scope {
 
                             Repeater {
                                 model: column.modelData
-                                delegate: Rectangle {
+                                delegate: Plate {
                                     id: card
                                     required property var modelData
                                     Layout.fillWidth: true
                                     implicitHeight: cardCol.implicitHeight + 40
-                                    radius: 22
+                                    radius: Theme.corner(22)
                                     color: win.cardBg
 
                                     ColumnLayout {
@@ -224,7 +225,7 @@ Scope {
                                                 Layout.fillWidth: true
                                                 implicitHeight: Math.max(40, combosRow.implicitHeight + 8)
 
-                                                HoverField { anchors.leftMargin: -10; anchors.rightMargin: -10; radius: 12 }
+                                                HoverField { anchors.leftMargin: -10; anchors.rightMargin: -10; radius: Theme.corner(12) }
 
                                                 RowLayout {
                                                     anchors.fill: parent
@@ -263,7 +264,7 @@ Scope {
                                                                     spacing: 4
                                                                     Repeater {
                                                                         model: combo.modelData
-                                                                        delegate: Rectangle {
+                                                                        delegate: Plate {
                                                                             id: cap
                                                                             required property string modelData
                                                                             required property int index
@@ -321,7 +322,7 @@ Scope {
                             anchors.horizontalCenter: parent.horizontalCenter
                             text: "󰌌"
                             color: Theme.textDim
-                            font { family: Theme.font; pixelSize: 56 }
+                            font { family: Theme.headFont; pixelSize: 56 }
                         }
                         Text {
                             anchors.horizontalCenter: parent.horizontalCenter

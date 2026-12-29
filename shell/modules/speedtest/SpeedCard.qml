@@ -8,7 +8,7 @@ import "../../theme"
 import ".."
 import "../monitor"
 
-Rectangle {
+Plate {
     id: card
 
     property string label: ""
@@ -31,7 +31,7 @@ Rectangle {
     Layout.fillWidth: true
     Layout.fillHeight: true
     Layout.preferredWidth: 1
-    radius: 24
+    radius: Theme.corner(24)
     color: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, live ? 0.09 : 0.05)
     Behavior on color { ColorAnimation { duration: Theme.animSheet; easing.type: Easing.OutCubic } }
 

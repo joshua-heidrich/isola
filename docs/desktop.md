@@ -179,11 +179,25 @@ The cards of the quick settings are `Theme.card` (sliders `Theme.cardTrack`),
 a deeper shade of the accent laid on thinly, so they carry the hue of the
 theme instead of turning gray.
 
-The bar has three looks: pills, tiles and runes (`bar-style.sh`, Quick
-Settings › Appearance › Bar, `Theme.barStyle`). Every place in the strip is a
-`Slot` in `Bar.qml` that holds a pill (`modules/bar/`), a group of tiles
-(`shell/tiles/*Tiles.qml`) or of runes (`shell/runes/*Runes.qml`); all answer to
-the same names, so layout and islands are the same for the three.
+The shell has three designs: pills, tiles and runes (`bar-style.sh`, Quick
+Settings › Appearance › Design, `Theme.barStyle`). A design covers the bar, the
+islands and the sheets. Pills are the shell itself; every other design is a
+folder with a `Look.qml` that `services/Looks.qml` loads:
+
+| Property | |
+|---|---|
+| `label`, `preview` | name and picture in the settings; the picture is told `on` |
+| `spaces`, `tools`, `health`, `load`, `system`, `center` | the groups of the bar, each a `Component`. A `Slot` in `Bar.qml` shows it in place of the pill; it answers to the same names (`pillRect`, `pillHome`) |
+| `spacing`, `inset`, `collapsed` | gaps in the strip, where islands start below its top, the radius an island grows from |
+| `panel` | the ground of an island or a sheet. Gets `sign` (what it shows: `calendar`, `weather` …), `open`, `sheet`, `full` (its final size) and `radius` (`Backing.qml`) |
+| `ground` | a surface of its own behind the bar, if it needs one |
+| `skin` | overrides for `Theme`: any color, `font`, `headFont`, `islandRadius`, `corner` (the largest radius of a card), `pill`, `ground` (what lists fade into) |
+| `skin.shade`, `skin.trim` | how a surface in an island is filled, `(color, plate) => [top, bottom]`, and what is drawn on it. All cards, buttons and tracks are a `Plate.qml` |
+
+What a design leaves out stays as in the pills. Designs of your own go to
+`~/.config/isola/looks/<name>/Look.qml` and show up in the settings after a
+restart of the shell. They can use its parts: `import qs.theme`, `qs.services`,
+`qs.tiles`. An error in one is logged (`Look <name>: …`) and the pills stay.
 
 A tile is a drawing of what it stands for,
 with the value printed on it: an open parcel for updates, a fan for the GPU, a
@@ -201,6 +215,10 @@ record in its sleeve for the song. All of them share a few parts:
   tile (`live`, 0 to 1).
 - Clock and weather show the real sky: `Sun.js` works out where the sun or the
   moon stands from the date and `isola.weather`.
+- `TilePanel.qml` is the ground of an island: the material of a tile, and its
+  drawing large in the upper corner (`Tile.bare`: the scene without the frame).
+  `TileTrim.qml` puts the light on the surfaces: buttons stand out, tracks and
+  text fields are carved in.
 - An island grows out of the tile that was clicked and takes the place of the
   whole group (`IslandPanel.anchorRect`). On a screen too narrow for all tiles
   the song gets shorter, then the strip smaller.
@@ -220,6 +238,14 @@ the empty middle of the sign.
 - `Veil.qml` is a surface of its own below the windows: a shade from the top
   edge that keeps the runes legible on any picture, and one shine that glides to
   the sign under the pointer (`services/BarLight.qml`).
+- `font.py` makes the fonts of islands and sheets: Isola Rune for headings, from
+  the alphabet of `runes.py`, and Isola Rune Text, which is Alegreya Sans (SIL
+  Open Font License, `fonts/OFL-AlegreyaSans.txt`) under a name of its own. Both
+  hold every icon of the shell redrawn with the same nib, at its Nerd Font
+  codepoint.
+- `RunePanel.qml` frames an island with strokes that cross at the corners, its
+  rune large and faint behind the content. `RuneTrim.qml` draws surfaces without
+  edges: what is on glows in the middle and runs out to both sides.
 
 When an island opens, its content stands still on the screen while the box
 uncovers it, and the parts rise into place one after the other within about
@@ -436,7 +462,8 @@ at the lower edge (`EdgeFade.qml`).
     - *Solid*: opaque, 4px accent frame on the active window and open
       islands.
     - *Flat*: opaque and frameless; inactive windows dim slightly instead.
-  - **Bar** — pills, tiles with drawings, or runes (`bar-style.sh`)
+  - **Design** — of bar, islands and sheets: pills, tiles with drawings, runes,
+    or one of your own (`bar-style.sh`)
   - **Contrast** — for solid and flat: pure black/white surfaces vs. the
     wallpaper color (`toggle-contrast.sh`)
   - **Dark / light** — regenerates the matugen palette for the other

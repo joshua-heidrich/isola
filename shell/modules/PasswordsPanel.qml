@@ -17,6 +17,7 @@ import "../theme"
 
 IslandPanel {
     id: vault
+    sign: "passwords"
 
     readonly property int rowH: 60
     readonly property int maxRows: 7
@@ -182,7 +183,7 @@ IslandPanel {
                 color: Theme.textDim
                 opacity: vault.status === "" ? 1 : 0
                 Behavior on opacity { NumberAnimation { duration: Theme.animBase; easing.type: Easing.OutCubic } }
-                font { family: Theme.font; pixelSize: Theme.fontEyebrow }
+                font { family: Theme.headFont; pixelSize: Theme.fontEyebrow }
             }
         }
 
@@ -241,7 +242,7 @@ IslandPanel {
                     width: list.width
                     height: vault.rowH
 
-                    HoverField { selection: true; active: row.current && vault.status === ""; radius: 16 }
+                    HoverField { selection: true; active: row.current && vault.status === ""; radius: Theme.corner(16) }
                     HoverHandler { onHoveredChanged: if (hovered) list.currentIndex = row.index }
                     // Mouse mirrors the keys: left = password, right = account, middle = reveal
                     TapHandler {
@@ -264,10 +265,10 @@ IslandPanel {
                         spacing: 14
 
                         // Letter disc: the site's initial, becomes a check while copied
-                        Rectangle {
+                        Plate {
                             Layout.preferredWidth: 40
                             Layout.preferredHeight: 40
-                            radius: 13
+                            radius: Theme.corner(13)
                             color: row.copied ? Theme.accent
                                 : Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, row.current ? 0.22 : 0.12)
                             Behavior on color { ColorAnimation { duration: Theme.animBase; easing.type: Easing.OutCubic } }
@@ -326,7 +327,7 @@ IslandPanel {
                             Behavior on color { ColorAnimation { duration: Theme.animBase; easing.type: Easing.OutCubic } }
                             opacity: row.copied || row.current ? 1 : 0
                             Behavior on opacity { NumberAnimation { duration: Theme.animFast; easing.type: Easing.OutCubic } }
-                            font { family: Theme.font; pixelSize: Theme.fontEyebrow; bold: row.copied }
+                            font { family: Theme.headFont; pixelSize: Theme.fontEyebrow; bold: row.copied }
                         }
                     }
                 }
@@ -388,14 +389,14 @@ IslandPanel {
                 color: Theme.accent
                 opacity: parent.counting ? 1 : 0
                 Behavior on opacity { NumberAnimation { duration: Theme.animBase; easing.type: Easing.OutCubic } }
-                font { family: Theme.font; pixelSize: Theme.fontEyebrow; bold: true }
+                font { family: Theme.headFont; pixelSize: Theme.fontEyebrow; bold: true }
             }
             // The draining hairline
             Rectangle {
                 anchors.left: parent.left
                 anchors.bottom: parent.bottom
                 height: 3
-                radius: 999
+                radius: Theme.pill
                 width: parent.width * vault.drain
                 color: Theme.accent
                 opacity: parent.counting ? 1 : 0
