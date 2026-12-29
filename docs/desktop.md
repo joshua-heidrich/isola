@@ -47,7 +47,7 @@ the login screen leaves it out.
   How Isola's own were made: `assets/wallpapers/`. Every scene is a function
   of the moment in its loop, the still version is moment 0, so switching
   between the two shows no seam. They need Python with numpy, pillow and
-  moderngl (a GPU), ffmpeg, and Blender for the coast.
+  moderngl (a GPU), ffmpeg, and Blender for the coast and the city.
 
 - **Autostart = user units** (`systemd.user.services` in `modules/home.nix`, all
   `WantedBy=graphical-session.target` and Hyprland-only via

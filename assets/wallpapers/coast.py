@@ -2,425 +2,24 @@
 their villages and a sailing boat, each photographed on its own for sea.py,
 which puts them into the sea.
 
-Usage: blender -b -P assets/wallpapers/coast.py -- <directory> <dusk|storm> [samples]
-
-Writes <directory>/<mood>-<plate>.npz: what the camera sees (linear light,
-premultiplied), how far away it is, and which part of the view it covers.
-One unit is about 20 m.
+Usage: blender -b -P assets/wallpapers/coast.py -- <directory> <dusk|storm> [samples] [plate,plate]
 """
-import math
-import os
 import sys
-import tempfile
+from pathlib import Path
 
-import bpy
-import numpy as np
-import OpenImageIO
 from mathutils import Vector
 
-args = sys.argv[sys.argv.index("--") + 1:]
-OUT, MOOD = args[0], args[1]
-SAMPLES = int(args[2]) if len(args) > 2 else 96
-STORM = MOOD == "storm"
-D, EYE = 14.0, 0.50                   # the camera: this far before the origin, this high
-
-bpy.ops.wm.read_factory_settings(use_empty=True)
-scene = bpy.context.scene
-rng = np.random.default_rng(11)
-
-
-def lin(h, k=1.0):
-    c = [int(h[i:i + 2], 16) / 255 for i in (1, 3, 5)]
-    return [k * (v / 12.92 if v <= 0.04045 else ((v + 0.055) / 1.055) ** 2.4) for v in c]
-
-
-class Nodes:
-    """Short hand for shader trees"""
-
-    def __init__(self, tree):
-        self.tree = tree
-        tree.nodes.clear()
-
-    def add(self, kind, **inputs):
-        n = self.tree.nodes.new("ShaderNode" + kind)
-        for k, v in inputs.items():
-            self.put(n, k.replace("_", " "), v)
-        return n
-
-    def put(self, node, key, v):
-        key = int(key) if key.isdigit() else key
-        if isinstance(v, bpy.types.NodeSocket):
-            self.tree.links.new(v, node.inputs[key])
-        elif isinstance(v, (list, tuple)) and len(v) == 3 and node.inputs[key].type == "RGBA":
-            node.inputs[key].default_value = (*v, 1)
-        else:
-            node.inputs[key].default_value = v
-
-    def math(self, op, a, b=0.0, c=0.0):
-        n = self.tree.nodes.new("ShaderNodeMath")
-        n.operation = op
-        for i, v in enumerate((a, b, c)):
-            self.put(n, str(i), v)
-        return n.outputs[0]
-
-    def sum(self, *terms):
-        out = terms[0]
-        for t in terms[1:]:
-            out = self.math("ADD", out, t)
-        return out
-
-    def mul(self, *terms):
-        out = terms[0]
-        for t in terms[1:]:
-            out = self.math("MULTIPLY", out, t)
-        return out
-
-    def step(self, v, lo, hi):
-        """0 at lo, 1 at hi, smooth between (hi may be below lo)"""
-        n = self.tree.nodes.new("ShaderNodeMapRange")
-        n.interpolation_type = "SMOOTHSTEP"
-        flip = hi < lo
-        for key, x in ((0, v), (1, min(lo, hi)), (2, max(lo, hi)), (3, 1.0 if flip else 0.0), (4, 0.0 if flip else 1.0)):
-            self.put(n, str(key), x)
-        return n.outputs[0]
-
-    def vec(self, op, a, b):
-        n = self.tree.nodes.new("ShaderNodeVectorMath")
-        n.operation = op
-        self.put(n, "0", a)
-        self.put(n, "1", b)
-        return n.outputs["Value" if op in ("DOT_PRODUCT", "LENGTH", "DISTANCE") else "Vector"]
-
-    def xyz(self, v):
-        n = self.add("SeparateXYZ", Vector=v)
-        return [n.outputs[i] for i in range(3)]
-
-    def join(self, x, y, z):
-        return self.add("CombineXYZ", X=x, Y=y, Z=z).outputs[0]
-
-    def mix(self, fac, a, b):
-        n = self.tree.nodes.new("ShaderNodeMixRGB")
-        for i, v in enumerate((fac, a, b)):
-            self.put(n, str(i), v)
-        return n.outputs[0]
-
-    def noise(self, at, scale, detail=2.0, rough=0.5, stretch=None, **more):
-        if stretch:
-            m = self.add("Mapping", Vector=at)
-            m.inputs["Scale"].default_value = stretch
-            at = m.outputs[0]
-        return self.add("TexNoise", Vector=at, Scale=scale, Detail=detail, Roughness=rough, **more).outputs[0]
-
-    def ramp(self, fac, stops, mode=None):
-        n = self.tree.nodes.new("ShaderNodeValToRGB")
-        n.color_ramp.interpolation = mode or ("B_SPLINE" if len(stops) > 3 else "EASE")
-        el = n.color_ramp.elements
-        while len(el) < len(stops):
-            el.new(0.5)
-        for e, (pos, color) in zip(el, stops):
-            e.position = pos
-            e.color = (*lin(color), 1)
-        self.tree.links.new(fac, n.inputs[0])
-        return n.outputs[0]
-
-    def out(self, shader, kind="OutputMaterial"):
-        self.tree.links.new(shader, self.tree.nodes.new("ShaderNode" + kind).inputs[0])
-
-
-def material(name):
-    m = bpy.data.materials.new(name)
-    m.use_nodes = True
-    return m, Nodes(m.node_tree)
-
-
-def place(obj, mat, loc=(0, 0, 0), scale=(1, 1, 1), smooth=True):
-    obj.location, obj.scale = loc, scale
-    obj.data.materials.append(mat)
-    for p in obj.data.polygons:
-        p.use_smooth = smooth
-    return obj
-
-
-def mesh(name, verts, faces):
-    m = bpy.data.meshes.new(name)
-    m.from_pydata(verts, [], faces)
-    obj = bpy.data.objects.new(name, m)
-    scene.collection.objects.link(obj)
-    return obj
-
-
-def lathe(name, profile, steps=256):
-    """A body of revolution around z from (radius, height) points"""
-    verts = [(r * math.cos(a), r * math.sin(a), z) for r, z in profile
-             for a in (2 * math.pi * i / steps for i in range(steps))]
-    faces = [(j * steps + i, j * steps + (i + 1) % steps, (j + 1) * steps + (i + 1) % steps, (j + 1) * steps + i)
-             for j in range(len(profile) - 1) for i in range(steps)]
-    return mesh(name, verts, faces)
-
-
-# ---- Light: what is left of the evening, or a covered sky ----
-world = bpy.data.worlds.new("sky")
-world.use_nodes = True
-scene.world = world
-n = Nodes(world.node_tree)
-_, toward, up = n.xyz(n.add("TexCoord").outputs["Generated"])
-up = n.math("MAXIMUM", up, 0.0)
-if STORM:
-    color, power = n.ramp(up, [(0.0, "#5c6b72"), (0.25, "#39454f"), (1.0, "#2a333d")]), 0.42
-else:
-    warm = n.ramp(n.math("POWER", up, 0.5), [(0.0, "#ff8a50"), (0.2, "#a8566a"), (0.45, "#39406e"), (0.8, "#141c3c")])
-    cool = n.ramp(n.math("POWER", up, 0.5), [(0.0, "#4a4a72"), (0.4, "#2b3560"), (0.8, "#141c3c")])
-    color, power = n.mix(n.step(toward, -0.35, 0.45), cool, warm), 0.75
-n.out(n.add("Background", Color=color, Strength=power).outputs[0], "OutputWorld")
-
-
-# ---- Islands: hills worn down by water, dark against the evening ----
-table = rng.random((256, 256))
-
-
-def slope_noise(u, v):
-    """Smooth noise and its two derivatives"""
-    i, j = np.floor(u).astype(int), np.floor(v).astype(int)
-    s, t = u - i, v - j
-    a, b = table[j & 255, i & 255], table[j & 255, (i + 1) & 255]
-    c, d = table[(j + 1) & 255, i & 255], table[(j + 1) & 255, (i + 1) & 255]
-    fs, ft = s ** 3 * (s * (s * 6 - 15) + 10), t ** 3 * (t * (t * 6 - 15) + 10)
-    ds, dt = 30 * s * s * (s * (s - 2) + 1), 30 * t * t * (t * (t - 2) + 1)
-    k = a - b - c + d
-    return a + (b - a) * fs + (c - a) * ft + k * fs * ft, ds * (b - a + k * ft), dt * (c - a + k * fs)
-
-
-def worn(u, v, octaves=11):
-    """Terrain with ridges and gullies: detail gathers where it is flat and
-    leaves the steep faces clean, as erosion does"""
-    out, amp, total, du, dv = 0.0, 1.0, 0.0, 0.0, 0.0
-    for _ in range(octaves):
-        h, a, b = slope_noise(u, v)
-        sharp = 1 - np.abs(2 * h - 1)
-        sign = -np.sign(2 * h - 1) * 2
-        du, dv = du + amp * a * sign * 0.55, dv + amp * b * sign * 0.55
-        out = out + amp * sharp / (1 + du * du + dv * dv)
-        total += amp
-        amp *= 0.52
-        u, v = 1.6 * u - 1.2 * v + 17.3, 1.2 * u + 1.6 * v + 9.1
-    return out / total
-
-
-def settle(z, dx, dy, steep):
-    """What stands steeper than rock holds comes down: no needles, no walls"""
-    z = z.copy()
-    for _ in range(2):
-        for step in (32, 16, 8, 4, 2, 1, 1, 1):
-            for i, j in ((0, 1), (1, 0), (1, 1), (1, -1)):
-                i, j = i * step, j * step
-                rise = steep * math.hypot(i * dy, j * dx)
-                for a, b in ((i, j), (-i, -j)):
-                    z = np.minimum(z, np.roll(z, (a, b), (0, 1)) + rise)
-    return z
-
-
-def plain(name, color, glow=0.0):
-    mat, n = material(name)
-    n.out(n.add("Emission", Color=lin(color), Strength=glow).outputs[0] if glow
-          else n.add("BsdfDiffuse", Color=lin(color)).outputs[0])
-    return mat
-
-
-def solid(name, verts, faces, mat, smooth=False):
-    """Mesh from arrays"""
-    return place(mesh(name, np.asarray(verts, float).tolist(), [list(map(int, f)) for f in faces]), mat, smooth=smooth)
-
-
-class Shape:
-    """Collects simple bodies into one mesh"""
-
-    def __init__(self):
-        self.v, self.f = [], []
-
-    def add(self, verts, faces):
-        k = len(self.v)
-        self.v += [tuple(p) for p in verts]
-        self.f += [[k + i for i in f] for f in faces]
-
-    def box(self, at, size, turn=0.0, roof=0.0):
-        """Standing on `at`; `roof` adds a gable of that height instead of the box"""
-        w, d, h = (s / 2 for s in size)
-        c, s = math.cos(turn), math.sin(turn)
-        put = lambda x, y, z: (at[0] + c * x - s * y, at[1] + s * x + c * y, at[2] + z)  # noqa: E731
-        if roof:
-            self.add([put(-w, -d, 0), put(w, -d, 0), put(w, d, 0), put(-w, d, 0), put(-w, 0, roof), put(w, 0, roof)],
-                     [(0, 1, 5, 4), (2, 3, 4, 5), (0, 4, 3), (1, 2, 5)])
-        else:
-            self.add([put(a, b, z) for z in (0, 2 * h) for a, b in ((-w, -d), (w, -d), (w, d), (-w, d))],
-                     [(0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7), (4, 5, 6, 7)])
-
-    def rod(self, a, b, r0, r1=None, sides=8):
-        a, b = np.array(a, float), np.array(b, float)
-        t = (b - a) / np.linalg.norm(b - a)
-        p = np.cross(t, (0, 1, 0) if abs(t[1]) < 0.9 else (1, 0, 0))
-        p /= np.linalg.norm(p)
-        q = np.cross(t, p)
-        ring = [math.cos(k) * p + math.sin(k) * q for k in np.arange(sides) * 2 * math.pi / sides]
-        self.add([a + r0 * e for e in ring] + [b + (r0 if r1 is None else r1) * e for e in ring],
-                 [(k, (k + 1) % sides, sides + (k + 1) % sides, sides + k) for k in range(sides)])
-
-
-# ---- Trees: a few models, strewn over the hills by the thousand ----
-def leaves():
-    mat, n = material("leaves")
-    pick = n.add("ObjectInfo").outputs["Random"]
-    color = n.ramp(pick, [(0.0, "#24352a"), (0.35, "#37492e"), (0.7, "#545a34"), (1.0, "#75623a")])
-    leaf = n.add("BsdfDiffuse", Color=color).outputs[0]
-    through = n.add("BsdfTranslucent", Color=color).outputs[0]
-    both = n.add("MixShader", Fac=0.3)
-    n.tree.links.new(leaf, both.inputs[1])
-    n.tree.links.new(through, both.inputs[2])
-    n.out(both.outputs[0])
-    return mat
-
-
-def crown(balls, seed, trunk=0.0, rough=0.34):
-    """Clumps of leaves (x, y, z, radius, flatness) of a tree one unit high"""
-    r = np.random.default_rng(seed)
-    out = Shape()
-    if trunk:
-        out.rod((0, 0, -0.1), (0.03, 0, trunk), 0.03, 0.02, 5)
-    for bx, by, bz, size, flat in balls:
-        bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=3, radius=1)
-        ball = bpy.context.object
-        v = np.array([p.co for p in ball.data.vertices])
-        f = [tuple(p.vertices) for p in ball.data.polygons]
-        bpy.data.objects.remove(ball)
-        ph = r.random((3, 3)) * 6.28
-        bumps = sum(np.prod([np.sin(k * v[:, i] + ph[j, i]) for i in range(3)], 0) / (1 + 0.5 * j) for j, k in enumerate((4.0, 7.5, 13.0)))
-        v = v * (1 + rough * bumps + r.normal(0, 0.07, len(v)))[:, None] * size
-        out.add(v * (1, 1, flat) + (bx, by, bz), f)
-    return out
-
-
-def strew(name, model, mat, spots):
-    """`model` at every (x, y, z, size): one small face each, that carries it"""
-    turn = rng.random(len(spots)) * 6.28
-    v = []
-    for (x, y, z, s), t in zip(spots, turn):
-        v += [(x + s / math.sqrt(2) * math.cos(t + k), y + s / math.sqrt(2) * math.sin(t + k), z) for k in (0, 1.5708, 3.1416, 4.7124)]
-    ground = mesh(name + "s", v, [(4 * i, 4 * i + 1, 4 * i + 2, 4 * i + 3) for i in range(len(spots))])
-    ground.instance_type, ground.use_instance_faces_scale, ground.show_instancer_for_render = "FACES", True, False
-    solid(name, model.v, model.f, mat).parent = ground
-
-
-GREEN = leaves()
-WOOD = (
-    ("oak", 0.50, crown([(0, 0, 0.45, 0.42, 0.9), (0.28, 0.1, 0.38, 0.3, 0.9), (-0.27, 0.05, 0.42, 0.31, 0.9), (0.05, -0.25, 0.36, 0.3, 0.8), (0.02, 0.05, 0.75, 0.26, 0.9)], 1)),
-    ("bush", 0.27, crown([(0, 0, 0.22, 0.42, 0.7), (0.35, 0.1, 0.18, 0.32, 0.7), (-0.3, -0.15, 0.2, 0.34, 0.7)], 2)),
-    ("pine", 0.17, crown([(0, 0, 0.86, 0.34, 0.42), (0.26, 0.05, 0.78, 0.24, 0.45), (-0.24, -0.06, 0.80, 0.25, 0.45)], 3, trunk=0.8)),
-    ("cypress", 0.06, crown([(0, 0, 0.55, 0.13, 4.0)], 4, trunk=0.15, rough=0.2)))
-
-
-def island(x, y, wide, deep, tall, peaks, seed, trees, size, bays=()):
-    """Hills with woods on them. `bays`: (from, to) along the shore that faces
-    the viewer, where the land comes down gently to a village. Returns the
-    height of the ground at a point."""
-    N, M = 620, 1500
-    v, u = np.meshgrid(np.linspace(-1, 1, N), np.linspace(-1, 1, M), indexing="ij")
-    k = wide / 13 * 2.6
-    bend = [slope_noise(u * 2.2 * k / 2.6 + seed * q, v * 2.2 + seed)[0] - 0.5 for q in (3.7, 5.3)]
-    a, b = u + 0.30 * bend[0], v + 0.55 * bend[1]
-    ridge = np.zeros_like(u)                                                    # peaks, joined by saddles
-    for c, d, w, h in peaks:
-        r = np.hypot((a - c) / w, (b - d) / 0.62)
-        ridge = (ridge ** 3 + (h * np.exp(1.0 - np.sqrt(1.0 + 1.9 * r * r))) ** 3) ** (1 / 3)
-    rock = worn(u * k + seed, v * k * deep / wide + seed * 1.7)
-    rim = np.clip((1 - np.maximum(np.abs(u), np.abs(v))) * 5, 0, 1)
-    z = ridge * (0.62 + 0.80 * rock) * rim - 0.10
-    z = np.where(z > 0, z, z * 0.6) * tall
-    steep = 0.38 + 0.50 * slope_noise(u * k * 3 + seed, v * k * 3)[0]
-    dx, dy = 2 * wide / (M - 1), 2 * deep / (N - 1)
-    z = settle(z, dx, dy, steep)
-    # The sea has eaten into the foot of the hills
-    calm = np.zeros_like(u)
-    for a_, b_ in bays:
-        calm = np.maximum(calm, np.clip((u - a_) * 12, 0, 1) * np.clip((b_ - u) * 12, 0, 1) * (v < 0.2))
-    bite = 0.10 + 0.55 * np.clip(slope_noise(u * k * 2.3 + 5 * seed, v * k * 2.3)[0] - 0.25, 0, 1)
-    z += (1 - calm) * bite * np.clip(z / 0.12, 0, 1) ** 2 * (0.75 + 0.6 * worn(u * k * 5, v * k * 5, 5))
-    z += 0.05 * (worn(u * k * 9, v * k * 9, 4) - 0.4) * np.clip(z * 3, 0, 1)
-    verts = np.stack([x + u * wide, y + v * deep, z], -1).reshape(-1, 3)
-    q = np.arange(N * M).reshape(N, M)
-    f = np.stack([q[:-1, :-1], q[:-1, 1:], q[1:, 1:], q[1:, :-1]], -1).reshape(-1, 4)
-
-    mat, n = material("ground")
-    geo = n.add("NewGeometry")
-    pos, face = geo.outputs["Position"], n.xyz(geo.outputs["Normal"])[2]
-    speck = n.noise(pos, 4.0, 8.0, 0.68)
-    bands = n.noise(pos, 1.4, 6.0, 0.65, (0.5, 0.5, 4.0))
-    stone = n.mix(bands, lin("#241f24"), lin("#6b5a56"))
-    earth = n.mix(speck, lin("#1d2118"), lin("#4a4229"))
-    skin = n.mix(n.step(n.sum(face, n.mul(n.sum(speck, -0.5), 0.5)), 0.66, 0.84), stone, earth)
-    skin = n.mix(n.step(n.sum(n.xyz(pos)[2], n.mul(speck, 0.10)), 0.17, 0.07), skin, lin("#110f13"))      # wet foot
-    bump = n.add("Bump", Strength=0.8, Distance=0.06, Height=n.sum(speck, bands)).outputs[0]
-    n.out(n.add("BsdfDiffuse", Color=skin, Normal=bump).outputs[0])
-    solid("island", verts, f, mat, smooth=True)
-
-    slope = np.hypot(np.gradient(z, dx, axis=1), np.gradient(z, dy, axis=0))
-    wood = slope_noise(u * k * 1.6 + 3 * seed, v * k * 1.6 + seed)[0] + 0.5 * slope_noise(u * k * 6, v * k * 6 + seed)[0]
-    chance = np.clip((wood - 0.42) * 4, 0.04, 1) * np.clip((0.95 - slope) * 4, 0, 1) * np.clip((z - 0.22) * 6, 0, 1) * (1 - 0.88 * calm * (z < 1.7))
-    chance *= v < 0.45                                                          # the far side is not seen
-    at = rng.choice(z.size, trees, p=(chance / chance.sum()).ravel())
-    kind = rng.choice(len(WOOD), trees, p=[w[1] for w in WOOD])
-    for i, (name, _, model) in enumerate(WOOD):
-        mine = at[kind == i]
-        s = size * rng.uniform(0.6, 1.25, len(mine)) * (0.55 if name == "bush" else 1.25 if name != "oak" else 1.0)
-        jitter = rng.uniform(-0.5, 0.5, (2, len(mine))) * [[dx], [dy]]
-        strew(name, model, GREEN, np.stack([verts[mine, 0] + jitter[0], verts[mine, 1] + jitter[1], verts[mine, 2] - 0.04 * s, s], -1))
-
-    def ground(px, py):
-        i = np.clip(np.rint(((py - y) / deep + 1) / 2 * (N - 1)).astype(int), 0, N - 1)
-        j = np.clip(np.rint(((px - x) / wide + 1) / 2 * (M - 1)).astype(int), 0, M - 1)
-        return z[i, j]
-    return ground
-
-
-def hull(shape, at, length, turn=0.0, beam=0.29, side=0.088, heel=0.0):
-    """A boat's body, bow toward +x"""
-    rows_ = []
-    c, s, ch, sh = math.cos(turn), math.sin(turn), math.cos(heel), math.sin(heel)
-    def put(x, y, z):
-        y, z = ch * y - sh * z, sh * y + ch * z
-        return (at[0] + c * x - s * y, at[1] + s * x + c * y, at[2] + z)
-    for k in np.linspace(0, 1, 17):
-        half = beam / 2 * (1 - max(0, (k - 0.42) / 0.58) ** 1.9) * (0.40 + 0.60 * math.sin(min(k / 0.42, 1) * math.pi / 2))
-        top = side * (1 + 0.42 * (2 * k - 0.70) ** 2)                          # the sheer
-        rake = lambda z: (k - 0.5) + (z / top - 0.4) * (0.085 * k ** 7 - 0.045 * (1 - k) ** 7)  # noqa: B023, E731  slanting bow and stern
-        rows_.append([put(length * rake(z), length * half * e, length * z) for e, z in
-                      ((-0.97, top), (-1, 0.6 * top), (-0.88, 0.018), (-0.4, -0.05), (0.4, -0.05), (0.88, 0.018), (1, 0.6 * top), (0.97, top))])
-    n_ = len(rows_[0])
-    shape.add([p for r in rows_ for p in r],
-              [(i * n_ + j, (i + 1) * n_ + j, (i + 1) * n_ + j + 1, i * n_ + j + 1) for i in range(16) for j in range(n_ - 1)]
-              + [tuple(range(n_))] + [(i * n_, i * n_ + n_ - 1, (i + 1) * n_ + n_ - 1, (i + 1) * n_) for i in range(16)])
-    return put
-
-
-# ---- Villages: houses up the slope, a quay with lamps ----
-WALLS = [plain(f"wall{i}", c) for i, c in enumerate(("#d8cdbf", "#c9a98a", "#b98672", "#cfc3a4", "#a9a3a4"))]
-ROOF, PANE, QUAY, HULL, RIG, STONE = (plain(*a) for a in (("roof", "#7d4636"), ("pane", "#17161d"), ("quay", "#6a5f5c"), ("hull", "#cfc8c4"),
-                                                          ("rig", "#b5a9a2"), ("stone", "#4b4346")))
-boulder = crown([(0, 0, 0.25, 0.6, 0.75)], 9, rough=0.25)
-
-
-def shore(ground, px, y0, y1):
-    """Where the land begins at `px`, seen from the viewer"""
-    ys = np.linspace(y0, y1, 400)
-    dry = np.nonzero(ground(np.full(400, px), ys) > 0.10)[0]
-    return ys[dry[0]] if len(dry) else None
-
-
-def lantern(where, power):
-    """The light a lamp throws on walls and stones"""
-    bulb = bpy.data.lights.new("lantern", "POINT")
-    bulb.energy, bulb.color, bulb.shadow_soft_size = power, (1.0, 0.52, 0.20), 0.035
-    obj = bpy.data.objects.new("lantern", bulb)
-    obj.location, obj.visible_camera = where, False
-    scene.collection.objects.link(obj)
+sys.path.insert(0, str(Path(__file__).parent))
+from scenery import *          # noqa: E402, F403
+
+# ---- Villages: rows of houses up the slope, a church, a quay with lamps ----
+WALLS = [weathered(f"wall{i}", c) for i, c in enumerate(("#dcd3c4", "#cfa468", "#b8694c", "#d9c08c", "#c99186", "#a99f92", "#d6cdb8", "#93a0a6"))]
+ROOFS = [weathered(f"roof{i}", c, 0.4, 11.0) for i, c in enumerate(("#8a4a34", "#74392b", "#9a5f42", "#5d4038"))]
+SHUTTERS = [plain(f"shutter{i}", c) for i, c in enumerate(("#3d5a4a", "#41566b", "#5a3c2c", "#7c3a30"))]
+ROOF, PANE, QUAY, HULL, RIG, TRIM, IRON, CLOTH, PLANK = (plain(*a) for a in (
+    ("roof", "#7d4636"), ("pane", "#17161d"), ("quay", "#6a5f5c"), ("hull", "#cfc8c4"), ("rig", "#b5a9a2"), ("trim", "#e2dacb"), ("iron", "#232127"), ("cloth", "#a85a44"), ("plank", "#4d4038")))
+# What is on behind a window: how often, color, strength
+LAMPLIGHT = ((0.44, "#ffae58", 2.1), (0.22, "#ff8d3e", 1.2), (0.20, "#ffd092", 2.7), (0.125, "#c9722f", 0.5), (0.015, "#b4ccff", 1.3))
 
 
 def lighthouse(x, y, z, k=1.0):
@@ -432,84 +31,287 @@ def lighthouse(x, y, z, k=1.0):
     return x, y, z + 1.1 * k
 
 
-def village(ground, left, right, y0, y1, most, bright=1.0, lamp=0.030, awake=0.36, boats=0, church=None):
-    """`most` houses between `left` and `right`. From far away the lights are
-    `bright`er and the lamps larger than they are, or they would be lost.
-    Returns the line of the quay."""
-    roofs, dark, lit, lamps, quay, hulls, rig = (Shape() for _ in range(7))
-    walls = [Shape() for _ in WALLS]
-    taken = []
-    for _ in range(5000):
-        px = rng.uniform(left, right)
-        edge = shore(ground, px, y0, y1)
-        if edge is None or len(taken) >= most:
+class Town:
+    """The bodies of a village, sorted by what they are made of"""
+
+    def __init__(self, seed, bright):
+        self.rng, self.bright, self.parts, self.made = np.random.default_rng(seed), bright, {}, []
+
+    def __getitem__(self, mat):
+        return self.parts.setdefault(mat, Shape())
+
+    def light(self):
+        """The lamp behind some window"""
+        k = self.rng.choice(len(LAMPLIGHT), p=[q[0] for q in LAMPLIGHT])
+        return "lit", k
+
+    def build(self):
+        for mat, shape in self.parts.items():
+            if isinstance(mat, tuple):
+                kind, k = mat
+                mat = plain("lit", LAMPLIGHT[k][1], LAMPLIGHT[k][2] * self.bright) if kind == "lit" else plain("lamp", ("#ffc074", "#ffa24e", "#ffe0b4")[k], 5.0 * self.bright)
+            solid("village", shape.v, shape.f, mat)
+
+
+class House:
+    """Boxes in the frame of one building: x along the front, y into it, z up from its floor"""
+
+    def __init__(self, town, at, turn):
+        self.town, self.at, self.turn = town, at, turn
+        self.c, self.s = math.cos(turn), math.sin(turn)
+
+    def to(self, x, y, z):
+        return (self.at[0] + self.c * x - self.s * y, self.at[1] + self.s * x + self.c * y, self.at[2] + z)
+
+    def box(self, mat, x, y, z, w, d, h):
+        self.town[mat].box(self.to(x, y, z), (w, d, h), self.turn)
+
+    def gable(self, mat, x, y, z, w, d, rise, across=False):
+        self.town[mat].box(self.to(x, y, z), (d, w, 0) if across else (w, d, 0), self.turn + (math.pi / 2 if across else 0), roof=rise)
+
+    def hip(self, mat, x, y, z, w, d, rise):
+        i = max(w - d, 0) / 2
+        self.town[mat].add([self.to(x + a, y + b, z + c) for a, b, c in ((-w / 2, -d / 2, 0), (w / 2, -d / 2, 0), (w / 2, d / 2, 0), (-w / 2, d / 2, 0), (-i, 0, rise), (i, 0, rise))],
+                           [(0, 1, 5, 4), (1, 2, 5), (2, 3, 4, 5), (3, 0, 4)])
+
+    def window(self, x, z, face, w=0.036, h=0.060, on=False, shutters=None, side=0):
+        """In the front, or with `side` -1, 1 in one of the walls beside it; `face`: how far out that wall is"""
+        def put(mat, a, dz, wide, high, out):
+            if side:
+                self.box(mat, side * (face + out / 2), x + a, z + dz, out, wide, high)
+            else:
+                self.box(mat, x + a, -face - out / 2, z + dz, wide, out, high)
+        put(TRIM, 0, -0.007, w + 0.013, h + 0.014, 0.003)
+        put(self.town.light() if on else PANE, 0, 0, w, h, 0.006)
+        put(TRIM, 0, 0, 0.004, h, 0.008)                         # the bar in its middle
+        if shutters:
+            for e in (-1, 1):
+                put(shutters, e * (w / 2 + 0.011), -0.002, 0.016, h + 0.004, 0.009)
+
+
+def dwelling(town, at, turn, w, d, floors, awake, shop=False):
+    """One house with everything that is large enough to be seen"""
+    r, house = town.rng, House(town, at, turn)
+    wall, roof = WALLS[r.integers(len(WALLS))], ROOFS[r.integers(len(ROOFS))]
+    shutters = SHUTTERS[r.integers(len(SHUTTERS))] if r.random() < 0.6 else None
+    storey, h = 0.13, 0.13 * floors + 0.03
+    house.box(wall, 0, 0, -0.25, w, d, h + 0.25)
+    house.box(STONE, 0, 0, -0.25, w + 0.008, d + 0.008, 0.275)
+    if floors > 2 and r.random() < 0.6:
+        house.box(TRIM, 0, 0, storey + 0.008, w + 0.010, d + 0.010, 0.010)
+    house.box(TRIM, 0, 0, h, w * 1.05, d * 1.07, 0.014)
+    kind, rise = r.random(), r.uniform(0.10, 0.16)
+    if kind < 0.50:
+        house.gable(roof, 0, 0, h + 0.014, w * 1.07, d * 1.16, rise)
+    elif kind < 0.72:                                           # its gable toward the sea
+        house.gable(roof, 0, 0, h + 0.014, w * 1.10, d * 1.10, rise * 1.1, across=True)
+        house.town[wall].add([house.to(a, -d / 2, h + b) for a, b in ((-w / 2, 0.014), (w / 2, 0.014), (0, rise * 1.0))], [(0, 1, 2)])
+        house.window(0, h + 0.028, d / 2, 0.026, 0.040, r.random() < awake * 0.6)
+    elif kind < 0.92:
+        house.hip(roof, 0, 0, h + 0.014, w * 1.08, d * 1.14, rise * 0.9)
+    else:                                                       # a terrace on top
+        house.box(wall, 0, -d / 2 + 0.01, h + 0.014, w, 0.02, 0.05)
+        house.box(wall, 0.2 * w, 0.1 * d, h, 0.4 * w, 0.5 * d, 0.13)
+    if kind < 0.92 and r.random() < 0.8:
+        x = r.choice((-1, 1)) * r.uniform(0.2, 0.36) * w
+        house.box(wall, x, 0.04, h, 0.040, 0.045, rise + 0.07)
+        house.box(STONE, x, 0.04, h + rise + 0.07, 0.050, 0.055, 0.010)
+    if kind < 0.50 and w > 0.36 and r.random() < 0.45:          # dormers
+        for x in ((-0.2 * w, 0.2 * w) if r.random() < 0.6 else (0.0,)):
+            house.box(wall, x, -0.24 * d, h + 0.02, 0.066, 0.12, 0.072)
+            house.gable(roof, x, -0.24 * d, h + 0.092, 0.084, 0.15, 0.032, across=True)
+            house.window(x, h + 0.030, 0.24 * d + 0.06, 0.030, 0.046, r.random() < awake)
+    # Someone is at home, or nobody is
+    home = awake * r.choice((0.15, 1.0, 1.7), p=(0.3, 0.45, 0.25))
+    cols = max(int(round(w / 0.112)), 2)
+    xs = (np.arange(cols) - (cols - 1) / 2) * w * 0.86 / cols
+    for floor in range(floors):
+        z = floor * storey + 0.045
+        if floor == 0 and shop:
+            for x in (np.arange(max(cols - 1, 2)) - (max(cols - 1, 2) - 1) / 2) * w * 0.92 / max(cols - 1, 2):
+                house.window(x, 0.012, d / 2, 0.082, 0.088, r.random() < 0.8)
+            if r.random() < 0.7:
+                y = -d / 2
+                town[CLOTH if r.random() < 0.5 else shutters or TRIM].add(
+                    [house.to(a, b, c) for a, b, c in ((-0.46 * w, y, 0.135), (0.46 * w, y, 0.135), (0.46 * w, y - 0.09, 0.108), (-0.46 * w, y - 0.09, 0.108))], [(0, 1, 2, 3), (3, 2, 1, 0)])
             continue
-        py = edge + 0.35 + rng.exponential(1.5)
-        h0 = float(ground(px, py))
-        if not 0.05 < h0 < 2.1 or any(abs(px - a) < 0.52 and abs(py - b) < 0.55 for a, b in taken):
-            continue
-        taken.append((px, py))
-        w, d, h = rng.uniform(0.34, 0.56), rng.uniform(0.32, 0.44), rng.choice([0.24, 0.36, 0.36, 0.48])
-        turn = rng.normal(0, 0.22)
-        base = h0 - 0.12
-        walls[rng.integers(len(walls))].box((px, py, base), (w, d, h + 0.12), turn)
-        roofs.box((px, py, base + h + 0.12), (w * 1.1, d * 1.15, 0), turn, roof=rng.uniform(0.11, 0.17))
-        if rng.random() < 0.6:
-            roofs.box((px + 0.25 * w, py + 0.03, base + h + 0.16), (0.05, 0.05, 0.16), turn)
-        c, s = math.cos(turn), math.sin(turn)
-        for floor in np.arange(0.07, h - 0.06, 0.13):
-            for col in np.linspace(-0.32, 0.32, 3 if w < 0.45 else 4) * w:
-                lx, ly = col, -d / 2 - 0.004
-                (lit if rng.random() < awake else dark).box((px + c * lx - s * ly, py + s * lx + c * ly, base + 0.12 + floor), (0.040, 0.004, 0.062), turn)
-    if church is not None:
-        cx, cy = min(((a, b) for a, b in taken if 1.0 < ground(a, b) < 1.9), key=lambda p: abs(p[0] - church))
-        cz = float(ground(cx, cy))
-        walls[0].box((cx, cy, cz - 0.1), (0.75, 0.5, 0.72), 0.1)
-        roofs.box((cx, cy, cz + 0.62), (0.82, 0.56, 0), 0.1, roof=0.24)
-        walls[0].box((cx - 0.48, cy, cz - 0.1), (0.27, 0.27, 1.45), 0.1)
-        roofs.rod((cx - 0.48, cy, cz + 1.35), (cx - 0.48, cy, cz + 1.85), 0.19, 0.005, 4)
-        lantern((cx - 0.35, cy - 0.5, cz + 0.35), 5.0)          # somebody lights it from below
-    for px, py in taken[::4]:                                   # in the lanes
-        at = (px + 0.3, py - 0.42, float(ground(px + 0.3, py - 0.42)) + 0.30)
-        lantern(at, 2.6)
-        lamps.box(at, (lamp * 0.8,) * 3)
+        door = r.integers(cols) if floor == 0 else -1
+        for i, x in enumerate(xs):
+            if i == door:
+                house.box(shutters or PLANK, x, -d / 2 - 0.004, 0.0, 0.046, 0.008, 0.092)
+            elif r.random() < 0.94:
+                house.window(x, z, d / 2, on=r.random() < home, shutters=shutters)
+        for side in (-1, 1):
+            for y in ((-0.22 * d, 0.22 * d) if d > 0.36 else (0.0,)):
+                if r.random() < 0.7:
+                    house.window(y, z, w / 2, on=r.random() < home, side=side)
+        if 0 < floor < floors and r.random() < 0.16:            # a balcony
+            x = xs[r.integers(cols)]
+            house.box(TRIM, x, -d / 2 - 0.025, z - 0.012, 0.11, 0.05, 0.008)
+            house.box(IRON, x, -d / 2 - 0.049, z + 0.026, 0.11, 0.002, 0.004)
+            for a in np.linspace(-0.052, 0.052, 7):
+                house.box(IRON, x + a, -d / 2 - 0.049, z - 0.004, 0.0025, 0.002, 0.032)
+    return house, h
+
+
+def church(town, at, turn, k, bright):
+    """Nave, aisle, apse and a tower with bells and a clock"""
+    house = House(town, at, turn)
+    b = lambda mat, *a: house.box(mat, *(k * q for q in a))  # noqa: E731
+    wall, roof = WALLS[0], ROOFS[0]
+    b(STONE, 0.0, 0.0, -0.4, 0.92, 0.62, 0.43)
+    b(wall, 0.0, 0.06, 0.0, 0.88, 0.40, 0.50)
+    b(TRIM, 0.0, 0.06, 0.50, 0.92, 0.44, 0.018)
+    house.gable(roof, 0, 0.06 * k, 0.518 * k, 0.94 * k, 0.47 * k, 0.22 * k)
+    b(wall, 0.0, -0.22, 0.0, 0.88, 0.18, 0.24)
+    town[roof].add([house.to(*(k * q for q in p)) for p in ((-0.46, -0.33, 0.235), (0.46, -0.33, 0.235), (0.46, -0.135, 0.33), (-0.46, -0.135, 0.33))], [(0, 1, 2, 3)])
+    warm = ("lit", 1)
+    for x in np.linspace(-0.33, 0.33, 6):
+        b(TRIM, x, -0.142, 0.345, 0.052, 0.004, 0.125)
+        b(warm, x, -0.145, 0.352, 0.034, 0.004, 0.105)
+        b(TRIM, x + 0.066, -0.325, 0.0, 0.020, 0.03, 0.20)      # buttresses
+        b(warm if abs(x) > 0.1 else ("lit", 3), x, -0.313, 0.075, 0.030, 0.004, 0.095)
+    town[wall].rod(house.to(0.44 * k, 0.06 * k, 0), house.to(0.44 * k, 0.06 * k, 0.40 * k), 0.17 * k, sides=16)
+    town[roof].rod(house.to(0.44 * k, 0.06 * k, 0.40 * k), house.to(0.44 * k, 0.06 * k, 0.52 * k), 0.19 * k, 0.004, 16)
+    # The tower
+    x = -0.57
+    b(wall, x, -0.02, -0.3, 0.27, 0.27, 1.42)
+    for z, out in ((0.40, 0.012), (0.80, 0.012), (1.10, 0.030)):
+        b(TRIM, x, -0.02, z, 0.27 + out, 0.27 + out, 0.020)
+    for e in (-0.055, 0.055):                                   # where the bells hang
+        b(TRIM, x + e, -0.157, 0.875, 0.068, 0.004, 0.185)
+        b(PANE, x + e, -0.160, 0.880, 0.050, 0.004, 0.170)
+        b(("lit", 3), x + e, -0.163, 0.880, 0.050, 0.003, 0.035)
+        house.box(PANE, (x + 0.137) * k, (e - 0.02) * k, 0.880 * k, 0.004, 0.050 * k, 0.170 * k)
+    for r0, out, mat in ((0.072, 0.004, TRIM), (0.058, 0.007, ("lit", 0))):
+        town[mat].rod(house.to(x * k, -0.150 * k, 0.665 * k), house.to(x * k, (-0.155 - out) * k, 0.665 * k), 0, r0 * k, 20)
+        town[mat].rod(house.to(x * k, (-0.155 - out) * k, 0.665 * k), house.to(x * k, (-0.156 - out) * k, 0.665 * k), r0 * k, 0, 20)
+    for a, len_ in ((0.9, 0.046), (-1.1, 0.034)):
+        town[IRON].rod(house.to(x * k, -0.166 * k, 0.665 * k), house.to((x + len_ * math.sin(a)) * k, -0.166 * k, (0.665 + len_ * math.cos(a)) * k), 0.005 * k, sides=4)
+    b(TRIM, x, -0.157, 0.18, 0.040, 0.004, 0.11)
+    b(PANE, x, -0.160, 0.185, 0.026, 0.004, 0.10)
+    town[wall].rod(house.to(x * k, -0.02 * k, 1.12 * k), house.to(x * k, -0.02 * k, 1.22 * k), 0.125 * k, sides=8)
+    town[roof].rod(house.to(x * k, -0.02 * k, 1.22 * k), house.to(x * k, -0.02 * k, 1.68 * k), 0.150 * k, 0.004, 8)
+    town[IRON].rod(house.to(x * k, -0.02 * k, 1.66 * k), house.to(x * k, -0.02 * k, 1.79 * k), 0.005 * k, sides=4)
+    b(IRON, x, -0.02, 1.735, 0.050, 0.008, 0.009)
+    for a, c, z, e in ((-0.62, -0.75, 0.05, 2.6), (-0.2, -0.85, 0.02, 1.5), (0.3, -0.85, 0.02, 1.5), (-0.62, -0.42, 0.95, 0.5)):
+        lantern(house.to(a * k, c * k, z * k), e * bright)      # somebody lights it from below
+
+
+def village(ground, left, right, y0, y1, rows, seed, bright=1.0, lamp=0.030, awake=0.40, boats=0, spire=None):
+    """Houses side by side in `rows` that follow the shore up the slope, with
+    lanes of steps between them. From far away the lights are `bright`er and
+    the lamps larger than they are, or they would be lost. Returns the line of
+    the quay and what is built on, for the woods to stay away from."""
+    town, taken, green = Town(seed, bright), [], []
+    r, glow, wide = town.rng, bright ** 0.8, right - left
     line = [(px, shore(ground, px, y0, y1)) for px in np.linspace(left - 0.5, right + 0.3, 40)]
     line = np.array([p for p in line if p[1] is not None], float)
     line[:, 1] = np.convolve(np.pad(line[:, 1], 4, mode="edge"), np.ones(9) / 9, "valid") - 0.25
+    edge = lambda px: float(np.interp(px, line[:, 0], line[:, 1]))  # noqa: E731
+    along = lambda px: math.atan2(edge(px + 0.4) - edge(px - 0.4), 0.8)  # noqa: E731
+
+    def post(px, py, z, power, tall=0.26):
+        """A street lamp; no two burn alike"""
+        town[IRON].rod((px, py, z), (px, py, z + tall), 0.006, 0.004, 5)
+        size = lamp * r.uniform(0.75, 1.15)
+        town["lamp", int(r.choice(3, p=(0.55, 0.3, 0.15)))].box((px, py, z + tall), (size, size, size * 1.2))
+        town[IRON].box((px, py, z + tall + size * 1.2), (size * 1.3, size * 1.3, 0.006))
+        lantern((px, py + 0.02, z + tall + size * 1.2 + 0.05), power * r.uniform(0.7, 1.2) * glow)
+
+    cx = cy = None
+    if spire is not None:                                       # on a height of its own in the middle of it
+        ys = edge(spire) + np.linspace(1.2, 5.5, 60)
+        cx, cy = spire, float(ys[np.argmin(np.abs(ground(np.full(60, spire), ys) - 1.05))])
+        k = 1.12
+        church(town, (cx, cy, float(ground(cx, cy)) + 0.10), 0.10, k, glow)
+        taken += [(cx + a, cy + b, 0.55) for a in (-0.6, 0.0, 0.5) for b in (-0.5, 0.1)]
+    lanes = [left + wide * (i + r.uniform(0.3, 0.7)) / max(round(wide / 4.4), 1) for i in range(max(round(wide / 4.4), 1))]
+    for row in range(rows):
+        inset = wide * 0.42 * (row / rows) ** 1.6
+        px, stop = left + inset * r.uniform(0.6, 1.2), right - inset * r.uniform(0.6, 1.2)
+        while px < stop:
+            w = r.uniform(0.30, 0.46) if row else r.uniform(0.34, 0.56)
+            x, px = px + w / 2, px + w + (0.004 if r.random() < 0.72 - 0.05 * row else r.uniform(0.06, 0.26))
+            y = edge(x) + 0.98 + row * 0.74 + r.normal(0, 0.045)
+            h0 = float(ground(x, y))
+            near = cx is not None and abs(x - cx + 0.05) < 0.92 and -0.95 < y - cy < 0.62
+            if any(abs(x - q - 0.05 * math.sin(3 * row + q)) < w / 2 + 0.05 for q in lanes) or not 0.0 < h0 < 2.9 or near or r.random() < 0.02 + 0.035 * row:
+                if 0.05 < h0 < 2.9 and not near and r.random() < 0.6:
+                    green.append((x, y, h0, r.uniform(0.28, 0.46)))
+                continue
+            d = r.uniform(0.32, 0.42)
+            floors = int(r.choice((2, 3, 4), p=((0.12, 0.53, 0.35) if row == 0 else (0.36, 0.50, 0.14) if row < 4 else (0.66, 0.32, 0.02))))
+            turn = along(x) + r.normal(0, 0.05 if row == 0 else 0.10)
+            house, h = dwelling(town, (x, y, max(h0, 0.10) + 0.01), turn, w, d, floors, awake, shop=row == 0 and r.random() < 0.6)
+            taken.append((x, y, 0.36))
+            if r.random() < (0.5 if row else 0.3):              # a lamp at the corner
+                a = r.choice((-1, 1)) * w * 0.42
+                size = lamp * 0.7
+                house.box(("lamp", int(r.integers(2))), a, -d / 2 - 0.035, 0.150, size, size, size)
+                lantern(house.to(a, -d / 2 - 0.11, 0.155), r.uniform(0.45, 1.3) * glow)
+        # What holds the terrace: a wall of field stones
+        for a, b in zip(line[:-1], line[1:]):
+            if row and wide > 8 and left + inset < a[0] < right - inset:
+                y = (a[1] + b[1]) / 2 + 0.98 + row * 0.74 - 0.30
+                z = float(ground((a[0] + b[0]) / 2, y))
+                town[STONE].box(((a[0] + b[0]) / 2, y, z - 0.25), (np.hypot(*(b - a)) * 1.03, 0.05, 0.31), math.atan2(b[1] - a[1], b[0] - a[0]))
+    for q in lanes:                                             # lamps up the steps
+        for row in range(rows - 1):
+            x, y = q + 0.05 * math.sin(3 * row + q), edge(q) + 1.30 + row * 0.74
+            z = float(ground(x, y))
+            taken.append((x, y, 0.25))
+            if 0.05 < z < 2.6 and r.random() < 0.62 and left + wide * 0.42 * (row / rows) ** 1.6 < q < right - wide * 0.42 * (row / rows) ** 1.6:
+                post(x, y, z - 0.02, 0.9, 0.20)
+
+    # The quay: paved, with an edge of lighter stone
     for a, b in zip(line[:-1], line[1:]):
-        mid, along = (a + b) / 2, b - a
-        quay.box((mid[0], mid[1] + 0.35, -0.2), (np.hypot(*along) * 1.05, 0.9, 0.31), math.atan2(along[1], along[0]))
-    for i in range(1, len(line) - 1, 3 if right - left > 8 else 6):
-        px, py = line[i]
-        rig.rod((px, py, 0.1), (px, py, 0.36), 0.008)
-        lamps.box((px, py, 0.35), (lamp,) * 3)
-        lantern((px, py - 0.03, 0.33), 5.0)
-    for _ in range(boats):                                      # at their moorings, masts bare
-        px = rng.uniform(left + 0.5, right + 4.0)
-        size, turn = rng.uniform(0.45, 0.85), rng.normal(0.0, 0.35) + (math.pi if rng.random() < 0.5 else 0)
-        put = hull(hulls, (px, np.interp(px, line[:, 0], line[:, 1]) - rng.uniform(0.35, 2.3), 0.0), size, turn)
-        if rng.random() < 0.8:
+        mid, way = (a + b) / 2, b - a
+        turn, far = math.atan2(way[1], way[0]), np.hypot(*way) * 1.05
+        town[QUAY].box((mid[0], mid[1] + 0.35, -0.2), (far, 0.9, 0.31), turn)
+        town[TRIM].box((mid[0], mid[1] - 0.09, 0.105), (far, 0.05, 0.014), turn)
+    px = line[0][0] + 0.4
+    while px < line[-1][0] - 0.2:
+        post(px, edge(px) + 0.02, 0.11, 2.3)
+        px += r.uniform(0.62, 0.98) if wide > 8 else r.uniform(0.8, 1.3)
+    if not STORM and wide > 8:                                  # a terrace on the quay, with bulbs over the tables
+        for x in (left + 0.52 * wide, left + 0.60 * wide, left + 0.68 * wide):
+            for t in np.linspace(0, 1, 15):
+                y = edge(x + 0.8 * t) + 0.28 + 0.16 * math.sin(9 * x)
+                town["lamp", 0].box((x + 0.8 * t, y, 0.36 - 0.24 * t * (1 - t)), (0.009,) * 3)
+            lantern((x + 0.4, edge(x + 0.4) + 0.25, 0.30), 0.8)
+    for x in (left + wide * q for q in ((0.24, 0.47, 0.80) if boats > 8 else (0.5,) if boats else ())):      # jetties
+        y, reach = edge(x), 1.5
+        town[PLANK].box((x, y - reach / 2, 0.075), (0.13, reach, 0.016))
+        for b in np.linspace(0.1, reach - 0.03, 7):
+            for e in (-0.06, 0.06):
+                town[PLANK].rod((x + e, y - b, -0.1), (x + e, y - b, 0.115), 0.010, sides=5)
+        post(x + 0.05, y - reach + 0.05, 0.09, 1.2, 0.17)
+    for i in range(boats):                                      # at their moorings, masts bare
+        px = r.uniform(left + 0.5, right + 4.0)
+        size, turn = r.uniform(0.45, 0.85), r.normal(0.0, 0.35) + (math.pi if r.random() < 0.5 else 0)
+        put = hull(town[HULL if r.random() < 0.7 else SHUTTERS[r.integers(len(SHUTTERS))]], (px, edge(px) - r.uniform(0.35, 2.3), 0.0), size, turn)
+        fishes = r.random() < 0.3
+        if not fishes:
             for a, b, r0, r1, sides in (((0.05, 0, 0.1), (0.03, 0, 1.25), 0.012, 0.007, 5), ((0.04, 0, 0.27), (-0.38, 0, 0.25), 0.012, 0.009, 5),
                                         ((0.03, 0, 1.22), (0.49, 0, 0.13), 0.0022, 0.0022, 3), ((0.03, 0, 1.22), (-0.48, 0, 0.13), 0.0022, 0.0022, 3)):
-                rig.rod(put(*(q * size for q in a)), put(*(q * size for q in b)), r0, r1, sides)
-            if rng.random() < 0.3:
-                lamps.box(put(0.03 * size, 0, 1.27 * size), (0.018,) * 3)
-        hulls.box(put(0.0, 0, 0.1 * size), (0.34 * size, 0.17 * size, 0.09 * size), turn)
-    for shape, mat in [*zip(walls, WALLS), (roofs, ROOF), (dark, PANE), (quay, QUAY), (hulls, HULL), (rig, RIG),
-                       (lit, plain("lit", "#ffae58", 2.2 * bright)), (lamps, plain("lamp", "#ffc074", 6.0 * bright))]:
-        if shape.v:
-            solid("village", shape.v, shape.f, mat)
-    return line
-
-
-def rocks(ground, left, right, y0, y1, count, but=()):
-    """Stones along the foot of the hills"""
-    out = []
-    for px in rng.uniform(left, right, count):
-        edge = shore(ground, px, y0, y1)
-        if edge is not None and not any(a < px < b for a, b in but):
-            out.append((px, edge + rng.normal(-0.02, 0.14), rng.uniform(-0.10, 0.02), rng.uniform(0.07, 0.30)))
-    return out
+                town[RIG].rod(put(*(q * size for q in a)), put(*(q * size for q in b)), r0, r1, sides)
+            if r.random() < 0.3:
+                town["lamp", 2].box(put(0.03 * size, 0, 1.27 * size), (0.016,) * 3)
+        cabin = (0.20, 0.16, 0.19) if fishes else (0.34, 0.17, 0.09)
+        town[TRIM].box(put(0.0, 0, 0.1 * size), tuple(q * size for q in cabin), turn)
+        if fishes:
+            town[RIG].rod(put(-0.1 * size, 0, 0.1 * size), put(-0.16 * size, 0, 0.62 * size), 0.007, 0.004, 5)
+        if r.random() < 0.35:
+            for a in (-0.06, 0.06):
+                for e in (-1, 1):
+                    town[town.light()].box(put(a * size, e * cabin[1] / 2 * size, (0.1 + cabin[2] * 0.45) * size), (0.05 * size, 0.004, 0.035 * size), turn)
+    town.build()
+    for name, share, tall in (("cypress", 0.45, 1.5), ("oak", 0.35, 1.0), ("bush", 0.2, 0.9)):      # gardens
+        pick, green = green[:math.ceil(len(green) * share)], green[math.ceil(len(green) * share):]
+        if pick:
+            strew("garden", next(m for n_, _, m in WOOD if n_ == name), GREEN, [(x, y, z - 0.02, q * tall) for x, y, z, q in pick])
+    return line, taken + [(p[0], p[1] + 0.35, 0.65) for p in line]
 
 
 def cottages(ground, spots, bright, lamp):
@@ -529,20 +331,10 @@ def cottages(ground, spots, bright, lamp):
     solid("lights", lights.v, lights.f, plain("lit", "#ffae58", 4.0 * bright))
 
 
-PLATES, BEACONS = {}, []
-
-
-def plate(name, move, window, sharp):
-    """Everything made since the last plate belongs to it. It stands `move`d
-    (x, y); `window`: (left, right, low, high) of the view it covers, as
-    slopes from the eye; `sharp`: pixels per pixel of a 4K picture."""
-    known = {o for objs, *_ in PLATES.values() for o in objs}
-    PLATES[name] = [o for o in bpy.data.objects if o not in known], move, window, sharp
-
-
 # ---- The island with the harbor ----
-ground = island(-34.5, 74, 22.0, 13.0, 6.0, ((-0.14, 0.12, 0.32, 0.92), (0.20, 0.05, 0.28, 0.62), (-0.60, 0.0, 0.30, 0.62), (0.48, -0.08, 0.24, 0.38)), 26.1, 16000, 0.50, bays=((0.12, 0.72),))
-line = village(ground, -31.0, -20.0, 61.0, 79.0, 96, bright=1.3, lamp=0.036, boats=20, church=-27.0)
+ground, plant = island(-34.5, 74, 22.0, 13.0, 6.0, ((-0.14, 0.12, 0.32, 0.92), (0.20, 0.05, 0.28, 0.62), (-0.60, 0.0, 0.30, 0.62), (0.48, -0.08, 0.24, 0.38)), 26.1, 16000, 0.50, bays=((0.12, 0.72),))
+line, taken = village(ground, -31.0, -20.0, 61.0, 79.0, 9, 5, bright=1.3, lamp=0.030, boats=20, spire=-26.6)
+plant(taken)
 cottages(ground, ((-38.5, 70), (-44, 69), (-41, 73), (-34, 72.5), (-24, 74), (-49, 70)), 1.0, 0.05)
 # Mole: heaped stones out into the water, the light at its end
 t = np.linspace(0, 1, 240)
@@ -561,16 +353,18 @@ BEACONS.append((x + HARBOR[0], y + HARBOR[1], z))
 plate("harbor", HARBOR, (-0.56, -0.19, -0.010, 0.056), 1.6)
 
 # ---- The one in the middle, far out: two villages ----
-ground = island(-46, 260, 36.0, 15.0, 9.0, ((-0.34, 0.0, 0.26, 0.60), (0.02, 0.1, 0.26, 0.80), (0.32, 0.0, 0.22, 0.46), (0.62, 0.0, 0.18, 0.24)), 16.9, 12000, 0.62, bays=((-0.36, 0.02), (0.34, 0.60)))
-village(ground, -57.0, -47.0, 245, 266, 60, bright=4.5, lamp=0.10, awake=0.42)
-village(ground, -32.5, -25.5, 245, 266, 34, bright=4.5, lamp=0.10, awake=0.42)
+ground, plant = island(-46, 260, 36.0, 15.0, 9.0, ((-0.34, 0.0, 0.26, 0.60), (0.02, 0.1, 0.26, 0.80), (0.32, 0.0, 0.22, 0.46), (0.62, 0.0, 0.18, 0.24)), 16.9, 12000, 0.62, bays=((-0.36, 0.02), (0.34, 0.60)))
+_, first = village(ground, -57.0, -47.0, 245, 266, 6, 7, bright=4.0, lamp=0.062, spire=-52.5)
+_, second = village(ground, -32.5, -25.5, 245, 266, 5, 8, bright=4.0, lamp=0.062)
+plant(first + second)
 cottages(ground, ((-62, 254), (-43, 254), (-40, 257), (-66, 256), (-22, 257), (-36, 256)), 3.0, 0.11)
 strew("boulder", boulder, STONE, rocks(ground, -80, -12, 245, 266, 1500))
 plate("middle", MIDDLE, (-0.262, -0.055, -0.004, 0.034), 1.6)
 
 # ---- The one on the right, with a lighthouse on its cape ----
-ground = island(50, 185, 24.0, 11.0, 7.6, ((-0.10, 0.0, 0.28, 0.62), (0.34, 0.05, 0.30, 1.00), (-0.48, 0.0, 0.22, 0.32)), 42.3, 9000, 0.58, bays=((-0.62, -0.22),))
-village(ground, 36.0, 44.5, 174, 190, 52, bright=3.2, lamp=0.085, awake=0.42, boats=5)
+ground, plant = island(50, 185, 24.0, 11.0, 7.6, ((-0.10, 0.0, 0.28, 0.62), (0.34, 0.05, 0.30, 1.00), (-0.48, 0.0, 0.22, 0.32)), 42.3, 9000, 0.58, bays=((-0.62, -0.22),))
+_, taken = village(ground, 36.0, 44.5, 174, 190, 6, 9, bright=2.9, lamp=0.052, boats=5, spire=40.6)
+plant(taken)
 cottages(ground, ((47, 181), (42, 183), (50, 180), (33, 182.5)), 2.4, 0.09)
 strew("boulder", boulder, STONE, rocks(ground, 27, 74, 174, 190, 1500))
 px = next(q for q in np.linspace(26, 40, 200) if shore(ground, q, 174, 190) is not None) + 0.5
@@ -656,41 +450,4 @@ if not STORM:
     scene.collection.objects.link(flank)
     flank.rotation_euler = Vector((-0.90, -0.36, -0.20)).to_track_quat("-Z", "Y").to_euler()
 
-# ---- One picture of each ----
-cam = bpy.data.objects.new("camera", bpy.data.cameras.new("camera"))
-scene.collection.objects.link(cam)
-cam.rotation_euler = (math.pi / 2, 0, 0)
-cam.data.lens, cam.data.sensor_fit = 50.0, "HORIZONTAL"
-cam.data.clip_start, cam.data.clip_end = 0.05, 20000
-scene.camera = cam
-scene.render.engine = "CYCLES"
-scene.render.film_transparent = True
-scene.cycles.samples, scene.cycles.use_denoising, scene.cycles.max_bounces = SAMPLES, True, 6
-scene.cycles.sample_clamp_indirect = 6
-scene.view_layers[0].use_pass_position = True
-scene.render.image_settings.media_type = "MULTI_LAYER_IMAGE"
-scene.render.image_settings.file_format = "OPEN_EXR_MULTILAYER"
-scene.render.image_settings.color_depth = "32"
-raw = tempfile.mkdtemp()
-for name, (objs, move, (u0, u1, v0, v1), sharp) in PLATES.items():
-    if len(args) > 3 and name not in args[3].split(","):
-        continue
-    for other, *_ in PLATES.values():
-        for o in other:
-            o.hide_render = o not in objs
-    cam.location = (-move[0], -D - move[1], EYE)
-    focal = 50 / 36 * 3840 * sharp
-    scene.render.resolution_x, scene.render.resolution_y = round((u1 - u0) * focal), round((v1 - v0) * focal)
-    cam.data.sensor_width = 50.0 * (u1 - u0)
-    cam.data.shift_x, cam.data.shift_y = (u0 + u1) / 2 / (u1 - u0), (v0 + v1) / 2 / (u1 - u0)
-    scene.render.filepath = f"{raw}/{name}.exr"
-    bpy.ops.render.render(write_still=True)
-    file, passes = OpenImageIO.ImageInput.open(scene.render.filepath), {}
-    while file.seek_subimage(len(passes), 0):
-        names = file.spec().channelnames
-        passes[names[0].split(".")[-2]] = np.asarray(file.read_image(len(passes), 0, 0, len(names), "float"))
-    color, where = passes["Combined"], passes["Position"]
-    far = np.where(color[..., 3] > 0, where[..., 1] + D + move[1], 0)
-    np.savez(os.path.join(OUT, f"{MOOD}-{name}.npz"), color=color.astype(np.float16), far=far.astype(np.float32),
-             window=(u0, u1, v0, v1), beacons=BEACONS)
-    print("plate", name, color.shape)
+photograph()

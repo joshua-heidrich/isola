@@ -4,13 +4,15 @@
   isola-real   after sunset: broken clouds lit from below, stars, a moon,
                villages that light up, a boat on its way home
   isola-storm  the same coast in a thunderstorm
+  isola-metropolis  the island in some decades: towers with gardens under a
+               full moon, a maglev on its bridge, traffic in the air
 
 The clouds are a volume that is marched through, with the setting sun, the sky
 and the lightning scattering inside it; the sea is a spectrum of waves (FFT)
 that steepen, break and leave foam behind.
 
-Usage: sea.py <real|storm> <out> --plates <directory> [--still] [--at 0..1] ...
-The coast comes from coast.py (Blender) and lies in <directory>. The loops of
+Usage: sea.py <real|storm|metropolis> <out> --plates <directory> [--still] [--at 0..1] ...
+The land comes from coast.py and city.py (Blender) and lies in <directory>. The loops of
 the repository: --crf 29.
 """
 import math
@@ -25,17 +27,18 @@ from scipy.special import gammaln
 sys.path.insert(0, str(Path(__file__).parent))
 from live import GLSL, Studio, vec      # noqa: E402
 
-studio = Studio(__doc__, scenes=("real", "storm"))
+studio = Studio(__doc__, scenes=("real", "storm", "metropolis"))
 studio.parser.add_argument("--plates", default=".")
 studio.parser.add_argument("--passes", type=int, default=24, help="how often the still is drawn, for smooth edges; a third of it in motion")
 args = studio.start()
-W, H, ctx, DUSK = studio.W, studio.H, studio.ctx, args.scene == "real"
+W, H, ctx = studio.W, studio.H, studio.ctx
+DUSK, CITY = args.scene != "storm", args.scene == "metropolis"      # the city has its evening too, a later one
 rng = np.random.default_rng(11)
 
 # The view: x to the right, y into the picture, z up. (u, v) are slopes from
 # the eye. Lengths are km in the sky, meters on the sea; the plates of the
 # coast were made in units of 20 m.
-VIEW = ("#define DUSK\n" if DUSK else "") + f"""
+VIEW = ("#define DUSK\n" if DUSK else "") + ("#define METROPOLIS\n" if CITY else "") + f"""
 const float EYE = 10., LOGO = 1. / 1400., FOCAL = 50. / 36., ASPECT = {W / H:.6f};
 const vec2 CENTER = vec2(.665, .60);          // the sun and the horizon in the picture
 const float DROP = 38. * LOGO, SUN = 104. * LOGO;     // how far the sun has sunk, its size
@@ -95,7 +98,7 @@ billows, frays = volume(128, 0), volume(64, 1)
 # ==== Sky ====
 
 if DUSK:
-    AIR, GLOOM, SUNGAIN, STARLIGHT = (0.62, 0.55, 0.60), (1.0, 1.0, 1.0), 9.0, 1.25
+    AIR, GLOOM, SUNGAIN, STARLIGHT = (0.62, 0.55, 0.60), (1.0, 1.0, 1.0), 3.4 if CITY else 9.0, 0.42 if CITY else 1.25
 else:
     AIR, GLOOM, SUNGAIN, STARLIGHT = (0.26, 0.22, 0.25), (1.6, 2.35, 2.75), 22.0, 0.0
 
@@ -162,10 +165,16 @@ vec4 weather(vec3 q) {
     vec2 p = q.xy; float a = flat_(p / 47. + .33, .21), b = flat_(p / 17. + .17, .63), c = flat_(p / 5.7, .37);
     if (q.z + dot(p, p) / (2. * EARTH) < 2.4) {
         float cover = clamp((.24 + 1.5 * (a - .5) + 1.0 * (b - .5) + .5 * (c - .5)) * soft(p.y, 30., 48.) * mix(1., soft(abs(p.x / p.y), .04, .20), .8), 0., .66);
+        #ifdef METROPOLIS
+        cover *= .92;
+        #endif
         return vec4(cover, .85 + .25 * (b - .5), .35 + 1.7 * cover * cover, 0.);
     }
     float bands = flat_(vec2(p.x * .35 + p.y * .25, p.y - p.x * .3) / 9., .81);
     float cover = clamp((.27 + 1.6 * (a - .5) + .8 * (b - .5) + .9 * (bands - .5)) * soft(p.y, 14., 34.) * mix(1., soft(abs(p.x / p.y + .01), .03, .20), .55), 0., .62);
+    #ifdef METROPOLIS
+    cover *= .95;
+    #endif
     return vec4(cover, 3.3 + .35 * (b - .5), .30 + .75 * cover, 0.);
 }
 #else
@@ -226,6 +235,11 @@ float falling(vec3 p, vec4 w) {         // rain under the base, in curtains that
 // from high up: blue, and it has crossed the air more than once
 vec3 evening(vec3 d) {
     float up = max(normalize(d).z, 0.), near = pow(max(normalize(d).y, 0.), 6.);
+    #ifdef METROPOLIS
+    // Half an hour later: a last band of orange, rose above it, then the blue hour
+    return vec3(.95, .34, .115) * exp(-up * 24.) * (.25 + .75 * near) + vec3(.30, .085, .125) * exp(-pow((up - .035) / .060, 2.)) * (.35 + .65 * near)
+         + vec3(.026, .098, .205) * exp(-up * 3.4) * soft(up, -.12, .13) * (.45 + .55 * near) + vec3(.010, .024, .078);
+    #endif
     vec3 low = air(normalize(d)); low = mix(vec3(dot(low, vec3(.3, .5, .2))), low, .92) * AIR;
     return low * mix(vec3(1.), vec3(.55, .42, .75), soft(up, .02, .20)) * exp(-up * 7.) + vec3(.020, .046, .130) * (.35 + .65 * near) * exp(-up * 2.2) * soft(up, -.10, .10) + vec3(.16, .035, .085) * exp(-pow((up - .055) / .055, 2.)) * (.4 + .6 * near);
 }
@@ -281,6 +295,9 @@ Light through(vec3 d, float dither, int count) {
 }
 // The sun itself, a size larger than life as in the logo
 vec4 sun(vec2 uv, float px) {
+    #ifdef METROPOLIS
+    return vec4(0.);
+    #endif
     float r = length(vec2(uv.x, uv.y + DROP)) / SUN, h = clamp(uv.y / (SUN - DROP), 0., 1.);
     #ifdef DUSK
     // Haze lies in bands before it
@@ -326,9 +343,14 @@ vec3 stars(vec2 uv, float px) {
     }
     return sum;
 }
+#ifdef METROPOLIS
+const vec3 MOON = vec3(15., 288., 23.);       // over the highest tower, as the sun is over the hill in the logo
+#else
+const vec3 MOON = vec3(0., 178., 13.5);
+#endif
 // Far behind the air: its dark side is the sky itself. In units of the logo.
 vec4 moon(vec2 uv, float px) {
-    vec2 p = (uv / LOGO - vec2(0., 178.)) / 13.5; float r2 = dot(p, p), front = sqrt(max(1. - r2, 0.));
+    vec2 p = (uv / LOGO - MOON.xy) / MOON.z; float r2 = dot(p, p), front = sqrt(max(1. - r2, 0.));
     float seas = soft(noise(vec3(p.x + 4.3, p.y * .9 + 1.7, front + 6.1), 1.15, 6, .56), .36, .62), rays = noise(vec3(p * 5., front * 5.), 1., 5, .6);
     return vec4(vec3(2.6, 2.25, 1.75) * (.40 + .60 * seas) * (.80 + .40 * rays) * (.55 + .45 * sqrt(front)) * soft(p.y, 1.35, -.5), soft(sqrt(r2), 1. + px, 1. - px));
 }
@@ -340,7 +362,7 @@ void main() {
     #ifdef DUSK
     vec3 back = evening(d);
     if (d.y > 0.) {
-        vec4 m = moon(uv, whole == 1 ? .5 : .05); float r = length(uv - vec2(0., 178. * LOGO)) / LOGO;
+        vec4 m = moon(uv, whole == 1 ? .5 : .05); float r = length(uv - MOON.xy * LOGO) / LOGO / (MOON.z / 13.5);
         if (whole == 0) back += stars(uv + .013 * uv.y, STARPX) * STARLIGHT * soft(uv.y, .035, .16) * (1. - .85 * soft(r, 55., 13.));
         back = back * (1. - .35 * m.a) + m.rgb * m.a + vec3(.05, .045, .04) * exp(-r / 22.);
     }
@@ -371,11 +393,11 @@ LIGHTS = {"sunColor": tuple(sunColor), "skyColor": AMBIENT, "seaColor": tuple(ze
 # ==== Sea: a wind sea in three squares that repeat, each a spectrum ====
 
 N = 512
-PATCHES = (661.0, 97.0, 14.3)                         # their sides in meters
-WIND, FETCH, G = (7.5, 60e3, 9.81) if DUSK else (19.0, 95e3, 9.81)
-HIGH = (1.25, 1.5, 0.95) if DUSK else (1.8, 2.5, 1.15)                               # and how much higher than such a wind makes it
+PATCHES = (661.0, 97.0 if DUSK else 661.0 / 7, 14.3)  # their sides in meters; in the storm the second fits the first, for the whitecaps
+WIND, FETCH, G = (7.5, 60e3, 9.81) if DUSK else (20.0, 120e3, 9.81)
+HIGH = (1.25, 1.5, 0.95) if DUSK else (1.45, 2.3, 1.9)                               # and how much higher than such a wind makes it
 HEADING = math.radians(-118)                          # toward the viewer, from the right
-STEEP = (1.2, 1.0, 0.9) if DUSK else (1.7, 1.25, 1.0)                             # how far the crests lean together
+STEEP = (1.2, 1.0, 0.9) if DUSK else (1.45, 1.2, 1.0)                             # how far the crests lean together
 FRAMES = studio.seconds * studio.fps
 
 
@@ -397,9 +419,19 @@ def spectrum(i):
     turn = np.arctan2(ky, kx) - HEADING
     s = np.where(w < peak, 6.97 * (w / peak) ** 4.06, 9.77 * np.maximum(w / peak, 1) ** -2.4) + (0.8, 0.35, 0.12)[i]
     norm = np.exp(gammaln(s + 1) - gammaln(s + 0.5)) / (2 * math.sqrt(math.pi))
+    if args.scene != "real":
+        # Waves against the wind would make the water boil on the spot instead of running
+        s = np.maximum(s, (4.0, 1.6, 0.8)[i] if CITY else (5.0, 2.0, 0.9)[i])
+        norm = np.exp(gammaln(s + 1) - gammaln(s + 0.5)) / (2 * math.sqrt(math.pi)) * (0.04 + 0.96 / (1 + np.exp(-(np.cos(turn) + 0.05) * 14)))
     energy *= norm * np.abs(np.cos(turn / 2)) ** (2 * s) * np.exp(-(k * 0.004) ** 2)
     energy = np.where((k >= low) & (k < high), energy, 0)
     energy[0, 0] = 0
+    beats = w / (2 * math.pi) * studio.seconds
+    if args.scene != "real" and i == 0:
+        # The loop allows a wave only whole numbers of turns. Instead of
+        # changing its speed, the ones that fit anyway carry the energy.
+        fits = np.exp(-((beats - np.round(beats)) / 0.10) ** 2)
+        energy *= fits * energy.sum() / (energy * fits).sum()
     dice = np.random.default_rng(40 + i)
     h = (dice.normal(size=k.shape) + 1j * dice.normal(size=k.shape)) * np.sqrt(energy) / 2 * 2 * math.pi / side * HIGH[i]
     # Every wave runs a whole number of times per loop
@@ -444,6 +476,32 @@ def folded(s):
     return (1 + s[5]) * (1 + s[6]) - s[7] ** 2
 
 
+# In the storm waves break where the big and the middle ones fold the water
+# together. Red is what is falling over, green what it leaves behind: foam
+# that stays with the water while the waves run through under it.
+CAPS, BACK = 2048, 24                                 # texels, seconds of history before the first picture
+caps = [studio.target(CAPS, CAPS, mips=True) for _ in range(2)]
+for c in caps:
+    c.color_attachments[0].repeat_x = c.color_attachments[0].repeat_y = True
+    c.color_attachments[0].anisotropy = 16.0
+    c.color_attachments[0].build_mipmaps()            # it reads as black without
+capping = studio.program("const vec2 SIDE = " + vec(PATCHES[:2]) + """; const float CRISIS = .40; in vec2 at; out vec4 o; uniform sampler2D old, foamMap; uniform float dt;
+void main() {
+    vec2 px = vec2(1. / textureSize(old, 0).x, 0.);
+    vec4 was = textureLod(old, at, 0.), round = (textureLod(old, at + px.xy, 0.) + textureLod(old, at - px.xy, 0.) + textureLod(old, at + px.yx, 0.) + textureLod(old, at - px.yx, 0.)) / 4.;
+    was = mix(was, round, min(dt * .9, .5));
+    float folds = textureLod(foamMap, at, 0.).b + textureLod(foamMap, at * SIDE.x / SIDE.y, 0.).a - 1., fresh = clamp((CRISIS - folds) * 3., 0., 1.);
+    o = vec4(max(was.r * exp(-dt / .8), fresh), max(was.g * exp(-dt / 4.5), fresh * .85), 0., 1.);
+}""")
+
+
+def cap(folds, dt):
+    foams.write(np.stack([foam[0], foam[1], *folds], -1).astype("f2").tobytes())
+    foams.build_mipmaps()
+    studio.draw(capping, caps[1], {"old": caps[0].color_attachments[0], "foamMap": foams}, dt=dt)
+    caps.reverse()
+
+
 def sail(T):
     """The sea at T, as textures"""
     global frame_of_foam
@@ -451,20 +509,30 @@ def sail(T):
     if frame_of_foam is None or now != frame_of_foam + 1:      # what broke before is still there
         for f in foam:
             f[:] = 0
-        for back in range(90, 0, -1):
+        for c in caps:
+            c.clear()
+        for back in range(90 if DUSK else BACK * 6, 0, -1):
+            folds = [folded(surface(i, T - back / 6 / studio.seconds)) for i in range(2)]
+            if not DUSK:
+                cap(folds, 1 / 6)
+                continue
             for i in range(2):
-                break_(folded(surface(i, T - back / 6 / studio.seconds)), i, 1 / 6)
+                break_(folds[i], i, 1 / 6)
     all_ = [surface(i, T) for i in range(3)]
     for i, s in enumerate(all_):
-        if i < 2:
+        if i < 2 and DUSK:
             break_(folded(s), i, 1 / studio.fps)
         shifts[i].write(np.stack([s[0], s[1], s[2], np.zeros_like(s[0])], -1).astype("f2").tobytes())
         # The slope of the water where it is pushed to; its square keeps what the smaller sizes lose
         zx, zy = s[3] / (1 + np.maximum(s[5], -0.6)), s[4] / (1 + np.maximum(s[6], -0.6))
         slopes[i].write(np.stack([zx, zy, zx * zx, zy * zy], -1).astype("f2").tobytes())
         shifts[i].build_mipmaps(), slopes[i].build_mipmaps()
-    foams.write(np.stack([foam[0], foam[1], folded(all_[0]), folded(all_[1])], -1).astype("f2").tobytes())
-    foams.build_mipmaps()
+    if DUSK:
+        foams.write(np.stack([foam[0], foam[1], folded(all_[0]), folded(all_[1])], -1).astype("f2").tobytes())
+        foams.build_mipmaps()
+    else:
+        cap([folded(all_[0]), folded(all_[1])], 1 / studio.fps)
+        caps[0].color_attachments[0].build_mipmaps()
     frame_of_foam = now
 
 
@@ -481,10 +549,10 @@ idx = np.stack([idx[:-1, :-1], idx[1:, :-1], idx[:-1, 1:], idx[:-1, 1:], idx[1:,
 
 # ==== The coast ====
 
-PLATES = ("middle", "right", "harbor", "boat")                 # far ones first
-DEPTHS = {"middle": 404.0, "right": 306.0, "harbor": 128.0, "boat": 31.0}      # in units of 20 m
+PLATES = ("city", "boat") if CITY else ("middle", "right", "harbor", "boat")   # far ones first
+DEPTHS = {"middle": 404.0, "right": 306.0, "harbor": 128.0, "city": 137.0, "boat": 31.0}      # in units of 20 m
 BOAT = (-4.2, 31.0)
-plates = {name: np.load(f"{args.plates}/{'dusk' if DUSK else 'storm'}-{name}.npz") for name in PLATES}
+plates = {name: np.load(f"{args.plates}/{'city' if CITY else 'dusk' if DUSK else 'storm'}-{name}.npz") for name in PLATES}
 textures = {}
 for name, p in plates.items():
     far = np.where(p["far"] > 0, np.maximum(p["far"], DEPTHS[name] - 12), DEPTHS[name]).astype("f4")
@@ -497,7 +565,7 @@ uniform vec4 strikes;
 vec3 mirrored(vec3 d, float rough) {{ return textureLod(chartMap, chart(d), log2(1. + rough * 170.)).rgb; }}
 // What the air in front of far things looks like: the light low over the horizon
 vec3 haze(float u) {{ return textureLod(chartMap, chart(vec3(u{' * .5 + sign(u) * .16' if DUSK else ''}, 1., {'.045' if DUSK else '.020'})), {'4' if DUSK else '5'}.).rgb * .62; }}
-float veil(float gap, float z) {{ return 1. - exp(-gap / {26000 if DUSK else 7200}. * (1. + 1.1 * exp(-max(z, 0.) / 26.))); }}
+float veil(float gap, float z) {{ return 1. - exp(-{'max(gap - 2350., gap * .06) / 2600.' if CITY else f'gap / {26000 if DUSK else 7200}.'} * (1. + 1.1 * exp(-max(z, 0.) / {'90' if CITY else '26'}.))); }}
 // The boat rides the waves under it (afloat: how high, how steep)
 uniform vec2 afloat;
 vec2 ride(vec2 uv) {{
@@ -511,7 +579,7 @@ vec4 plate(sampler2D color, sampler2D far, vec4 win, vec2 uv, float z, float blu
     // Lamps shine through the air better than walls do, and flicker in it
     float lamp = soft(max(p.r, p.g), .55, 1.6), cell = rnd(vec3(floor(uv * vec2(900., 700.)), 5.));
     float flash = dot(strikes, vec4(1.));
-    p.rgb = p.rgb * mix({1.5 if DUSK else 0.62} + 5. * flash, 2.6 + lamp * (1.2 * v + .3 * turn(floor(5. + 25. * cell), 6.28 * cell) * turn(floor(2. + 9. * cell), 40. * cell)), lamp);
+    p.rgb = p.rgb * mix({1.05 if CITY else 1.5 if DUSK else 0.62} + 5. * flash, {1.2 if CITY else 2.6} + lamp * ({.5 if CITY else 1.2} * v + .3 * turn(floor(5. + 25. * cell), 6.28 * cell) * turn(floor(2. + 9. * cell), 40. * cell)), lamp);
     return vec4(p.rgb * (1. - v) + haze(uv.x) * v * p.a, p.a);
 }}
 """
@@ -520,21 +588,45 @@ water = studio.program(VIEW + SIDES + COAST + """
 in vec3 p; in vec2 q; out vec4 o; uniform float seed; uniform vec3 sunColor;
 #ifdef DUSK
 #define LIFT .46
+#define SMEAR .7
+#ifdef METROPOLIS
+#define BLUR 4.5 + rough * 9.
+#define LAMPS .8
+#else
 #define BLUR 1.5 + rough * 9.
 #define LAMPS mix(1., 3.5, soft(max(s.r, s.g), .25, .8))
+#endif
+#ifdef METROPOLIS
+#define DEEP vec3(.0030, .0100, .0150)
+#else
 #define DEEP vec3(.0050, .0170, .0330)
+#endif
+#ifdef METROPOLIS
+#define GLITTER vec3(0.)
+#else
 #define GLITTER vec3(9.5, 3.5, .70)
+#endif
+#define LEAST .016
+#ifdef METROPOLIS
+#define REACHES .034
+#else
+#define REACHES .013
+#endif
+#define DRAWN .42
 #else
 #define LIFT .66
+#define SMEAR .25
 #define BLUR 3. + rough * 16.
 #define LAMPS 1.
 #define DEEP vec3(.0042, .0150, .0190)
-#define GLITTER vec3(17., 6., 1.25)
+#define GLITTER vec3(24., 9.5, 2.3)
+#define LEAST .006
+#define DRAWN .62
 #endif
-uniform sampler2D slope0, slope1, slope2, foamMap; uniform sampler3D frays;
+uniform sampler2D slope0, slope1, slope2, foamMap, capMap; uniform sampler3D frays;
 // The skin of foam: bubbles, torn into strings and holes
 float lace(vec2 p, float wide) {
-    p = vec2(p.x * .88 - p.y * .47, (p.x * .47 + p.y * .88) * .42);          // the wind draws it out
+    p = vec2(p.x * .88 - p.y * .47, (p.x * .47 + p.y * .88) * DRAWN);          // the wind draws it out
     float l = log2(max(wide, 1e-4));
     vec4 a = textureLod(frays, vec3(p / 5.3, .3), l + log2(64. / 5.3)), b = textureLod(frays, vec3(p / 1.7 + .07 * a.gb, .6), l + log2(64. / 1.7)), c = textureLod(frays, vec3(p / .52 + .12 * b.gb, .1), l + log2(64. / .52));
     float bubbles = a.r * .34 + b.r * .36 + c.g * .30;
@@ -547,7 +639,7 @@ void main() {
     vec3 v = p - vec3(0., 0., EYE); float gap = length(v); v /= gap;
     vec4 a = texture(slope0, q / SIDE.x), b = texture(slope1, q / SIDE.y), c = texture(slope2, q / SIDE.z);
     vec2 g = a.xy + b.xy + c.xy;
-    vec2 lost = max(a.zw - a.xy * a.xy, 0.) + max(b.zw - b.xy * b.xy, 0.) + max(c.zw - c.xy * c.xy, 0.) + .016;
+    vec2 lost = max(a.zw - a.xy * a.xy, 0.) + max(b.zw - b.xy * b.xy, 0.) + max(c.zw - c.xy * c.xy, 0.) + LEAST;
     // Slopes too small for this pixel: one of them at random, and a blur for the rest
     float r0 = fract(rnd(vec3(gl_FragCoord.xy, 1.)) + seed * .754878), r1 = fract(rnd(vec3(gl_FragCoord.xy, 2.)) + seed * .569840);
     vec2 dice = sqrt(-2. * log(max(r0, 1e-4))) * vec2(cos(6.2832 * r1), sin(6.2832 * r1));
@@ -559,37 +651,56 @@ void main() {
     // Low down one only sees the sides of the ripples that face the eye, and they mirror what is higher up
     float down = soft(r.z, .02, -.15); r.z = abs(r.z) + .02 + LIFT * rough * (1. - facing); r = normalize(r);
     float f = .02 + .98 * pow(1. - facing, 5.) / (1. + 9. * rough * rough);
-    vec3 up = mirrored(vec3(0., 0., 1.), 1.5), round = textureLod(chartMap, vec2(.5, .45), 7.5).rgb, seen = mirrored(r, .05 + rough * .7);
+    vec3 up = mirrored(vec3(0., 0., 1.), 1.5), round = textureLod(chartMap, vec2(.5, .45), 7.5).rgb, seen = mirrored(r, .05 + rough * SMEAR);
     seen = mix(seen, up * .75 + round * .16, down * .75);         // it looks at the next wave instead of the sky
     // The sun glitters in every ripple that is turned the right way
+    #ifdef DUSK
     vec2 at = straight.xz / max(straight.y, .02); float even = rough * (1. - away) * .45;
     seen += GLITTER * soft(length(vec2(at.x, max(at.y, 0.) + DROP)) / SUN, 1.10 + even, .90 - .5 * even) * soft(at.y, -.045 - .35 * even, .01) * soft(at.y, .075 + .5 * even, .035) * .75 / (1. + 3. * even);
+    #else
+    // Ripples too small to see spread its picture: sideways little, the lower one looks, and upward a lot
+    vec3 m = normalize(vec3(-g, 1.)); m = normalize(m - v * max(.03 + dot(m, v), 0.)); float flat_ = dot(m, -v); vec3 back = reflect(v, m);
+    vec2 at = back.xz / max(back.y, .05), wide2 = vec2(SUN * SUN * .30, 4e-4), blur2 = wide2 + 4. * lost * vec2(flat_ * flat_ + .02, .6);
+    vec2 off = vec2(at.x, at.y - .022); float lobe = exp(-.5 * dot(off * off, 1. / blur2)) * sqrt(wide2.x * wide2.y / blur2.x / blur2.y);
+    seen += GLITTER * lobe * soft(back.y, .0, .2);
+    #endif
     // What stands in it: a ray goes from here to where the coast is
     if (r.y > 0.) {
         #define MEET(NAME, FAR, WIN, AT, RIDE) if (AT > p.y) { vec3 hit = p + r * (AT - p.y) / r.y; vec2 uv = vec2(hit.x, hit.z - EYE) / AT; \\
             vec4 s = plate(NAME, FAR, WIN, RIDE(uv), hit.z, BLUR); seen = seen * (1. - s.a) + min(s.rgb, 1.5) * LAMPS; }
-        MEET(middle, middleFar, MIDDLE, MIDDLE_AT, ) MEET(right, rightFar, RIGHT, RIGHT_AT, ) MEET(harbor, harborFar, HARBOR, HARBOR_AT, ) MEET(boat, boatFar, BOAT, BOAT_AT, ride)
+        """ + " ".join(f"MEET({n}, {n}Far, {n.upper()}, {n.upper()}_AT, {'ride' if n == 'boat' else ''})" for n in PLATES) + """
     }
     #ifdef DUSK
     // The lamps along the shore reach far over the water, broken up by every ripple
     #define LAMP(NAME, WIN, AT) if (AT > p.y) { float down_ = EYE / p.y - EYE / AT, x = p.x / p.y + g.x * .010; vec3 sum = vec3(0.); \\
         for (int i = 0; i < 4; i++) { vec2 c = vec2((x - WIN.x) / (WIN.y - WIN.x), (WIN.w - (-EYE / AT + .0015 + .0035 * i)) / (WIN.w - WIN.z)); if (c.x > 0. && c.x < 1.) sum += max(textureLod(NAME, c, 2.5).rgb - .10, 0.); } \\
-        seen += min(sum, vec3(1.6)) * vec3(1., .72, .42) * exp(-down_ / .013) * soft(down_, 0., .0008) * soft(g.y * .7 + g.x * .3, .05, -.05) * 2.2; }
-    LAMP(harbor, HARBOR, HARBOR_AT) LAMP(middle, MIDDLE, MIDDLE_AT) LAMP(right, RIGHT, RIGHT_AT)
+        seen += min(sum, vec3(1.6)) * vec3(1., .72, .42) * exp(-down_ / REACHES) * soft(down_, 0., .0008) * soft(g.y * .7 + g.x * .3, .05, -.05) * 2.2; }
+    """ + " ".join(f"LAMP({n}, {n.upper()}, {n.upper()}_AT)" for n in (("city",) if CITY else ("harbor", "middle", "right"))) + """
+    #ifdef METROPOLIS
+    // What shines high up in the towers lies further out in the water, and is drawn out longer
+    float low = EYE / p.y - EYE / CITY_AT, across = (p.x / p.y + g.x * .016 - CITY.x) / (CITY.y - CITY.x); vec3 high = vec3(0.);
+    if (across > 0. && across < 1.) for (int i = 0; i < 7; i++) {
+        float h = .018 + .0145 * float(i), off = (low - h) / (.012 + .42 * h);
+        high += max(textureLod(city, vec2(across, (CITY.w - h) / (CITY.w - CITY.z)), 4.5).rgb - .05, 0.) * exp(-off * off) * .30;
+    }
+    seen += min(high, vec3(1.2)) * soft(g.y * .7 + g.x * .3, .06, -.05) * soft(low, 0., .004) * 1.5;
+    #endif
     #endif
     // Light that went into the water and comes out again: green where a crest is thin and the sun is behind it
     vec3 deep = DEEP, light = round * 3.14 + sunColor * .010;
     float thin = clamp((p.z + .8) / 4.5, 0., 1.), through = pow(max(dot(normalize(v.xy), normalize(vec2(0., 1.))), 0.), 4.) * pow(clamp(.5 + 1.4 * dot(g, vec2(0., 1.)) , 0., 1.), 2.);
     vec3 body = deep * (light + up * 3.6) * 5.0 + vec3(.010, .052, .046) * thin * thin * (light * .9 + (sunColor * vec3(.35, .8, 2.5)) * .20 * through);
-    vec3 all = seen * f + body * (1. - f);
-    // Foam
-    vec4 torn = texture(foamMap, q / SIDE.x), fine = texture(foamMap, q / SIDE.y); float small = fine.g, folds = torn.b + .75 * (fine.a - 1.), wide = max(length(dFdx(q)), length(dFdy(q)) * .35);
-    float much = clamp(torn.r + .55 * small, 0., 1.), web = lace(q, wide), cover = soft(web, .98 - .88 * much, 1.10 - .62 * much) * soft(much, .01, .14);
-    cover = max(cover, soft(much + .9 * (web - .5), .80, 1.15));
-    // Where a crest is falling over right now it is white all through
-    float falling = soft(folds + .22 * (.5 - web), .84, .50) * soft(p.z, -.2, 1.3); cover = max(cover, falling);
-    vec3 white = 1.35 * ((mirrored(normalize(n + vec3(0., -.35, .25)), 1.4) * 1.5 + round * .28) * (.55 + .45 * n.z) + sunColor * .030 * clamp(.25 + dot(n, vec3(0., .9, .1)), 0., 1.)) * (.42 + 1.35 * web + .5 * falling);
     #ifndef DUSK
+    f = min(f * 1.35 + .01, 1.);
+    #endif
+    vec3 all = seen * f + body * (1. - f);
+    #ifndef DUSK
+    // Foam: white where a crest falls over, behind it a skin that tears into a net and thins out
+    vec2 cap = texture(capMap, q / SIDE.x).rg; float wide = max(length(dFdx(q)), length(dFdy(q)) * .35), web = lace(q, wide);
+    float fresh = soft(cap.r + .7 * (web - .5), .22, .62), left = soft(cap.g, .10, .85);
+    float cover = max(fresh, soft(web, .95 - .85 * left, 1.25 - .75 * left) * (.40 + .60 * left));
+    all += (light * .9 + up * 2.) * vec3(.020, .040, .042) * left * (1. - f);          // the air it drove under water
+    vec3 white = 1.35 * ((mirrored(normalize(n + vec3(0., -.35, .25)), 1.4) * 1.5 + round * .28) * (.55 + .45 * n.z) + sunColor * .030 * clamp(.25 + dot(n, vec3(0., .9, .1)), 0., 1.)) * (.55 + .75 * web + .5 * fresh);
     all = mix(all, white, cover * .92);
     #endif
     all = mix(all, haze(p.x / p.y), veil(gap, 0.));
@@ -607,7 +718,7 @@ sea = ctx.vertex_array(water, [(ctx.buffer(grid.tobytes()), "3f", "place")], ctx
 stand = {name: studio.program(VIEW + COAST + f"""
 in vec2 at; out vec4 o; uniform vec2 nudge;
 void main() {{ vec2 uv = slope(at + nudge); o = plate({name}, {name}Far, {name.upper()}, {'ride(uv)' if name == 'boat' else 'uv'}, EYE + uv.y * {name.upper()}_AT, -1.); if (o.a < .002) discard; }}""",
-    vertex=f"""#version 430
+    vertex="""#version 430
 #define PI 3.14159265
 """ + VIEW + f"""
 out vec2 at; uniform vec2 nudge;
@@ -642,6 +753,61 @@ void main() {
     gl_PointSize = clamp(size * FOCAL * ASPECT * TALL / p.y, 1.2, 90.);
 }""")
 drops = ctx.vertex_array(spray, [(ctx.buffer(flecks.tobytes()), "4f", "fleck")])
+
+
+# What moves around the city: lanes in the air and close over the water, red
+# lamps on the masts that take turns, and the maglev on its bridge
+if CITY:
+    #        from (x to the right, y into the picture, z up; meters), to, how high the arc, vehicles, runs per loop
+    LANES = (((-1500, 3900, 330), (1200, 3500, 300), 60, 15, 1), ((1200, 3560, 345), (-1500, 3960, 380), 60, 15, 1), ((-1350, 2500, 210), (1000, 2560, 190), 35, 9, 1),
+             ((1000, 2500, 235), (-1350, 2440, 260), 35, 9, 1), ((-420, 2950, 40), (-60, 2940, 300), 0, 4, 1), ((470, 2880, 250), (820, 2900, 45), 0, 4, 1),
+             ((-950, 2380, 4), (500, 2600, 4), 0, 4, 1), ((760, 2300, 4), (-800, 2420, 4), 0, 3, 1), ((-200, 5200, 700), (700, 3100, 420), 40, 5, 1))
+    flyers = []
+    for lane, (a, b, arc, count, runs) in enumerate(LANES):
+        for i in range(count):
+            at = (i + rng.uniform(-0.35, 0.35)) / count
+            for tail in (0, 1):
+                flyers.append((*a, *b, arc, at, runs, tail, rng.random()))
+    for x, y, z in plates["city"]["beacons"]:
+        flyers.append((x * 20, (y + 14) * 20, z * 20, x * 20, (y + 14) * 20, z * 20, 0, rng.random(), 0, 2, rng.random()))
+    traffic = studio.program("""in vec3 light; out vec4 o; void main() { vec2 c = gl_PointCoord * 2. - 1.; float r = dot(c, c); o = vec4(light * exp(-4.5 * r) * soft(r, 1., .6), 1.); }""",
+        vertex=GLSL + VIEW + COAST + f"const float TALL = {float(H)};" + """
+in vec3 from, to; in vec4 way; in float luck; uniform vec2 nudge; out vec3 light;     // way: arc, place, runs, tail
+void main() {
+    float t = fract(way.y + way.z * T), seen = soft(t, 0., .05) * soft(t, 1., .95); vec3 along = normalize(to - from + 1e-3);
+    vec3 p = mix(from, to, t) + vec3(0., 0., way.x * 4. * t * (1. - t) + (from.z > 10. ? 14. * (luck - .5) : 0.)) - along * way.w * 11. * (way.w < 1.5 ? 1. : 0.);
+    if (way.w > 1.5) { p = from; seen = 1.; }
+    vec2 uv = vec2(p.x, p.z - EYE) / p.y, c = vec2((uv.x - CITY.x) / (CITY.y - CITY.x), (CITY.w - uv.y) / (CITY.w - CITY.z));
+    if (way.w < 1.5 && c.x > 0. && c.x < 1. && c.y > 0. && c.y < 1.) {               // what stands before it hides it
+        float far = textureLod(cityFar, c, 0.).r * 20.; if (textureLod(city, c, 0.).a > .5 && far < p.y) seen = 0.;
+    }
+    float beat = pow(.5 + .5 * cos(2. * PI * (floor(9. + 3. * luck) * T + way.y)), 14.);
+    light = way.w > 1.5 ? vec3(9., .55, .28) * (.10 + beat) : way.w > .5 ? vec3(3.6, .34, .20) * .8 : mix(vec3(4.6, 4.4, 4.0), vec3(3.2, 4.2, 5.2), luck) * (.75 + 1.8 * beat * step(.6, luck));
+    light *= seen * (1. - .6 * veil(p.y, p.z)) * 1.3;
+    vec2 s = screen(uv) + nudge; gl_Position = seen > 0. ? vec4(s * 2. - 1., 0., 1.) : vec4(0., 0., -9., 1.);
+    gl_PointSize = clamp((way.w > 1.5 ? 9. : 7.5) * TALL / 2160. * 2700. / p.y, 1.5, 16.);
+}""")
+    lights = ctx.vertex_array(traffic, [(ctx.buffer(np.array(flyers, "f4").tobytes()), "3f 3f 4f 1f", "from", "to", "way", "luck")])
+    maglev = studio.program(VIEW + COAST + """in vec2 at; out vec4 o; uniform vec2 nudge;
+const float LINE = 2826., DECK = 38.6, TRAIN = 190.;
+// Two trains a loop, one each way
+void main() {
+    vec2 p = slope(at + nudge) * LINE; p.y += EYE - DECK; if (p.y < 0. || p.y > 5.2) discard;
+    for (int k = 0; k < 2; k++) {
+        float go = fract(T - vec2(.80, .34)[k]) / .40, nose = mix(-1750., -330., go); if (go > 1.) continue;
+        float x = k == 0 ? nose - p.x : p.x + 2080. + nose; if (x < 0. || x > TRAIN || p.x > -560.) continue;
+        // The hill and the pylons stand before it
+        vec2 spot = vec2((p.x / LINE - CITY.x) / (CITY.y - CITY.x), (CITY.w - (p.y + DECK - EYE) / LINE) / (CITY.w - CITY.z));
+        if (textureLod(city, spot, 0.).a > .5 && (p.x > -870. || textureLod(cityFar, spot, 0.).r * 20. < LINE - 5.)) continue;
+        float ends = min(x, TRAIN - x), roof = 4.6 * (1. - pow(max(1. - ends / 17., 0.), 2.4)); if (p.y > roof) continue;
+        float window = soft(p.y, 1.9, 2.1) * soft(p.y, 3.5, 3.3) * step(.16, fract(x / 2.4)) * step(4., mod(x, 24.)) * step(9., ends);
+        vec3 c = vec3(.14, .16, .22) * (.5 + .5 * p.y / 4.6) + vec3(3.4, 2.5, 1.5) * window + vec3(.2, 1.5, 1.7) * soft(p.y, .7, .4);
+        if (x < 6. && p.y < 2.2) c += vec3(9., 9., 8.5);
+        if (TRAIN - x < 3. && p.y < 2.) c += vec3(6., .4, .2);
+        o = vec4(c, 1.); return;
+    }
+    discard;
+}""")
 
 
 def height_at(T, x, y):
@@ -707,7 +873,7 @@ SPREAD = ((0.004, 0.05), (0.02, 0.05), (0.10, 0.07))           # how wide, how m
 smear = studio.program("""in vec2 at; out vec4 o; uniform sampler2D light; uniform vec2 along; uniform float sigma, level;
 void main() { vec4 c = vec4(0.); float n = 0.; for (int i = -18; i <= 18; i++) { float w = exp(-.5 * i * i / sigma / sigma); c += w * textureLod(light, at + along * i, level); n += w; } o = c / n; }""")
 BEAMS = ""
-for i, (x, y, z) in enumerate(plates["harbor"]["beacons"]):
+for i, (x, y, z) in enumerate(() if CITY else plates["harbor"]["beacons"]):
     y += 14.0
     BEAMS += f"c += beacon(uv, vec2({x / y:.6f}, {(z - 0.5) / y:.6f}), {(1.0, 0.62)[i]}, {(4.0, 3.0)[i]}, {(0.15, 0.62)[i]});\n"
 develop = studio.program(VIEW + f"const float RAIN = {RAIN:.1f};" + """in vec2 at; out vec4 o; uniform sampler2D light, near, wide, far; uniform float share; uniform vec4 strikes;
@@ -796,7 +962,7 @@ def paint(T):
     march(chartRaw, chartFrame, 1, 400, 1, now["strikes"])
     chartFrame.color_attachments[0].build_mipmaps()
     sail(T)
-    maps = {"chartMap": chartFrame.color_attachments[0], "foamMap": foams, "frays": frays, **textures,
+    maps = {"chartMap": chartFrame.color_attachments[0], "foamMap": foams, "capMap": caps[0].color_attachments[0], "frays": frays, **textures,
             **{f"shift{i}": t for i, t in enumerate(shifts)}, **{f"slope{i}": t for i, t in enumerate(slopes)}}
     total.clear()
     passes = max(args.passes // 3, 1) if studio.filming else args.passes
@@ -820,6 +986,12 @@ def paint(T):
         ctx.depth_mask = True
         for name in PLATES:
             studio.draw(stand[name], once, {"chartMap": maps["chartMap"], name: textures[name], name + "Far": textures[name + "Far"]}, nudge=nudge, **now)
+        if CITY:
+            studio.draw(maglev, once, maps, nudge=nudge)
+            ctx.blend_func = moderngl.ONE, moderngl.ONE
+            studio.bind(traffic, maps, nudge=nudge)
+            once.use()
+            lights.render(moderngl.POINTS)
         ctx.disable(moderngl.DEPTH_TEST | moderngl.BLEND)
         ctx.enable(moderngl.BLEND)
         ctx.blend_func = moderngl.ONE, moderngl.ONE

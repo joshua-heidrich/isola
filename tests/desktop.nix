@@ -154,8 +154,9 @@ pkgs.testers.runNixOSTest {
   '' + pkgs.lib.optionalString (part == "sheets") ''
     with subtest("the wallpapers have thumbnails"):
         # One picture each, and a preview of its live version
-        machine.wait_until_succeeds("test $(ls /home/alice/.cache/wallpaper-thumbs/*.jpg | wc -l) -eq 6", timeout=30)
-        machine.wait_until_succeeds("test $(ls /home/alice/.cache/wallpaper-thumbs/*.gif | wc -l) -eq 6", timeout=300)
+        count = machine.succeed("ls /home/alice/Pictures/wallpapers | cut -d. -f1 | sort -u | wc -l").strip()
+        machine.wait_until_succeeds(f"test $(ls /home/alice/.cache/wallpaper-thumbs/*.jpg | wc -l) -eq {count}", timeout=30)
+        machine.wait_until_succeeds(f"test $(ls /home/alice/.cache/wallpaper-thumbs/*.gif | wc -l) -eq {count}", timeout=300)
 
     walls = "/home/alice/Pictures/wallpapers"
     def live():
