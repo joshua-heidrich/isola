@@ -1,9 +1,11 @@
 // =============================================================================
 // Right side of the System sheet: every package of the system with its
 // version. Scopes: what an update would change, the programs, and everything
-// including the libraries they need - plus the security side as a tab of its
-// own (SecurityPanel.qml) - and a search over all packages. A waiting update shows as "old → new" with the new version in the
-// accent; in the first scope the programs one actually notices are tiles.
+// including the libraries they need - plus the security side
+// (SecurityPanel.qml) and the AI (AiPanel.qml) as tabs of their own - and a
+// search over all packages. A waiting update shows as "old → new" with the
+// new version in the accent; in the first scope the programs one actually
+// notices are tiles.
 // =============================================================================
 import QtQuick
 import QtQuick.Layouts
@@ -26,6 +28,10 @@ Item {
         : picked !== "" ? picked
         : gained.length > 0 ? "restart"
         : backend.pending > 0 ? "updates" : "programs"
+    // Tabs that are no list of packages
+    readonly property bool panelled: scope === "security" || scope === "ai"
+
+    AiStatus { id: aiStatus }
 
     readonly property var packages: backend.packages
     readonly property var updates: packages.filter(p => p.to !== "")
@@ -36,6 +42,7 @@ Item {
         ...(gained.length > 0 ? [{ k: "restart", label: "With the restart", n: gained.length }] : []),
         { k: "updates", label: "Updates", n: updates.length },
         { k: "security", label: "Security", n: auditor.openItems.length },
+        { k: "ai", label: "AI", n: aiStatus.connected },
         { k: "programs", label: "Programs", n: programs.length },
         { k: "all", label: "All packages", n: packages.length }
     ]
@@ -44,7 +51,7 @@ Item {
     readonly property var headliners: [
         ["linux", "Linux"], ["hyprland", "Hyprland"], ["quickshell", "Quickshell"], ["mesa", "Mesa"],
         ["systemd", "systemd"], ["nix", "Nix"], ["google-chrome", "Chrome"], ["zen-beta", "Zen"],
-        ["claude-code", "Claude Code"], ["codex", "Codex"], ["steam", "Steam"], ["discord", "Discord"],
+        ["claude-code", "Claude Code"], ["codex", "Codex"], ["antigravity-cli", "Antigravity"], ["steam", "Steam"], ["discord", "Discord"],
         ["spotify", "Spotify"], ["vscode", "VS Code"], ["kitty", "kitty"], ["neovim", "Neovim"], ["pipewire", "PipeWire"]
     ]
     readonly property var tiles: {
@@ -79,13 +86,13 @@ Item {
             .map(p => Object.assign({ kind: "library" }, p));
         if (scope === "programs") return programs;
         if (scope === "all") return packages;
-        if (scope === "security") return [];
+        if (panelled) return [];
         return updates.filter(p => !tiles.some(t => t.name === p.name));
     }
 
     function takeFocus() { search.takeFocus(); }
     function setQuery(t) { search.setText(t); }
-    onScopeChanged: { grid.positionViewAtBeginning(); fade.restart(); }
+    onScopeChanged: { if (scope === "ai") aiStatus.refresh(); grid.positionViewAtBeginning(); fade.restart(); }
     onQueryChanged: grid.positionViewAtBeginning()
 
     RowLayout {
@@ -155,9 +162,20 @@ Item {
         Behavior on opacity { NumberAnimation { duration: Theme.animSheet; easing.type: Easing.OutCubic } }
     }
 
+    AiPanel {
+        anchors.fill: grid
+        status: aiStatus
+        auditor: list.auditor
+        backend: list.backend
+        cardBg: list.cardBg
+        opacity: list.scope === "ai" ? 1 : 0
+        visible: opacity > 0
+        Behavior on opacity { NumberAnimation { duration: Theme.animSheet; easing.type: Easing.OutCubic } }
+    }
+
     GridView {
         id: grid
-        visible: list.scope !== "security"
+        visible: !list.panelled
         anchors { left: parent.left; right: parent.right; top: tools.bottom; bottom: parent.bottom; topMargin: 24 }
         clip: true
         boundsBehavior: Flickable.StopAtBounds
@@ -272,7 +290,7 @@ Item {
     }
     DimText {
         anchors { top: grid.top; left: parent.left; topMargin: 6 }
-        visible: list.scope !== "security" && list.rows.length === 0 && list.tiles.length === 0
+        visible: !list.panelled && list.rows.length === 0 && list.tiles.length === 0
         text: list.packages.length === 0 ? "Reading the installed packages…"
             : list.query !== "" ? "No package called “" + list.query + "”"
             : list.backend.st.available === false ? "Everything is up to date" : "Not checked for updates yet"

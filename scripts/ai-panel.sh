@@ -6,13 +6,21 @@
 # provider's TUI if it is empty; if already there, jump back.
 # Optional argument: initial prompt (fresh session, e.g. from the launcher).
 #
-# The active provider comes from ai-provider.sh (claude | chatgpt |
-# openrouter); it decides which TUI a fresh window runs. Existing chats
+# The active provider comes from ai-provider.sh, which also knows how its
+# tool is called; it decides which TUI a fresh window runs. Existing chats
 # are never touched by the toggle.
 set -euo pipefail
 . "$HOME/.config/isola/scripts/lib.sh"
 
-PROVIDER=$("$HOME/.config/isola/scripts/ai-provider.sh" get)
+ai_provider() { "$HOME/.config/isola/scripts/ai-provider.sh" "$@"; }
+PROVIDER=$(ai_provider get)
+
+need_tool() {
+  local bin; bin=$(ai_provider bin)
+  command -v "$bin" >/dev/null 2>&1 && return
+  notify-send "AI panel" "$bin is not installed (isola.ai.packages)"
+  exit 1
+}
 
 # Claude's "do you trust this folder?" dialog would reappear on every fresh
 # panel in $HOME - pre-accept it for the home directory.
@@ -85,16 +93,10 @@ for c in json.load(sys.stdin):
 # --new / --pick: always a new window on the AI workspace, with a fresh
 # session or with the provider's list of sessions to resume
 if [ "${1:-}" = "--new" ] || [ "${1:-}" = "--pick" ]; then
-  case "$PROVIDER" in
-    chatgpt)    bin=codex ;;
-    openrouter) bin=opencode ;;
-    *)          bin=claude ;;
-  esac
-  command -v "$bin" >/dev/null 2>&1 \
-    || { notify-send "AI panel" "$bin is not installed (nixos-rebuild needed)"; exit 1; }
+  need_tool
   [ "$1" = "--new" ] && mode=tui-fresh || mode=tui-pick
   focus_ws "$AI_WS"
-  spawn_window "$("$HOME/.config/isola/scripts/ai-provider.sh" "$mode")"
+  spawn_window "$(ai_provider "$mode")"
   focus_when_mapped "$spawned_pid" &
   disown
   exit 0
@@ -128,10 +130,7 @@ The user's next message: $prompt"
 
 Briefly summarize where the conversation stands, then continue."
     fi
-    case "$PROVIDER" in
-      chatgpt)    inner="codex $(printf '%q' "$handoff")" ;;
-      openrouter) inner="opencode --prompt $(printf '%q' "$handoff")" ;;
-    esac
+    inner=$(ai_provider ask "$handoff")
   fi
   spawn_window "$inner"
   if [ -z "$prompt" ]; then
@@ -144,16 +143,12 @@ fi
 # With a prompt (e.g. from the launcher): open a NEW window on the AI
 # workspace WITHOUT switching to it - the bar pill shows the progress.
 if [ -n "${1:-}" ]; then
-  sid=""
-  case "$PROVIDER" in
-    chatgpt)    bin=codex;    inner="codex $(printf '%q' "$1")" ;;
-    openrouter) bin=opencode; inner="opencode --prompt $(printf '%q' "$1")" ;;
-    *)          bin=claude
-                sid=$(uuidgen)
-                inner="claude --session-id $sid $(printf '%q' "$1")" ;;
-  esac
-  command -v "$bin" >/dev/null 2>&1 \
-    || { notify-send "AI panel" "$bin is not installed (nixos-rebuild needed)"; exit 1; }
+  need_tool
+  sid="" inner=$(ai_provider ask "$1")
+  if [ "$PROVIDER" = "claude" ]; then
+    sid=$(uuidgen)
+    inner="claude --session-id $sid ${inner#claude }"
+  fi
   spawn_window "$inner" "$sid"
   exit 0
 fi
@@ -174,14 +169,8 @@ print(sum(1 for c in json.load(sys.stdin) if c.get('workspace', {}).get('id') ==
 " "$AI_WS" 2>/dev/null || echo 0)
 
 if [ "${occupied:-0}" = "0" ]; then
-  case "$PROVIDER" in
-    chatgpt)    bin=codex ;;
-    openrouter) bin=opencode ;;
-    *)          bin=claude ;;
-  esac
-  command -v "$bin" >/dev/null 2>&1 \
-    || { notify-send "AI panel" "$bin is not installed (nixos-rebuild needed)"; exit 1; }
-  spawn_window "$("$HOME/.config/isola/scripts/ai-provider.sh" tui)"
+  need_tool
+  spawn_window "$(ai_provider tui)"
   focus_when_mapped "$spawned_pid" &
   disown
 fi

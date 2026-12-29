@@ -203,8 +203,7 @@ IslandPanel {
                     key: p,
                     label: SystemState.aiProviderVendors[p],
                     icon: "󰞷",
-                    logo: p === "claude" ? Qt.resolvedUrl("../assets/claude.svg")
-                        : p === "chatgpt" ? Qt.resolvedUrl("../assets/openai.svg") : ""
+                    logo: SystemState.aiProviderLogos[p] ?? ""
                 }))
                 current: SystemState.aiProvider
                 onPicked: key => SystemState.setAiProvider(key)

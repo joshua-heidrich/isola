@@ -447,7 +447,7 @@ def ai_find(audit, pkg, repo, cves, descriptions):
         items.append({"id": c, "description": descriptions.get(c, ""), "maybe_related": sorted(set(related))[:30]})
     recent = repo.git("log", "--format=%H %cs %s", "-n", "60").stdout.splitlines()
     out, _, err = audit.ai_request({"package": pkg["pname"], "version": pkg["version"], "repository": repo.url,
-                                    "cves": items, "recent_commits": recent}, FIND_SYSTEM, FIND_SCHEMA, AI_MODEL)
+                                    "cves": items, "recent_commits": recent}, FIND_SYSTEM, FIND_SCHEMA, AI_MODEL, "search")
     log(f"AI search for {pkg['name']}: {err or json.dumps(out)}")
     found = {a["id"]: a["commits"][:4] for a in out.get("answers", []) if a["id"] in cves}
     if out:
@@ -462,7 +462,7 @@ def ai_doubt(audit, cve, description, patch):
     if known is not None:
         return known["doubt"]
     out, _, err = audit.ai_request({"cve": cve, "description": description, "patch": patch[:60_000]},
-                                   CONFIRM_SYSTEM, CONFIRM_SCHEMA, AI_MODEL)
+                                   CONFIRM_SYSTEM, CONFIRM_SCHEMA, AI_MODEL, "check")
     log(f"AI check {cve}: {out.get('fixes')} {err or out.get('reason')}")
     doubt = "" if out.get("fixes") and out.get("confidence") == "high" else out.get("reason") or "no answer"
     if out:

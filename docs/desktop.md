@@ -228,9 +228,11 @@ at the lower edge (`EdgeFade.qml`).
 - `Super+A` (`isola.ai.enable`) — new AI session in its own window on the AI workspace,
   `Super+Shift+A` the same starting in the list of past sessions to resume
   (OpenCode: the last one). Provider-agnostic:
-  Claude (claude-code), ChatGPT (codex) or OpenRouter via the open-source
-  OpenCode harness. Switch the provider in the quick-settings island
-  (AI PROVIDER tiles, labelled by vendor: Anthropic / OpenAI / OpenCode);
+  Claude (claude-code), ChatGPT (codex), Gemini (antigravity-cli) or
+  OpenRouter via the open-source OpenCode harness. `ai-provider.sh` has the
+  commands of each. Switch the provider in the quick settings or on the AI
+  tab of the System sheet, which also shows (`ai-status.py`) who is signed
+  in, the model, and what the security scan asked Claude;
   `ai <question>` in the launcher prompts the active one. The AI pill in the
   bar only jumps to the workspace and back.
 - Apps with a workspace of their own (`isola.apps`, `app-workspace.sh`; by

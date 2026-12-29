@@ -248,11 +248,16 @@ Singleton {
         player !== null && player.playbackState === MprisPlaybackState.Playing
 
     // ---- AI provider (ai-provider.sh is the single writer) ----
-    readonly property var aiProviders: ["claude", "chatgpt", "openrouter"]
+    readonly property var aiProviders: ["claude", "chatgpt", "google", "openrouter"]
     // Product names (launcher: "New chat with Claude") vs. vendor names on
     // the quick settings tiles
-    readonly property var aiProviderNames: ({ claude: "Claude", chatgpt: "ChatGPT", openrouter: "OpenCode" })
-    readonly property var aiProviderVendors: ({ claude: "Anthropic", chatgpt: "OpenAI", openrouter: "OpenCode" })
+    readonly property var aiProviderNames: ({ claude: "Claude", chatgpt: "ChatGPT", google: "Gemini", openrouter: "OpenCode" })
+    readonly property var aiProviderVendors: ({ claude: "Anthropic", chatgpt: "OpenAI", google: "Google", openrouter: "OpenCode" })
+    readonly property var aiProviderLogos: ({
+        claude: Qt.resolvedUrl("../assets/claude.svg"),
+        chatgpt: Qt.resolvedUrl("../assets/openai.svg"),
+        google: Qt.resolvedUrl("../assets/google.svg")
+    })
     property string aiProvider: "claude"
     readonly property string aiProviderName: aiProviderNames[aiProvider] ?? "Claude"
 

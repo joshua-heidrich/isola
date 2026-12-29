@@ -8,7 +8,13 @@ shift
 text="$*"
 [ -n "$text" ] || exit 0
 
-send() { printf '%s\r' "$text" | kitty @ --to "$1" send-text --match all --stdin 2>/dev/null; }
+# Enter comes on its own, a moment later: Codex takes text that arrives in
+# one go for a paste, and an Enter within it for a new line
+send() {
+  printf '%s' "$text" | kitty @ --to "$1" send-text --match all --stdin 2>/dev/null || return
+  sleep 0.3
+  printf '\r' | kitty @ --to "$1" send-text --match all --stdin 2>/dev/null
+}
 
 # Panels listen on @ai-panel-<pid>; every other kitty (ordinary terminals
 # running claude) on the global @kitty-<pid> socket from kitty.conf.

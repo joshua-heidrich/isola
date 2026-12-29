@@ -1,16 +1,17 @@
 #!/usr/bin/env bash
 # Detects every window that hosts a running AI session (claude / codex /
-# opencode as a descendant process) - dedicated panels AND ordinary
+# agy / opencode as a descendant process) - dedicated panels AND ordinary
 # terminals. Output TSV:
 #   <address> TAB <kitty-pid> TAB <busy 0|1> TAB <remote 0|1> TAB <title>
-# Busy = braille spinner in the window title (Claude's busy indicator);
+# Busy = braille spinner in the window title (Claude Code and Codex show one,
+# OpenCode and Antigravity do not);
 # remote = a kitty control socket exists (inline prompts possible).
 set -euo pipefail
 exec python3 - <<'PY'
 import json, os, re, socket, subprocess
 
 AI_COMMS = {".claude-wrapped", "claude", ".codex-wrapped", "codex",
-            ".opencode-wrapp", "opencode"}
+            ".opencode-wrapp", "opencode", ".agy-wrapped", "agy"}
 BROWSERS = {"google-chrome", "chromium", "chromium-browser", "firefox"}
 
 clients = json.loads(subprocess.run(

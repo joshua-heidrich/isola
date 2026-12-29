@@ -620,6 +620,8 @@ def cves_named_in(files, cves):
 
 AI_CACHE = STORE.parent / "audit-ai.json"
 AI_WORKDIR = STORE.parent / "audit-ai"     # empty cwd for the CLI: no project context
+AI_LOG = STORE.parent / "ai-requests.jsonl" # what was asked, for the AI tab (ai-status.py)
+AI_LOG_LINES = 2000
 AI_MODEL = "haiku"                          # Claude Code alias for the current Haiku
 AI_BATCH = 40                               # CVEs per request
 AI_WORKERS = 4
@@ -704,8 +706,28 @@ def ai_fresh(v: dict | None) -> bool:
     return bool(v) and time.time() - v.get("checked", 0) < AI_TTL.get(v.get("verdict"), AI_TTL_DEFAULT)
 
 
-def ai_request(payload: dict, system: str, schema: dict, model: str = AI_MODEL) -> tuple[dict, float, str]:
+def ai_log(task: str, about: str, model: str, cost: float, error: str):
+    """One line per request: when, what for, which package, which model"""
+    line = json.dumps({"time": int(time.time()), "task": task, "about": about, "model": model,
+                       "cost": round(cost, 5), "error": error})
+    try:
+        AI_LOG.parent.mkdir(parents=True, exist_ok=True)
+        with open(AI_LOG, "a+") as fh:
+            fcntl.flock(fh, fcntl.LOCK_EX)
+            fh.write(line + "\n")
+            fh.seek(0)
+            lines = fh.readlines()
+            if len(lines) > AI_LOG_LINES:
+                fh.truncate(0)
+                fh.writelines(lines[-AI_LOG_LINES // 2:])
+    except OSError:
+        pass
+
+
+def ai_request(payload: dict, system: str, schema: dict, model: str = AI_MODEL,
+               task: str = "review") -> tuple[dict, float, str]:
     """One request through the Claude Code CLI -> (answer, cost, error).
+    `task` is what the log says it was for: review, search or check.
 
     Locked down for unattended use on untrusted text: only WebSearch and
     WebFetch, no MCP servers or connectors, no settings, hooks, plugins,
@@ -718,20 +740,23 @@ def ai_request(payload: dict, system: str, schema: dict, model: str = AI_MODEL) 
            "--output-format", "json", "--system-prompt", system,
            "--json-schema", json.dumps(schema)]
     AI_WORKDIR.mkdir(parents=True, exist_ok=True)
+    about = " ".join(str(payload[k]) for k in ("package", "version", "cve") if payload.get(k))
     try:
         r = subprocess.run(cmd, input=json.dumps(payload, indent=1), capture_output=True,
                            text=True, timeout=600, cwd=AI_WORKDIR)
-    except (OSError, subprocess.TimeoutExpired) as e:
-        return {}, 0.0, type(e).__name__
-    try:
         res = json.loads(r.stdout)
+    except (OSError, subprocess.TimeoutExpired) as e:
+        res, err = {}, type(e).__name__
     except ValueError:
-        return {}, 0.0, (r.stderr.strip().splitlines() or ["no output"])[-1][:200]
+        res, err = {}, (r.stderr.strip().splitlines() or ["no output"])[-1][:200]
+    else:
+        failed = res.get("is_error") or not res.get("structured_output")
+        err = str(res.get("result") or res.get("subtype") or "no answer")[:200] if failed else ""
     cost = float(res.get("total_cost_usd") or 0)
-    out = res.get("structured_output") or {}
-    if res.get("is_error") or not out:
-        return {}, cost, str(res.get("subtype") or res.get("result") or "no answer")[:200]
-    return out, cost, ""
+    # The alias became a real model; the one that did most of the work counts
+    used = res.get("modelUsage") or {}
+    ai_log(task, about, max(used, key=lambda m: used[m].get("costUSD") or 0, default=""), cost, err)
+    return {} if err else res["structured_output"], cost, err
 
 
 def osv(cve):

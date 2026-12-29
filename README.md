@@ -93,7 +93,7 @@ AI is a part of the system, not an app on top of it. It is off until you set
 `isola.ai.enable`, and everything else works without it.
 
 - **In the launcher**: type a question and press Enter, and a chat with Claude
-  Code, Codex or OpenCode opens on a workspace of its own.
+  Code, Codex, Antigravity (Google) or OpenCode opens on a workspace of its own.
   <kbd>SUPER</kbd> <kbd>A</kbd> starts one from anywhere, and past sessions can
   be resumed.
 - **In the security scan**: vulnix only compares names and versions. Claude
@@ -107,13 +107,17 @@ AI is a part of the system, not an app on top of it. It is off until you set
 
 The scan and the update use Claude Code with your own subscription, without
 access to your files. It is sent package names, versions, patches and build
-flags of what is being checked.
+flags of what is being checked. The AI tab of the System sheet shows which
+providers are signed in, which model does what, what is sent for it, and every
+request with its cost.
+
+![The AI tab of the System sheet, with example data](assets/screenshots/ai.jpg)
 
 ### On by default, and opt-in
 
 | On by default | Opt-in |
 |---|---|
-| Known-good boot entry | `isola.ai`: Claude Code, Codex or OpenCode in the launcher |
+| Known-good boot entry | `isola.ai`: Claude Code, Codex, Antigravity or OpenCode in the launcher |
 | GNOME as a second session on the login screen | `isola.webApps`: web pages as windows, through Chrome |
 | Weekly update after a start or wake-up; it asks for the password | `isola.zen`, `isola.chrome`: the browser in the wallpaper's colors |
 | Daily CVE scan, with CISA's list of exploited holes | `isola.secureBoot`: signed boot images with lanzaboote |
@@ -188,7 +192,7 @@ isola = {
 | `isola.webApps` | | Web pages as apps: own window, launcher entry, shortcut (needs Chrome) |
 | `isola.weather` | off | Place for the weather, sent to open-meteo.com |
 | `isola.player` | any but browsers | Which player the media pill follows |
-| `isola.ai.enable` | off | Chats with Claude Code, Codex or OpenCode from launcher and bar (unfree) |
+| `isola.ai.enable` | off | Chats with Claude Code, Codex, Antigravity (Google) or OpenCode from launcher and bar (unfree) |
 | `isola.chrome.enable` | off | Chrome in the wallpaper's colors, and an island with its passwords (unfree) |
 | `isola.zen.enable` | off | Zen Browser in the wallpaper's colors; Zen comes from its own flake, see below |
 | `isola.monitorMode` | `highres` | Resolution and refresh rate, as Hyprland writes them |

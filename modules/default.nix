@@ -142,11 +142,11 @@ in
     };
 
     ai = {
-      enable = mkEnableOption "the AI workspace: chats with Claude Code, Codex or OpenCode from the launcher and the bar";
+      enable = mkEnableOption "the AI workspace: chats with Claude Code, Codex, Antigravity (Google) or OpenCode from the launcher and the bar";
       packages = mkOption {
         type = types.listOf types.package;
-        default = with pkgs; [ claude-code codex opencode ];
-        defaultText = lib.literalExpression "with pkgs; [ claude-code codex opencode ]";
+        default = with pkgs; [ claude-code codex antigravity-cli opencode ];
+        defaultText = lib.literalExpression "with pkgs; [ claude-code codex antigravity-cli opencode ]";
         description = "The command line tools behind it. Claude Code also reviews the findings of the security scan.";
       };
     };
