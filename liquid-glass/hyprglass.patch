@@ -1,0 +1,887 @@
+diff --git a/Makefile b/Makefile
+--- a/Makefile
++++ b/Makefile
+@@ -27,9 +27,10 @@ ifneq ($(shell $(CXX) --version 2>/dev/null | grep -c 'Free Software Foundation'
+ endif
+ 
+ TARGET = hyprglass.so
+-SOURCES = src/main.cpp src/LoadGuard.cpp src/GlassDecoration.cpp src/GlassPassElement.cpp src/GlassRenderer.cpp src/GlassLayerSurface.cpp src/GlassLayerPassElement.cpp src/GlassLayerCompositeElement.cpp src/BackgroundDamageObserver.cpp src/PluginConfig.cpp src/ShaderManager.cpp src/Diagnostics.cpp src/GlassSubsurfaceState.cpp src/GlassSubsurfacePassElement.cpp src/GlassSubsurfaceCompositeElement.cpp src/ItemHints.cpp src/MemfdLoad.cpp src/GlassSnapshotElement.cpp src/Frost.cpp src/Contour.cpp src/GeometryEvents.cpp src/SurfaceContrast.cpp src/ContrastMeter.cpp
++SOURCES = src/main.cpp src/LoadGuard.cpp src/GlassDecoration.cpp src/GlassPassElement.cpp src/GlassRenderer.cpp src/GlassLayerSurface.cpp src/GlassLayerPassElement.cpp src/GlassLayerCompositeElement.cpp src/BackgroundDamageObserver.cpp src/PluginConfig.cpp src/ShaderManager.cpp src/Diagnostics.cpp src/GlassSubsurfaceState.cpp src/GlassSubsurfacePassElement.cpp src/GlassSubsurfaceCompositeElement.cpp src/ItemHints.cpp src/MemfdLoad.cpp src/GlassSnapshotElement.cpp src/Frost.cpp src/Contour.cpp src/GeometryEvents.cpp src/SurfaceContrast.cpp src/ContrastMeter.cpp src/liquid/Liquid.cpp
+ OBJ = $(SOURCES:.cpp=.o)
+-HEADERS = $(wildcard src/*.hpp)
++HEADERS = $(wildcard src/*.hpp src/liquid/*.hpp)
++LIQUID_SHADERS = src/liquid/pyramid.frag.inc src/liquid/material.frag.inc
+ 
+ # ── hyprglass_item_v1 protocol helper ────────────────────────────────────────
+ # Built as its own shared library and embedded (via ItemHelperBlob.S) inside
+@@ -53,6 +54,12 @@ ITEM_HELPER_BLOB_OBJ = src/ItemHelperBlob.o
+ 
+ all: $(TARGET)
+ 
++# The liquid glass shaders, as string literals
++%.frag.inc: %.frag
++	@{ printf 'R"GLSL('; cat $<; printf ')GLSL"'; } > $@
++
++src/liquid/Liquid.o: $(LIQUID_SHADERS)
++
+ %.o : %.cpp $(HEADERS)
+ 	@echo "[$(CXX)] $<"
+ 	@$(CXX) -c $(CXXFLAGS) $(INCLUDES) $< -o $@
+diff --git a/src/BackgroundDamageObserver.cpp b/src/BackgroundDamageObserver.cpp
+--- a/src/BackgroundDamageObserver.cpp
++++ b/src/BackgroundDamageObserver.cpp
+@@ -1,4 +1,6 @@
+ #include "BackgroundDamageObserver.hpp"
++#include <hyprutils/utils/ScopeGuard.hpp>
++#include <hyprland/src/protocols/LayerShell.hpp>
+ 
+ #include "GlassDecoration.hpp"
+ #include "GlassLayerSurface.hpp"
+@@ -140,6 +142,18 @@ namespace {
+     // A contour layer's outline was traced from its own content: a commit that changes that
+     // content makes it stale. Unconditional like damageSelfSamplingWindow(): it has nothing to
+     // do with live resample, only with what the layer itself draws.
++    // The glass state of the layer whose root surface this is
++    template <typename F>
++    void forOwnLayer(const SP<CWLSurfaceResource>& resource, F&& apply) {
++        if (!g_pGlobalState)
++            return;
++        for (const auto& [_, state] : g_pGlobalState->layerSurfaces) {
++            const auto layer = state ? state->getLayerSurface() : nullptr;
++            if (layer && layer->mapped() && layer->resource() == resource)
++                apply(*state);
++        }
++    }
++
+     void invalidateContourOnOwnCommit(const SP<CWLSurfaceResource>& resource) {
+         if (!g_pGlobalState || g_pGlobalState->contourScratch.users <= 0)
+             return;
+@@ -223,6 +237,10 @@ namespace {
+         // the animated origin, not Hyprland's animation goal: it is where the
+         // content is actually drawn this frame
+         damage.translate(box->pos());
++        forOwnLayer(resource, [&damage](CGlassLayerSurface& layer) {
++            if (const auto known = layer.contentDamage())
++                damage.intersect(*known);
++        });
+         const CBox damagedBox = damage.getExtents();
+ 
+         for (const auto& [_, state] : g_pGlobalState->layerSurfaces) {
+@@ -256,6 +274,8 @@ namespace {
+                 if (!glassBox)
+                     continue; // popup not drawn: nothing sampled
+                 sampleBox = *glassBox;
++                if (auto drawn = state->drawnRegion(); !drawn.empty())
++                    sampleBox = drawn.getExtents().translate(glassBox->pos());
+                 sampleBox.expand(GlassRenderer::SAMPLE_PADDING_PX / monScale);
+             }
+ 
+@@ -271,7 +291,11 @@ namespace {
+ 
+         // Single global switch: unlike layers, windows have no per-namespace
+         // live-resample override to fall back on.
+-        if (windowsWantLive) {
++        // Top and overlay layers are drawn over the windows, never behind them: a bar's
++        // commit must not make every window below it blur its background again.
++        const auto committingLayer = Desktop::View::CLayerSurface::fromView(view);
++        const bool aboveWindows    = committingLayer && committingLayer->m_layer >= 2 /* top */;
++        if (windowsWantLive && !aboveWindows) {
+             for (const auto& decorationRef : g_pGlobalState->decorations) {
+                 auto* decoration = decorationRef.get();
+                 if (!decoration)
+@@ -293,6 +317,16 @@ namespace {
+         }
+     }
+ 
++    // The commit whose handling hkCommitState() (main.cpp) does itself, afterwards
++    SP<CWLSurfaceResource> heldCommit;
++
++    void handleCommit(const SP<CWLSurfaceResource>& surface) {
++        damageSelfSamplingWindow(surface);
++        forOwnLayer(surface, [](CGlassLayerSurface& layer) { layer.noteDrawnRegion(); });
++        invalidateContourOnOwnCommit(surface);
++        onSurfaceCommit(surface);
++    }
++
+     void watchSurface(const SP<CWLSurfaceResource>& resource) {
+         if (!g_pGlobalState || !resource)
+             return;
+@@ -311,9 +345,8 @@ namespace {
+         entry.commit = resource->m_events.commit.listen([key] {
+             try {
+                 if (const auto surface = key.lock()) {
+-                    damageSelfSamplingWindow(surface);
+-                    invalidateContourOnOwnCommit(surface);
+-                    onSurfaceCommit(surface);
++                    if (surface != heldCommit)
++                        handleCommit(surface);
+                 }
+             } catch (const std::exception& e) {
+                 reportListenerException(e.what());
+@@ -444,3 +477,45 @@ void BackgroundDamageObserver::setEnabled(bool enabled) {
+             watchSurface(resource);
+     });
+ }
++
++void BackgroundDamageObserver::commitWithKnownBounds(const SP<CWLSurfaceResource>& surface, const std::function<void()>& commit) {
++    CGlassLayerSurface* own = nullptr;
++    if (surface && !heldCommit)
++        forOwnLayer(surface, [&own](CGlassLayerSurface& layer) { own = &layer; });
++
++    const auto layer   = own ? own->getLayerSurface() : nullptr;
++    const auto monitor = layer ? layer->m_monitor.lock() : nullptr;
++    if (!monitor || !surface->m_mapped || !own->contentDamage() || monitor->m_cursorZoom->value() != 1.0f) {
++        commit();
++        return;
++    }
++
++    // Hyprland damages the whole layer for every commit of it, twice: CLayerSurface::onCommit()
++    // and CBackgroundEffect. Take that back and damage what can have changed. Our own handling
++    // waits: what it damages has to stay.
++    const auto before = monitor->m_damage;
++    const auto size   = surface->m_current.size;
++    {
++        heldCommit = surface;
++        const Hyprutils::Utils::CScopeGuard release([] { heldCommit.reset(); });
++        commit();
++    }
++
++    // the commit may have unmapped the layer and dropped its glass
++    own = nullptr;
++    forOwnLayer(surface, [&own](CGlassLayerSurface& state) { own = &state; });
++    const auto damage = own ? own->contentDamage() : std::nullopt;
++    if (damage && surface->m_mapped && surface->m_current.size == size && layer->m_monitor.lock() == monitor && layer->m_layerSurface &&
++        layer->m_layerSurface->m_current.committed == 0) {
++        monitor->m_damage = before;
++        g_pHyprRenderer->damageRegion(*damage);
++    }
++
++    try {
++        handleCommit(surface);
++    } catch (const std::exception& e) {
++        reportListenerException(e.what());
++    } catch (...) {
++        reportListenerException("unknown exception");
++    }
++}
+diff --git a/src/BackgroundDamageObserver.hpp b/src/BackgroundDamageObserver.hpp
+--- a/src/BackgroundDamageObserver.hpp
++++ b/src/BackgroundDamageObserver.hpp
+@@ -1,6 +1,8 @@
+ #pragma once
+ 
+ #include <chrono>
++#include <functional>
++#include <hyprland/src/protocols/core/Compositor.hpp>
+ 
+ // Client surface commits are the only signal that content below a glassed layer
+ // or window changed (e.g. a playing video) - the scene-generation cache only
+@@ -21,4 +23,8 @@ namespace BackgroundDamageObserver {
+     // shared timer fires at the earliest owed deadline and hands each window
+     // and layer its deferred mark. Disarming the observer cancels it.
+     void deferResample(std::chrono::steady_clock::time_point deadline);
++
++    // Runs a surface's commit. For a layer that told where it draws (drawn_region),
++    // only that part of the monitor is damaged by it.
++    void commitWithKnownBounds(const SP<CWLSurfaceResource>& surface, const std::function<void()>& commit);
+ }
+diff --git a/src/Contour.cpp b/src/Contour.cpp
+--- a/src/Contour.cpp
++++ b/src/Contour.cpp
+@@ -93,7 +93,7 @@ CField::~CField() {
+     release();
+ }
+ 
+-CField::EInvalidation CField::invalidate(std::chrono::steady_clock::time_point now) noexcept {
++CField::EInvalidation CField::invalidate(std::chrono::steady_clock::time_point now, std::chrono::milliseconds interval) noexcept {
+     if (!m_requested)
+         return EInvalidation::None;
+ 
+@@ -107,8 +107,8 @@ CField::EInvalidation CField::invalidate(std::chrono::steady_clock::time_point n
+         return EInvalidation::None;
+     }
+ 
+-    if (now - m_lastBuild < MIN_REBUILD_INTERVAL) {
+-        m_deferredAt = m_lastBuild + MIN_REBUILD_INTERVAL;
++    if (now - m_lastBuild < interval) {
++        m_deferredAt = m_lastBuild + interval;
+         return EInvalidation::Deferred;
+     }
+ 
+@@ -131,7 +131,7 @@ CField::EInvalidation CField::flushDeferred(std::chrono::steady_clock::time_poin
+ }
+ 
+ bool CField::build(Render::CRenderContext& ctx, const SBuildKey& key, const SP<Render::IFramebuffer>& layerRender, const CBox& box,
+-                   float fadeAlpha, const SP<Render::IFramebuffer>& callerFramebuffer) {
++                   float fadeAlpha, const SP<Render::IFramebuffer>& callerFramebuffer, const std::vector<CBox>& parts) {
+     if (!g_pGlobalState || !layerRender || !layerRender->getTexture() || !callerFramebuffer)
+         return false;
+ 
+@@ -192,21 +192,39 @@ bool CField::build(Render::CRenderContext& ctx, const SBuildKey& key, const SP<R
+     const float fieldHeight = static_cast<float>(plan.fieldHeight);
+     const float divisor     = static_cast<float>(plan.divisor);
+ 
+-    const auto  pass = [&](const SP<CShader>& program, const SP<Render::IFramebuffer>& target, const SP<Render::IFramebuffer>& source, auto&& setUniforms) {
++    const bool  partial = !parts.empty() && key == m_builtKey;
++    const int   smoothing = plan.smoothRadius + 1; // + 1: the gradient
++    const int   reaching  = smoothing + plan.reachTexels;
++
++    const auto  pass = [&](const SP<CShader>& program, const SP<Render::IFramebuffer>& target, const SP<Render::IFramebuffer>& source, int growX, int growY, auto&& setUniforms) {
+         auto shader = g_pHyprOpenGL->useShader(program);
+         shader->setUniformMatrix3fv(SHADER_PROJ, 1, GL_FALSE, FULLSCREEN_PROJECTION);
+         setUniforms();
+         glBindVertexArray(shader->getUniformLocation(SHADER_SHADER_VAO));
+         g_pHyprOpenGL->bindFramebuffer(GL_FRAMEBUFFER, framebufferId(target));
+         source->getTexture()->bind();
+-        glDrawArrays(GL_TRIANGLE_STRIP, 0, 4);
++        if (!partial) {
++            glDrawArrays(GL_TRIANGLE_STRIP, 0, 4);
++            return;
++        }
++        // every pass writes what the ones after it read around their own part
++        for (const auto& part : parts) {
++            const int x1 = std::max(static_cast<int>(std::floor(part.x / plan.divisor)) - growX, 0);
++            const int y1 = std::max(static_cast<int>(std::floor(part.y / plan.divisor)) - growY, 0);
++            const int x2 = std::min(static_cast<int>(std::ceil((part.x + part.w) / plan.divisor)) + growX, plan.fieldWidth);
++            const int y2 = std::min(static_cast<int>(std::ceil((part.y + part.h) / plan.divisor)) + growY, plan.fieldHeight);
++            if (x2 <= x1 || y2 <= y1)
++                continue;
++            g_pHyprOpenGL->scissor(ctx, CBox(x1, y1, x2 - x1, y2 - y1), false);
++            glDrawArrays(GL_TRIANGLE_STRIP, 0, 4);
++        }
+     };
+ 
+     // 1. which texels are inside the outline: the layer's alpha against the mask threshold,
+     //    scaled by its fade so a layer part way through a fade keeps its shape
+     {
+         const auto& uniforms = programs->seedUniforms;
+-        pass(programs->seed, first, layerRender, [&] {
++        pass(programs->seed, first, layerRender, reaching, reaching, [&] {
+             glUniform1i(uniforms.tex, 0);
+             glUniform2f(uniforms.boxOffsetPx, static_cast<float>(box.x), static_cast<float>(box.y));
+             glUniform2f(uniforms.boxSizePx, static_cast<float>(plan.boxWidth), static_cast<float>(plan.boxHeight));
+@@ -226,12 +244,12 @@ bool CField::build(Render::CRenderContext& ctx, const SBuildKey& key, const SP<R
+             glUniform1f(uniforms.texelPx, divisor);
+             glUniform1f(uniforms.reachPx, plan.reachPx);
+         };
+-        pass(programs->edt, second, first, [&] {
++        pass(programs->edt, second, first, reaching, smoothing, [&] {
+             common();
+             glUniform2f(uniforms.direction, 0.0f, 1.0f);
+             glUniform1i(uniforms.resolveSigned, 0);
+         });
+-        pass(programs->edt, first, second, [&] {
++        pass(programs->edt, first, second, smoothing, smoothing, [&] {
+             common();
+             glUniform2f(uniforms.direction, 1.0f, 0.0f);
+             glUniform1i(uniforms.resolveSigned, 1);
+@@ -247,11 +265,11 @@ bool CField::build(Render::CRenderContext& ctx, const SBuildKey& key, const SP<R
+             glUniform1i(uniforms.radius, plan.smoothRadius);
+             glUniform1f(uniforms.negHalfInvSigmaSq, plan.smoothNegHalfInvSigmaSq);
+         };
+-        pass(programs->smooth, second, first, [&] {
++        pass(programs->smooth, second, first, 1, smoothing, [&] {
+             common();
+             glUniform2f(uniforms.direction, 1.0f, 0.0f);
+         });
+-        pass(programs->smooth, first, second, [&] {
++        pass(programs->smooth, first, second, 1, 1, [&] {
+             common();
+             glUniform2f(uniforms.direction, 0.0f, 1.0f);
+         });
+@@ -260,7 +278,7 @@ bool CField::build(Render::CRenderContext& ctx, const SBuildKey& key, const SP<R
+     // 6. the field the glass shader reads: distance and gradient
+     {
+         const auto& uniforms = programs->packUniforms;
+-        pass(programs->pack, m_field, first, [&] {
++        pass(programs->pack, m_field, first, 0, 0, [&] {
+             glUniform1i(uniforms.tex, 0);
+             glUniform2f(uniforms.fieldSize, fieldWidth, fieldHeight);
+             glUniform1f(uniforms.texelPx, divisor);
+@@ -269,6 +287,8 @@ bool CField::build(Render::CRenderContext& ctx, const SBuildKey& key, const SP<R
+ 
+     // Hand back the state blurBackground() hands back: Hyprland's blending at every element
+     // boundary, the caller's framebuffer and the viewport of its own size.
++    if (partial)
++        g_pHyprOpenGL->scissor(ctx, nullptr);
+     g_pHyprRenderer->blend(true);
+     g_pHyprOpenGL->bindFramebuffer(GL_FRAMEBUFFER, framebufferId(callerFramebuffer));
+     glBindVertexArray(0);
+diff --git a/src/Contour.hpp b/src/Contour.hpp
+--- a/src/Contour.hpp
++++ b/src/Contour.hpp
+@@ -4,6 +4,7 @@
+ #include <chrono>
+ #include <cmath>
+ #include <optional>
++#include <vector>
+ #include <hyprland/src/helpers/memory/Memory.hpp>
+ #include <hyprland/src/render/Framebuffer.hpp>
+ #include <hyprutils/math/Box.hpp>
+@@ -164,7 +165,7 @@ class CField {
+     // The layer's content changed. Now: mark it dirty, the caller damages the layer.
+     // Deferred: too soon after the last build, owed at deferredAt().
+     enum class EInvalidation { None, Now, Deferred };
+-    [[nodiscard]] EInvalidation invalidate(std::chrono::steady_clock::time_point now) noexcept;
++    [[nodiscard]] EInvalidation invalidate(std::chrono::steady_clock::time_point now, std::chrono::milliseconds interval = MIN_REBUILD_INTERVAL) noexcept;
+     [[nodiscard]] std::optional<std::chrono::steady_clock::time_point> deferredAt() const noexcept { return m_deferredAt; }
+     // Applies an owed invalidation once its time came: Now when it became dirty, Deferred
+     // while it still is not due, None when nothing was owed.
+@@ -178,8 +179,10 @@ class CField {
+     // for `key`. `box` is the layer box in that framebuffer's pixels, `fadeAlpha` the layer's
+     // current alpha. `callerFramebuffer` is re-bound afterwards. False when the GPU or the
+     // shaders cannot do it (the caller falls back to the layer's rectangle), or on a failed allocation.
++    // `parts` (layer box px) limits the build to them: the rest of the field stays as the last
++    // full build of the same key left it. Empty: all of it.
+     [[nodiscard]] bool build(Render::CRenderContext& ctx, const SBuildKey& key, const SP<Render::IFramebuffer>& layerRender, const CBox& box,
+-                             float fadeAlpha, const SP<Render::IFramebuffer>& callerFramebuffer);
++                             float fadeAlpha, const SP<Render::IFramebuffer>& callerFramebuffer, const std::vector<CBox>& parts = {});
+ 
+     // Frees the field, and the shared scratch with the last one.
+     void release() noexcept;
+diff --git a/src/GlassDecoration.cpp b/src/GlassDecoration.cpp
+--- a/src/GlassDecoration.cpp
++++ b/src/GlassDecoration.cpp
+@@ -458,6 +458,9 @@ bool CGlassDecoration::wantsBackgroundResample(Render::CRenderContext& ctx, PHLM
+     if (!m_sampleFramebuffer || !source)
+         return true;
+ 
++    if (Liquid::enabled() != m_pyramid.ready())
++        return true; // switched between the liquid and the classic glass
++
+     // Monitor/scale/DPI/HDR change: recompute the size sampleBackground()
+     // would allocate this frame (never cached) and compare against the FBO's
+     // actual size/format from the last real sample.
+@@ -465,7 +468,7 @@ bool CGlassDecoration::wantsBackgroundResample(Render::CRenderContext& ctx, PHLM
+     const std::string preset              = resolvePresetName();
+     const SResolveContext resolveContext  = {preset, isDark, config, g_pGlobalState->customPresets};
+     const float blurStrength              = resolvePresetFloat(resolveContext, &SPresetValues::blurStrength, &SOverridableConfig::blurStrength);
+-    const int   downscale                 = blurStrength >= GlassRenderer::BLUR_DOWNSCALE_THRESHOLD ? GlassRenderer::BLUR_DOWNSCALE_MAX : 1;
++    const int   downscale                 = Liquid::enabled() || blurStrength >= GlassRenderer::BLUR_DOWNSCALE_THRESHOLD ? GlassRenderer::BLUR_DOWNSCALE_MAX : 1;
+ 
+     const auto required = GlassRenderer::sampleMapFor(windowBox, source->m_size, downscale);
+ 
+@@ -576,7 +579,7 @@ void CGlassDecoration::renderPass(Render::CRenderContext& ctx, PHLMONITOR monito
+ 
+         if (covered) {
+             float blurStrength   = resolvePresetFloat(resolveContext, &SPresetValues::blurStrength, &SOverridableConfig::blurStrength);
+-            int downscale        = blurStrength >= GlassRenderer::BLUR_DOWNSCALE_THRESHOLD ? GlassRenderer::BLUR_DOWNSCALE_MAX : 1;
++            int downscale        = Liquid::enabled() || blurStrength >= GlassRenderer::BLUR_DOWNSCALE_THRESHOLD ? GlassRenderer::BLUR_DOWNSCALE_MAX : 1;
+ 
+             GlassRenderer::sampleBackground(ctx, m_sampleFramebuffer, xray ? snapshot : source, windowBox, m_sampleMap, downscale);
+ 
+@@ -595,7 +598,12 @@ void CGlassDecoration::renderPass(Render::CRenderContext& ctx, PHLMONITOR monito
+                 blurIterations = folded.iterations;
+             }
+ 
+-            GlassRenderer::blurBackground(ctx, m_sampleFramebuffer, blurRadius, blurIterations, source);
++            if (Liquid::enabled())
++                Liquid::buildPyramid(ctx, m_sampleFramebuffer, m_sampleMap, m_pyramid, blurStrength, source, source);
++            else {
++                m_pyramid.release();
++                GlassRenderer::blurBackground(ctx, m_sampleFramebuffer, blurRadius, blurIterations, source);
++            }
+ 
+             m_frost.sampleChanged();
+             m_contrast.sampleChanged();
+@@ -652,9 +660,9 @@ void CGlassDecoration::renderPass(Render::CRenderContext& ctx, PHLMONITOR monito
+         if (m_frost.step(target, sameMonitor && hyprlandAnimationsEnabled(), std::chrono::steady_clock::now()))
+             damageFrost();
+ 
+-        if (m_frost.amount() > Frost::MINIMUM_AMOUNT) {
++        if (m_frost.amount() > Frost::MINIMUM_AMOUNT && !m_pyramid.ready()) {
+             const float blurStrength = resolvePresetFloat(resolveContext, &SPresetValues::blurStrength, &SOverridableConfig::blurStrength);
+-            const int   downscale    = blurStrength >= GlassRenderer::BLUR_DOWNSCALE_THRESHOLD ? GlassRenderer::BLUR_DOWNSCALE_MAX : 1;
++            const int   downscale    = Liquid::enabled() || blurStrength >= GlassRenderer::BLUR_DOWNSCALE_THRESHOLD ? GlassRenderer::BLUR_DOWNSCALE_MAX : 1;
+             // the copy is half the sample's size on top of the sample's own downscale
+             const float radius = frostBlurFor(resolveContext) * 12.0f / (2.0f * downscale);
+ 
+@@ -680,6 +688,19 @@ void CGlassDecoration::renderPass(Render::CRenderContext& ctx, PHLMONITOR monito
+         }
+     }
+ 
++    if (m_pyramid.ready() &&
++        Liquid::draw(ctx,
++                     {.sample   = m_sampleFramebuffer,
++                      .pyramid  = &m_pyramid,
++                      .target   = source,
++                      .box      = windowBox,
++                      .alpha    = glassAlpha,
++                      .radiusPx = cornerRadius,
++                      .focus    = m_lastFocusLightStrength > 0.0f ? focusLight / m_lastFocusLightStrength : 1.0f,
++                      .frost    = m_frost.amount()},
++                     m_sampleMap, resolveContext))
++        return;
++
+     GlassRenderer::applyGlassEffect(ctx, m_sampleFramebuffer, source,
+                                      windowBox, glassAlpha,
+                                      std::array<float, 4>{cornerRadius, cornerRadius, cornerRadius, cornerRadius},
+diff --git a/src/GlassDecoration.hpp b/src/GlassDecoration.hpp
+--- a/src/GlassDecoration.hpp
++++ b/src/GlassDecoration.hpp
+@@ -3,6 +3,7 @@
+ #include "ContrastMeter.hpp"
+ #include "Frost.hpp"
+ #include "GlassRenderer.hpp"
++#include "liquid/Liquid.hpp"
+ #include "PluginConfig.hpp"
+ 
+ #include <chrono>
+@@ -76,6 +77,7 @@ class CGlassDecoration : public IHyprWindowDecoration {
+   private:
+     PHLWINDOWREF m_window;
+     SP<Render::IFramebuffer> m_sampleFramebuffer;
++    Liquid::SPyramid         m_pyramid; // liquid: the sample's blurs
+     GlassRenderer::SSampleMap m_sampleMap;
+ 
+     // Last geometry seen in updateWindow(), to detect real moves/resizes
+diff --git a/src/GlassLayerSurface.cpp b/src/GlassLayerSurface.cpp
+--- a/src/GlassLayerSurface.cpp
++++ b/src/GlassLayerSurface.cpp
+@@ -1,4 +1,6 @@
+ #include "GlassLayerSurface.hpp"
++#include <hyprutils/utils/ScopeGuard.hpp>
++#include <hyprland/src/desktop/view/WLSurface.hpp>
+ #include "BackgroundDamageObserver.hpp"
+ #include "BuiltInPresets.hpp"
+ #include "Diagnostics.hpp"
+@@ -57,6 +59,80 @@ bool CGlassLayerSurface::contentMapped() const {
+     return layerSurface && layerSurface->mapped();
+ }
+ 
++namespace {
++
++// What the shadow and the bend need around the drawn shapes, logical px
++constexpr double DRAWN_MARGIN_LOGICAL = 36.0;
++
++bool sameRegion(const CRegion& a, const CRegion& b) {
++    return pixman_region32_equal(const_cast<CRegion&>(a).pixman(), const_cast<CRegion&>(b).pixman());
++}
++
++} // namespace
++
++CRegion CGlassLayerSurface::drawnRegion() const {
++    const auto& config = g_pGlobalState->config;
++    if (m_target != ETarget::SURFACE || !config.drawnRegion || !**config.drawnRegion || !config.enabled || !**config.enabled)
++        return {};
++
++    const auto root = contentRoot();
++    if (!root || !root->m_hasBackgroundEffect || root->m_blurRegion.empty())
++        return {};
++    const auto source = resolveMaskSource();
++    const auto box    = globalBox();
++    if (!box || (source != EMaskSource::ALPHA_THRESHOLD && source != EMaskSource::CONTOUR))
++        return {};
++
++    CRegion region;
++    root->m_blurRegion.copy().forEachRect([&](const auto& r) {
++        region.add(CBox(r.x1, r.y1, r.x2 - r.x1, r.y2 - r.y1).expand(DRAWN_MARGIN_LOGICAL));
++    });
++    region.intersect(0, 0, box->w, box->h);
++    return region;
++}
++
++CRegion CGlassLayerSurface::drawnRegionPixels(PHLMONITOR monitor, const CBox& layerBox) const {
++    CRegion pixels;
++    if (!monitor)
++        return pixels;
++
++    const double scale = monitor->m_scale;
++    drawnRegion().forEachRect([&](const auto& r) {
++        const double x1 = std::floor(r.x1 * scale), y1 = std::floor(r.y1 * scale);
++        pixels.add(CBox(layerBox.x + x1, layerBox.y + y1, std::ceil(r.x2 * scale) - x1, std::ceil(r.y2 * scale) - y1));
++    });
++    pixels.intersect(layerBox);
++    return pixels;
++}
++
++std::optional<CRegion> CGlassLayerSurface::contentDamage() {
++    CRegion region = drawnRegion();
++    if (region.empty() || m_committedRegion.empty())
++        return std::nullopt;
++    const auto box = globalBox();
++    if (!box)
++        return std::nullopt;
++    // what left has to be redrawn as well
++    region.add(m_committedRegion).translate(box->pos());
++    return region;
++}
++
++void CGlassLayerSurface::noteDrawnRegion() {
++    CRegion region = drawnRegion();
++    if (sameRegion(region, m_committedRegion))
++        return;
++
++    // The client moved its bounds: its damage was still cut to the old ones
++    if (const auto box = globalBox()) {
++        CRegion changed = region.copy().add(m_committedRegion);
++        if (region.empty() || m_committedRegion.empty())
++            changed = CRegion(CBox{0, 0, box->w, box->h});
++        changed.translate(box->pos());
++        g_pHyprRenderer->damageRegion(changed);
++    }
++    m_committedRegion = region;
++}
++
+ bool CGlassLayerSurface::contentAnimating() const {
+     const auto layerSurface = m_layerSurface.lock();
+     if (!layerSurface)
+@@ -84,7 +160,13 @@ std::optional<CBox> CGlassLayerSurface::pixelBox(PHLMONITOR monitor) const {
+ }
+ 
+ std::optional<CBox> CGlassLayerSurface::paddedLogicalBox(PHLMONITOR monitor) const {
+-    return LayerGeometry::toPaddedLogicalBox(pixelBox(monitor), monitor, GlassRenderer::SAMPLE_PADDING_PX);
++    auto box = pixelBox(monitor);
++    if (box) {
++        // nothing to glass past what the client draws
++        if (auto drawn = drawnRegionPixels(monitor, *box); !drawn.empty())
++            box = drawn.getExtents();
++    }
++    return LayerGeometry::toPaddedLogicalBox(box, monitor, GlassRenderer::SAMPLE_PADDING_PX);
+ }
+ 
+ bool CGlassLayerSurface::ownsContentSurface(const SP<CWLSurfaceResource>& surface) const {
+@@ -333,6 +415,8 @@ void CGlassLayerSurface::damageSampleRegion() {
+     const auto monitor = layerSurface->m_monitor.lock();
+     const float scale = monitor ? monitor->m_scale : 1.0f;
+     auto& box = *glassBox;
++    if (auto drawn = drawnRegion(); !drawn.empty())
++        box = drawn.getExtents().translate(box.pos());
+     box.expand(GlassRenderer::SAMPLE_PADDING_PX / scale).noNegativeSize();
+     if (box.w > 0.0 && box.h > 0.0 &&
+         std::isfinite(box.x) && std::isfinite(box.y) && std::isfinite(box.w) && std::isfinite(box.h))
+@@ -364,10 +448,15 @@ void CGlassLayerSurface::markBackgroundDirty() {
+ }
+ 
+ void CGlassLayerSurface::markContourContentChanged() {
+-    switch (m_contour.invalidate(std::chrono::steady_clock::now())) {
++    // a field built in parts costs little: the outline keeps up with every frame of a morph
++    const auto interval = drawnRegion().empty() ? Contour::MIN_REBUILD_INTERVAL : std::chrono::milliseconds{0};
++    switch (m_contour.invalidate(std::chrono::steady_clock::now(), interval)) {
+         case Contour::CField::EInvalidation::Now:
+-            // the field is rebuilt from a frame that redraws the whole layer
+-            damageSampleRegion();
++            // the field is rebuilt from a frame that redraws the whole layer, or all the client draws
++            if (const auto known = contentDamage())
++                g_pHyprRenderer->damageRegion(*known);
++            else
++                damageSampleRegion();
+             break;
+         case Contour::CField::EInvalidation::Deferred:
+             BackgroundDamageObserver::deferResample(*m_contour.deferredAt());
+@@ -402,8 +491,10 @@ void CGlassLayerSurface::flushDeferredResample(std::chrono::steady_clock::time_p
+ }
+ 
+ std::optional<CBox> CGlassLayerSurface::sampleRegionBox(PHLMONITOR monitor, const CBox& layerBox) const {
+-    if (resolveMaskSource() != EMaskSource::PROTOCOL_REGION)
+-        return std::nullopt;
++    if (resolveMaskSource() != EMaskSource::PROTOCOL_REGION) {
++        auto drawn = drawnRegionPixels(monitor, layerBox);
++        return drawn.empty() ? std::nullopt : std::optional(drawn.getExtents());
++    }
+ 
+     return regionBoundingBoxAbsolute(monitor, layerBox);
+ }
+@@ -428,7 +519,7 @@ bool CGlassLayerSurface::wantsBackgroundResample(PHLMONITOR monitor, const CBox&
+     // a popup's move bumps no scene generation (see damageIfMoved())
+     const bool popupMoved = m_target == ETarget::POPUP && m_sampledPixelBox != layerBox;
+ 
+-    return !m_hasCachedSample ||
++    return !m_hasCachedSample || Liquid::enabled() != m_pyramid.ready() ||
+            g_pGlobalState->getSceneGeneration(monitor) != m_lastSceneGeneration ||
+            isAnimating || m_backgroundDirty || forceLive || regionBoxChanged || popupMoved ||
+            xray != m_cachedFromSnapshot;
+@@ -507,7 +598,7 @@ void CGlassLayerSurface::sampleAndRedirect(Render::CRenderContext& ctx, PHLMONIT
+         const SResolveContext resolveContext  = {preset, isDark, g_pGlobalState->config, g_pGlobalState->customPresets};
+ 
+         float blurStrength   = resolvePresetFloat(resolveContext, &SPresetValues::blurStrength, &SOverridableConfig::blurStrength);
+-        int downscale        = blurStrength >= GlassRenderer::BLUR_DOWNSCALE_THRESHOLD ? GlassRenderer::BLUR_DOWNSCALE_MAX : 1;
++        int downscale        = Liquid::enabled() || blurStrength >= GlassRenderer::BLUR_DOWNSCALE_THRESHOLD ? GlassRenderer::BLUR_DOWNSCALE_MAX : 1;
+ 
+         GlassRenderer::sampleBackground(ctx, m_sampleFramebuffer, xray ? snapshot : source, sampleBox, m_sampleMap, downscale);
+         // only here: a deferred or cached frame keeps compositing the old texture
+@@ -523,7 +614,12 @@ void CGlassLayerSurface::sampleAndRedirect(Render::CRenderContext& ctx, PHLMONIT
+             blurIterations = folded.iterations;
+         }
+ 
+-        GlassRenderer::blurBackground(ctx, m_sampleFramebuffer, blurRadius, blurIterations, source);
++        if (Liquid::enabled())
++            Liquid::buildPyramid(ctx, m_sampleFramebuffer, m_sampleMap, m_pyramid, blurStrength, source, source);
++        else {
++            m_pyramid.release();
++            GlassRenderer::blurBackground(ctx, m_sampleFramebuffer, blurRadius, blurIterations, source);
++        }
+ 
+         m_contrast.sampleChanged();
+ 
+@@ -573,7 +669,10 @@ void CGlassLayerSurface::sampleAndRedirect(Render::CRenderContext& ctx, PHLMONIT
+         tempTarget = g_pHyprRenderer->createFB(m_target == ETarget::POPUP ? "hyprglass-shared-temp" : "hyprglass-layer-temp");
+ 
+     if (tempTarget->m_size.x != monitorWidth || tempTarget->m_size.y != monitorHeight || tempTarget->m_drmFormat != tempFormat)
++    {
+         tempTarget->alloc(monitorWidth, monitorHeight, tempFormat);
++        m_redirectRegion = CRegion{};
++    }
+ 
+     m_savedCurrentFB = source;
+ 
+@@ -589,9 +688,20 @@ void CGlassLayerSurface::sampleAndRedirect(Render::CRenderContext& ctx, PHLMONIT
+ 
+     if (std::isfinite(clearBox.x) && std::isfinite(clearBox.y) && std::isfinite(clearBox.w) && std::isfinite(clearBox.h) &&
+         clearBox.w > 0.0 && clearBox.h > 0.0) {
+-        g_pHyprOpenGL->scissor(ctx, clearBox, false);
+         glClearColor(0.0f, 0.0f, 0.0f, 0.0f);
+-        glClear(GL_COLOR_BUFFER_BIT);
++        const CRegion drawn = drawnRegionPixels(monitor, *layerBox);
++        if (!drawn.empty() && sameRegion(drawn, m_redirectRegion)) {
++            // Only what this frame redraws. The rest still is what the client shows there, so
++            // reading a few px past the damage finds the shape and not a hole.
++            ctx.m_data.damage.copy().intersect(clearBox).forEachRect([&](const auto& r) {
++                g_pHyprOpenGL->scissor(ctx, CBox(r.x1, r.y1, r.x2 - r.x1, r.y2 - r.y1), ctx.m_data.transformDamage);
++                glClear(GL_COLOR_BUFFER_BIT);
++            });
++        } else {
++            g_pHyprOpenGL->scissor(ctx, clearBox, false);
++            glClear(GL_COLOR_BUFFER_BIT);
++            m_redirectRegion = drawn;
++        }
+         g_pHyprOpenGL->scissor(ctx, nullptr);
+     }
+ 
+@@ -651,6 +761,10 @@ std::optional<Contour::SBuildKey> CGlassLayerSurface::contourBuildKey(PHLMONITOR
+ }
+ 
+ bool CGlassLayerSurface::needsContourBuild(Render::CRenderContext& ctx, PHLMONITOR monitor, const CBox& layerBox, float alpha) const {
++    // A commit already damages all that the client draws: the pass need not redraw more for it
++    if (!drawnRegion().empty())
++        return false;
++
+     if (m_contour.pending())
+         return true;
+ 
+@@ -684,10 +798,26 @@ bool CGlassLayerSurface::attachContour(Render::CRenderContext& ctx, PHLMONITOR m
+     const auto& plan = key->plan;
+     m_contour.request();
+ 
+-    if (m_contour.wantsBuild(*key)) {
+-        // The temp FBO only holds what this frame redrew: a field needs all of the layer in it.
+-        if (GlassRenderer::damageCoversBox(layerBox, target, ctx.m_data.damage)) {
+-            if (!m_contour.build(ctx, *key, tempTarget, layerBox, alpha, target) && g_pGlobalState->contourUnavailable)
++    const CRegion drawn    = drawnRegionPixels(monitor, layerBox);
++    const bool    newShape = !sameRegion(drawn, m_fieldRegion);
++    if (m_contour.wantsBuild(*key) || newShape) {
++        // The temp FBO only holds what this frame redrew: a field needs all of the layer in it,
++        // or all that the client says it draws.
++        bool covered = true;
++        if (drawn.empty())
++            covered = GlassRenderer::damageCoversBox(layerBox, target, ctx.m_data.damage);
++        else
++            drawn.copy().forEachRect([&](const auto& r) {
++                // 2 px less: Hyprland rounds logical damage its own way
++                covered = covered && GlassRenderer::damageCoversBox(CBox(r.x1 + 2, r.y1 + 2, r.x2 - r.x1 - 4, r.y2 - r.y1 - 4), target, ctx.m_data.damage);
++            });
++        if (covered) {
++            std::vector<CBox> parts;
++            if (!newShape)
++                drawn.copy().translate(-layerBox.pos()).forEachRect([&](const auto& r) { parts.emplace_back(r.x1, r.y1, r.x2 - r.x1, r.y2 - r.y1); });
++            if (m_contour.build(ctx, *key, tempTarget, layerBox, alpha, target, parts))
++                m_fieldRegion = drawn;
++            else if (g_pGlobalState->contourUnavailable)
+                 return false;
+         } else if (m_contour.noteUncoveredFrame())
+             damageSampleRegion();
+@@ -861,6 +991,17 @@ void CGlassLayerSurface::compositeAndRestore(Render::CRenderContext& ctx, PHLMON
+         m_gainMap.uvOffset = Vector2D(-maskInfo.sampleUVOffset.x / maskInfo.sampleUVScale.x, -maskInfo.sampleUVOffset.y / maskInfo.sampleUVScale.y);
+     }
+ 
++    // Past what the client draws there is nothing to composite
++    const CRegion frameDamage = ctx.m_data.damage;
++    if (auto drawn = drawnRegionPixels(monitor, box); !drawn.empty() && !ctx.m_data.transformDamage)
++        ctx.m_data.damage.intersect(drawn);
++    const Hyprutils::Utils::CScopeGuard restoreDamage([&] { ctx.m_data.damage = frameDamage; });
++
++    if (m_pyramid.ready() && maskInfo.maskMode == 0 &&
++        Liquid::draw(ctx, {.sample = m_sampleFramebuffer, .pyramid = &m_pyramid, .target = target, .box = box, .alpha = alpha, .mask = &maskInfo}, m_sampleMap,
++                     resolveContext))
++        return;
++
+     // The glass shader composites both the glass effect and the surface content
+     // in a single pass: glass behind, surface on top, using the temp FBO alpha.
+     GlassRenderer::applyGlassEffect(ctx,
+diff --git a/src/GlassLayerSurface.hpp b/src/GlassLayerSurface.hpp
+--- a/src/GlassLayerSurface.hpp
++++ b/src/GlassLayerSurface.hpp
+@@ -3,6 +3,7 @@
+ #include "ContrastMeter.hpp"
+ #include "Contour.hpp"
+ #include "GlassRenderer.hpp"
++#include "liquid/Liquid.hpp"
+ #include "PluginConfig.hpp"
+ 
+ #include <array>
+@@ -80,6 +81,20 @@ class CGlassLayerSurface {
+     // Rebuilt on the layer's next draw, at most every Contour::MIN_REBUILD_INTERVAL.
+     void markContourContentChanged();
+ 
++    // drawn_region: the client's blur region (ext-background-effect-v1) bounds everything it
++    // draws. Toolkits report their whole surface as damaged on every commit; for a bar on a
++    // screen-sized surface that redraws the whole screen for each tick of a clock. With the
++    // bounds known, the sample, the outline, the glass and the damage all end there.
++    // Surface-local, with room for the shadow; empty = not known, everything counts.
++    [[nodiscard]] CRegion drawnRegion() const;
++    // The same in framebuffer px.
++    [[nodiscard]] CRegion drawnRegionPixels(PHLMONITOR monitor, const CBox& layerBox) const;
++    // The most a commit of the layer's own content can have changed, global logical.
++    // Nullopt: not known.
++    [[nodiscard]] std::optional<CRegion> contentDamage();
++    // The layer's own surface has committed.
++    void noteDrawnRegion();
++
+     // The field is held, so a commit of this layer's own content matters.
+     [[nodiscard]] bool holdsContour() const { return m_contour.held(); }
+ 
+@@ -118,6 +133,7 @@ class CGlassLayerSurface {
+     WP<Desktop::View::CPopup> m_popup;
+     ETarget      m_target = ETarget::SURFACE;
+     SP<Render::IFramebuffer> m_sampleFramebuffer;
++    Liquid::SPyramid         m_pyramid; // liquid: the sample's blurs
+     SP<Render::IFramebuffer> m_surfaceTempFramebuffer;
+     GlassRenderer::SSampleMap m_sampleMap;
+     bool         m_hasCachedSample = false;
+@@ -188,6 +204,10 @@ class CGlassLayerSurface {
+     // regionRects upload so both use identical, proven math.
+     [[nodiscard]] CRegion transformedBlurRegion(PHLMONITOR monitor, const CBox& layerBox) const;
+ 
++    CRegion m_committedRegion; // drawnRegion() at the last commit
++    CRegion m_redirectRegion;  // what the temp FBO was cleared for: inside, it keeps what earlier frames drew
++    CRegion m_fieldRegion;     // what the outline field was last built whole for
++
+     // Saved currentFB pointer, restored in compositeAndRestore
+     SP<Render::IFramebuffer> m_savedCurrentFB;
+ 
+diff --git a/src/Globals.hpp b/src/Globals.hpp
+--- a/src/Globals.hpp
++++ b/src/Globals.hpp
+@@ -208,6 +208,7 @@ struct SGlobalState {
+ 
+     // Render::CRenderPass::add hook (subsurface item glass, layer popup glass)
+     CFunctionHook* renderPassAddHook                = nullptr;
++    CFunctionHook* commitStateHook                  = nullptr; // optional: without it a layer's commit damages all of it
+     bool           renderPassAddSymbolFound         = false; // for the failure notification text
+     bool           renderPassAddHookFailureNotified = false;
+ 
+diff --git a/src/PluginConfig.cpp b/src/PluginConfig.cpp
+--- a/src/PluginConfig.cpp
++++ b/src/PluginConfig.cpp
+@@ -73,6 +73,8 @@ void registerConfig(HANDLE handle) {
+     addConfigValue<Config::Values::Bool>(handle, ConfigKeys::MANAGE_WINDOW_BLUR, true);
+     addConfigValue<Config::Values::Bool>(handle, ConfigKeys::SKIP_OPAQUE_WINDOWS, true);
+     addConfigValue<Config::Values::Bool>(handle, ConfigKeys::BLUR_FOLD, true);
++    addConfigValue<Config::Values::Bool>(handle, ConfigKeys::LIQUID, false);
++    addConfigValue<Config::Values::Bool>(handle, ConfigKeys::DRAWN_REGION, false);
+     addConfigValue<Config::Values::String>(handle, ConfigKeys::DEFAULT_THEME, Config::STRING{"dark"});
+     addConfigValue<Config::Values::String>(handle, ConfigKeys::DEFAULT_PRESET, Config::STRING{"default"});
+ 
+@@ -359,6 +361,8 @@ void initConfigPointers(HANDLE handle, SPluginConfig& config) {
+     config.manageWindowBlur  = getStaticPtr<Config::BOOL>(handle, ConfigKeys::MANAGE_WINDOW_BLUR);
+     config.skipOpaqueWindows = getStaticPtr<Config::BOOL>(handle, ConfigKeys::SKIP_OPAQUE_WINDOWS);
+     config.blurFold          = getStaticPtr<Config::BOOL>(handle, ConfigKeys::BLUR_FOLD);
++    config.liquid            = getStaticPtr<Config::BOOL>(handle, ConfigKeys::LIQUID);
++    config.drawnRegion       = getStaticPtr<Config::BOOL>(handle, ConfigKeys::DRAWN_REGION);
+     config.xpMode            = getBoolPtr(handle, "render:xp_mode");
+     config.animationsEnabled = getBoolPtr(handle, "animations:enabled");
+     config.defaultTheme  = getStringPtr(handle, ConfigKeys::DEFAULT_THEME);
+diff --git a/src/PluginConfig.hpp b/src/PluginConfig.hpp
+--- a/src/PluginConfig.hpp
++++ b/src/PluginConfig.hpp
+@@ -95,6 +95,8 @@ inline constexpr auto DEFAULT_PRESET      = "plugin:hyprglass:default_preset";
+ inline constexpr auto MANAGE_WINDOW_BLUR  = "plugin:hyprglass:manage_window_blur";
+ inline constexpr auto SKIP_OPAQUE_WINDOWS = "plugin:hyprglass:skip_opaque_windows";
+ inline constexpr auto BLUR_FOLD           = "plugin:hyprglass:blur_fold";
++inline constexpr auto LIQUID              = "plugin:hyprglass:liquid";
++inline constexpr auto DRAWN_REGION        = "plugin:hyprglass:drawn_region";
+ 
+ // Performance diagnostics
+ inline constexpr auto DEBUG_MODE   = "plugin:hyprglass:debug:mode";
+@@ -448,6 +450,8 @@ struct SPluginConfig {
+     // Derives a smaller blur pass count from the requested radius (GlassRenderer::
+     // foldBlurPasses) instead of always running blur_iterations passes at full radius.
+     Config::BOOL* const*    blurFold          = nullptr;
++    Config::BOOL* const*    liquid            = nullptr; // Isola's own optics (liquid/Liquid.hpp)
++    Config::BOOL* const*    drawnRegion       = nullptr; // a layer's blur region is all it draws (CGlassLayerSurface::drawnRegion())
+     // Hyprland's render:xp_mode: no wallpaper or bottom layers are drawn, so
+     // there is nothing for x-ray to show.
+     BoolConfigPtr           xpMode;
+diff --git a/src/ShaderManager.cpp b/src/ShaderManager.cpp
+--- a/src/ShaderManager.cpp
++++ b/src/ShaderManager.cpp
+@@ -1,6 +1,7 @@
+ #include "ShaderManager.hpp"
+ #include "Globals.hpp"
+ #include "Shaders.hpp"
++#include "liquid/Liquid.hpp"
+ 
+ #include <GLES3/gl32.h>
+ #include <hyprland/src/helpers/Color.hpp>
+@@ -258,6 +259,7 @@ SGlassProgram& CShaderManager::glassProgram(GlassFeatureMask features) {
+ }
+ 
+ void CShaderManager::destroy() noexcept {
++    Liquid::destroy();
+     m_defaultGlass.shader->destroy();
+     m_defaultGlass.uniforms = {};
+     for (auto& [features, variant] : m_glassVariants)
+diff --git a/src/main.cpp b/src/main.cpp
+--- a/src/main.cpp
++++ b/src/main.cpp
+@@ -853,6 +853,12 @@ void scheduleShadowsForWindowGlass() {
+         g_pGlobalState->shadowFixLock = g_pEventLoopManager->doLaterLock([] { ensureShadowsForWindowGlass(); });
+ }
+ 
++// A surface's state is applied: everything that listens to its commit runs in here.
++static void hkCommitState(CWLSurfaceResource* self, SSurfaceState& state) {
++    const auto original = [&] { ((void (*)(CWLSurfaceResource*, SSurfaceState&))g_pGlobalState->commitStateHook->m_original)(self, state); };
++    BackgroundDamageObserver::commitWithKnownBounds(self->m_self.lock(), original);
++}
++
+ // ── Hook target resolution ───────────────────────────────────────────────────
+ 
+ // Hyprland 0.57.0 symbols. Itanium mangling encodes the full signature, so a match is exactly the overload the hooks were written for.
+@@ -865,6 +871,7 @@ namespace HookSymbols {
+         "Render::IHyprRenderer::renderLayer(Render::CRenderContext&, Hyprutils::Memory::CSharedPointer<Desktop::View::CLayerSurface>, "
+         "Hyprutils::Memory::CSharedPointer<Monitor::CMonitor>, std::chrono::time_point<std::chrono::_V2::steady_clock, "
+         "std::chrono::duration<long, std::ratio<1l, 1000000000l> > > const&, bool, bool, bool)";
++    inline constexpr auto COMMIT_STATE = "_ZN18CWLSurfaceResource11commitStateER13SSurfaceState";
+     inline constexpr auto RENDER_PASS_ADD = "_ZN6Render11CRenderPass3addEON9Hyprutils6Memory14CUniquePointerI12IPassElementEE";
+ }
+ 
+@@ -1085,6 +1092,17 @@ APICALL EXPORT PLUGIN_DESCRIPTION_INFO PLUGIN_INIT(HANDLE handle) {
+         }
+     }
+ 
++    void* const commitStateAddress = resolveHyprlandFunction(HookSymbols::COMMIT_STATE, "CWLSurfaceResource11commitState", [](const SFunctionMatch& match) {
++        return match.demangled.contains("CWLSurfaceResource::commitState(SSurfaceState&)");
++    });
++    if (commitStateAddress) {
++        g_pGlobalState->commitStateHook = HyprlandAPI::createFunctionHook(PHANDLE, commitStateAddress, (void*)hkCommitState);
++        if (g_pGlobalState->commitStateHook && !g_pGlobalState->commitStateHook->hook()) {
++            HyprlandAPI::removeFunctionHook(PHANDLE, g_pGlobalState->commitStateHook);
++            g_pGlobalState->commitStateHook = nullptr;
++        }
++    }
++
+     // the failure notification waits for the config: see notifyRenderPassAddHookFailure()
+     g_pGlobalState->renderPassAddSymbolFound = renderPassAddAddress != nullptr;
+ 
+@@ -1151,6 +1169,11 @@ APICALL EXPORT void PLUGIN_EXIT() {
+         g_pGlobalState->renderPassAddHook = nullptr;
+     }
+ 
++    if (g_pGlobalState->commitStateHook) {
++        HyprlandAPI::removeFunctionHook(PHANDLE, g_pGlobalState->commitStateHook);
++        g_pGlobalState->commitStateHook = nullptr;
++    }
++
+     g_pGlobalState->popupScope.reset();
+     g_pGlobalState->layerSurfaces.clear();
+     g_pGlobalState->subsurfaceGlass.clear();

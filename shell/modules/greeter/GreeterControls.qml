@@ -31,7 +31,7 @@ Item {
     component Base: Rectangle {
         height: 52
         radius: 999
-        color: Theme.bg
+        color: Theme.paneBg
         opacity: ctl.reveal
         enabled: !ctl.busy
         y: ctl.height - ctl.edge - height + 12 * (1 - ctl.reveal)
@@ -84,7 +84,7 @@ Item {
                 width: 52
                 height: 52
                 radius: 999
-                color: Theme.bg
+                color: Theme.paneBg
                 scale: area.pressed ? 0.9 : 1
                 Behavior on scale { Spring { kind: "press" } }
                 Rectangle {

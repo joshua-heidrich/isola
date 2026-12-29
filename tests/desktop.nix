@@ -119,6 +119,23 @@ pkgs.testers.runNixOSTest {
         user("~/.config/isola/scripts/bar-style.sh pills")
         machine.sleep(2)
 
+    with subtest("the glass look"):
+        user("~/.config/isola/scripts/surface-set.sh glass")
+        user("systemd-run --user --quiet --unit=pane uwsm app -- kitty")
+        machine.sleep(6)
+        user("qs ipc call quicksettings toggle")
+        machine.sleep(3)
+        machine.screenshot("2-glass")
+        errors = user("hyprctl configerrors")
+        assert errors.strip() in ("", "no errors"), errors
+        # Without a shader that compiles the plugin falls back to its own glass
+        log = machine.succeed("cat /run/user/$(id -u alice)/hypr/*/hyprland.log; journalctl _UID=$(id -u alice) --no-pager")
+        assert "liquid glass shader failed" not in log, "the glass shader does not compile"
+        user("qs ipc call quicksettings toggle")
+        machine.succeed("pkill -u alice kitty")
+        user("~/.config/isola/scripts/surface-set.sh blur")
+        machine.sleep(2)
+
     def asking():
         return "auth-prompt" in user("hyprctl layers")
     def ask(unit):

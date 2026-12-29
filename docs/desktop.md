@@ -112,6 +112,32 @@ documentation still describes:
   `layers.preset`;
   the `qs-bar` layer rule names no preset, since that one would win.
 
+### The glass
+
+`modules/hyprglass.nix` builds the plugin with `liquid-glass/`:
+
+- `material.frag` is the look: body, rim, prism, light and shadow in one pass.
+  Tones are pressed together by a curve that keeps hue and order, so white
+  behind dark glass becomes a deep shade of the theme instead of gray. The rim
+  refracts by Snell's law, split into seven steps of the spectrum. It works in
+  gamma-encoded colors and converts at both ends when Hyprland composites in
+  linear light (HDR).
+- `pyramid.frag` blurs: down four halvings and up again, which yields the
+  blurred backdrop and the light behind it from six cheap passes.
+- `Liquid.cpp` runs both. `Liquid.hpp` lists what each hyprglass key means to
+  them; the keys kept their names, so presets and live switching work as before.
+- `hyprglass.patch` hooks them in behind the option `liquid`, and adds
+  `drawn_region`. Qt reports the whole surface as changed with every frame and
+  the shell is one surface as large as the screen, so every tick of the
+  equalizer used to redraw everything. `Bar.qml` now names the parts it draws in
+  as its blur region, and damage, sampling and shape tracing stay inside. **What
+  the bar's window draws outside the strip and the open islands does not show
+  up** under glass and blur. Windows also no longer blur again for changes in
+  layers above them.
+
+A new hyprglass release: bump the version in `modules/hyprglass.nix`; if the
+patch no longer applies, redo it on the new sources.
+
 ## Motion
 
 One motion language for compositor and shell, modelled on Apple's:
@@ -375,14 +401,13 @@ at the lower edge (`EdgeFade.qml`).
     pure base like the shell, black in dark and white in light (`scheme_base`
     in `lib.sh`), so a black wallpaper stays black behind them; the theme
     color comes in through the hyprglass tint:
-    - *Glass*: clear liquid glass, deliberately a bit experimental.
-      Barely blurred and more transparent, a faint dome that magnifies
-      what is behind, a wide lens rim that bends and stretches it into
-      rainbow fringes and mirrors the surroundings, vibrant colors, a lit
-      bevel and a focus light on the active window; it frosts where
-      other windows stack behind. The shell layer
-      uses the `contour` mask, so every pill and island gets its own rim
-      (`alpha` would put the edge effects on the bar layer's rectangle).
+    - *Glass*: liquid glass, drawn by our own optics (`liquid-glass/`,
+      see "The glass" below). A calm body that keeps the hues behind it, a
+      thick rounded rim that bends them and splits them into a spectrum, one
+      lamp from the top left, a soft shadow under windows and islands. It
+      turns milky where other windows stack behind. The shell layer uses the
+      `contour` mask, so every pill and island is a pane of its own (`alpha`
+      would make the whole bar layer one).
     - *Blur*: frosted material in the spirit of Apple's: a deep, even
       blur with the backdrop saturated (colors instead of gray mush), a
       fine grain against banding and rainbow fringes along the

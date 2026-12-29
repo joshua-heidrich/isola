@@ -15,12 +15,13 @@ mkdir -p "$OUT"
 MODE=$(state_get color-scheme dark)
 [[ "$MODE" == "light" ]] || MODE=dark
 
-# ---- Hyprland borders + HyprGlass theme and tint (live) ----
+# ---- Hyprland borders, dark or light glass (live) ----
 # colors_apply in config/hypr/session.lua; hyprland.lua runs it on every
 # config load as well
 hl_eval "dofile('$HOME/.config/hypr/session.lua') colors_apply()"
 
-# Re-apply the surface look (glass/blur/solid/flat; survives relogin)
+# Re-apply the surface look (glass/blur/solid/flat; survives relogin) and
+# with it the tint of the glass
 "$HOME/.config/isola/scripts/surface-set.sh" apply || true
 
 # Re-apply the display scale chosen in quick settings

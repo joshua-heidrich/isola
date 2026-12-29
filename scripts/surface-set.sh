@@ -4,7 +4,7 @@
 #   surface-set.sh apply                   re-apply the saved mode (login,
 #                                          contrast toggle, after a reload)
 # State: ~/.local/state/quickshell/surface-mode (Theme.qml watches it).
-#   glass  clear liquid glass, kitty background_opacity 0.36 on pure base
+#   glass  clear liquid glass, kitty background_opacity 0.16 on pure base
 #   blur   frosted glass, kitty background_opacity 0.55 on pure base
 #   solid  opaque, 4px accent frame on active windows and open islands
 #   flat   opaque, frameless
@@ -31,10 +31,10 @@ hl_eval "dofile('$SURFACES') surface_apply('$mode')"
 
 case "$mode" in
   glass)
-    # Clear glass shows more of what is behind; the glass dims bright
-    # spots itself (adaptive_dim in surfaces.lua). Pure base underneath
+    # The glass brings its own ground for text (tones and tint in
+    # surfaces.lua), a veil on top only dulls its colors. Pure base
     # (scheme_base, lib.sh): black stays black behind the terminal
-    printf 'background_opacity 0.36\nbackground #%s\n' "$(scheme_base)" > "$MODE_CONF"
+    printf 'background_opacity 0.16\nbackground #%s\n' "$(scheme_base)" > "$MODE_CONF"
     ;;
   blur)
     printf 'background_opacity 0.55\nbackground #%s\n' "$(scheme_base)" > "$MODE_CONF"

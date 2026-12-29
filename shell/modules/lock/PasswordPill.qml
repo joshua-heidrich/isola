@@ -2,7 +2,7 @@
 // The lock screen's password pill, as minimal as it gets: a capsule in the
 // shell's surface look, no border, no text, no caret, no button - only the
 // dots.
-//   material   the same as the bar's pills (Theme.bg): light or dark base;
+//   material   the same as the bar's pills (Theme.paneBg): light or dark base;
 //              blur = frosted and vibrant, glass = a clear magnifying lens
 //              with a lit edge, solid / flat = opaque. hyprglass, which
 //              draws that material on the desktop, does not reach a lock
@@ -27,7 +27,7 @@ Item {
     // What lies behind the pill (the unblurred wallpaper, filling the
     // pill's parent): the source of the glass and blur materials
     property Item backdrop: null
-    property color base: Theme.bg      // the polkit prompt sits on a sheet and lifts it
+    property color base: Theme.paneBg      // the polkit prompt sits on a sheet and lifts it
 
     implicitWidth: 320
     implicitHeight: 52

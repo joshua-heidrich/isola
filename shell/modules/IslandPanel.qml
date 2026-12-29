@@ -50,6 +50,21 @@ Scope {
     property rect anchorRect: Qt.rect(0, 0, 0, 0)
     readonly property rect stand: anchorRect.width > 0 ? anchorRect : originRect
 
+    // Everything the box covers between opening and closing. It only grows
+    // while the island is shown (the box springs after a content change), and
+    // tells the bar where the window has pixels (Bar.qml, drawn region).
+    property rect reach: Qt.rect(0, 0, 0, 0)
+    function extendReach() {
+        if (!shown) { reach = Qt.rect(0, 0, 0, 0); return; }
+        const t = Qt.rect(box.targetX, box.targetY, box.targetW, panelHeight);
+        const all = [originRect, t].concat(reach.width > 0 ? [reach] : []);
+        const x = Math.min(...all.map(r => r.x)), y = Math.min(...all.map(r => r.y));
+        reach = Qt.rect(x, y, Math.max(...all.map(r => r.x + r.width)) - x, Math.max(...all.map(r => r.y + r.height)) - y);
+    }
+    onShownChanged: extendReach()
+    onOriginRectChanged: extendReach()
+    onPanelHeightChanged: extendReach()
+
     signal aboutToOpen()            // e.g. refresh data
 
     // Geometry animations only run while this is true. openFrom() snaps the
@@ -119,6 +134,7 @@ Scope {
         width: parent ? parent.width : 0
         height: parent ? parent.height : 0
         visible: island.shown
+        readonly property rect reach: island.reach
 
         // Invisible scrim: clicking outside the panel closes it. It starts
         // below the bar strip so the other trigger pills stay clickable and
@@ -142,6 +158,8 @@ Scope {
                     surface.width - targetW - 10))
             // Keep the pill's own top margin to the screen edge
             readonly property real targetY: island.originRect.y
+            onTargetXChanged: island.extendReach()
+            onTargetWChanged: island.extendReach()
 
             x: island.expanded ? targetX : island.originRect.x
             y: island.expanded ? targetY : island.originRect.y

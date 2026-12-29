@@ -46,13 +46,12 @@ function display_apply()
   })
 end
 
--- Border and glass tint from the wallpaper palette (theme-gen.sh writes
--- colors.json). The tint is theme-level (dark/light table), because preset
--- variants set at runtime don't apply; default_theme picks the variant.
+-- Border from the wallpaper palette (theme-gen.sh writes colors.json) and the
+-- dark or light glass. The tint of the glass comes with the look (surfaces.lua).
 function colors_apply()
   local palette = read("colors.json")
   local function color(key) return palette:match('"' .. key .. '"%s*:%s*"#?(%x%x%x%x%x%x)"') end
-  local accent, bg = color("accent"), color("bg")
+  local accent = color("accent")
   if accent then
     hl.config({ general = { col = { active_border = "rgba(" .. accent .. "ee)", inactive_border = "rgba(00000000)" } } })
   end
@@ -60,6 +59,5 @@ function colors_apply()
   if hg then
     local mode = read("color-scheme"):match("%a+") == "light" and "light" or "dark"
     hg.config({ default_theme = mode })
-    if bg then hg.config({ [mode] = { tint_color = tonumber(bg .. "26", 16) } }) end
   end
 end

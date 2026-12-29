@@ -161,6 +161,23 @@ Scope {
             height: bar.overlayOpen ? win.height : Theme.barHeight
         }
 
+        // Where this window has any pixels: the strip and the open islands.
+        // Qt reports the whole surface as changed on every frame, so without
+        // this each tick of the equalizer redraws the entire screen; the glass
+        // plugin cuts that down to this region (drawn_region in surfaces.lua).
+        // Whatever is drawn outside of it does not show up.
+        BackgroundEffect.blurRegion: Theme.translucent ? drawnRegion : null
+        Region {
+            id: drawnRegion
+            width: win.width
+            height: Theme.barHeight
+            Region {
+                readonly property rect r: islandHost.reach
+                x: Math.floor(r.x); y: Math.floor(r.y)
+                width: Math.ceil(r.width) + 1; height: Math.ceil(r.height) + 1
+            }
+        }
+
         Item {
             id: strip
             // Tiles need more room than pills: on a screen too narrow for
@@ -311,6 +328,13 @@ Scope {
         Item {
             id: islandHost
             anchors.fill: parent
+            // All islands that are shown; two overlap while one replaces the other
+            readonly property rect reach: {
+                const open = children.map(c => c.reach).filter(r => r && r.width > 0);
+                if (open.length === 0) return Qt.rect(0, 0, 0, 0);
+                const x = Math.min(...open.map(r => r.x)), y = Math.min(...open.map(r => r.y));
+                return Qt.rect(x, y, Math.max(...open.map(r => r.x + r.width)) - x, Math.max(...open.map(r => r.y + r.height)) - y);
+            }
         }
     }
     }

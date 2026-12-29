@@ -49,8 +49,13 @@ Singleton {
     // Pure base of the current scheme
     readonly property color base: lightBase ? "#ffffff" : "#000000"
     readonly property color bg: {
-        // Clear glass: a light veil, so the lens rim and what is behind it
-        // read as glass; frosted blur carries a denser one
+        // Glass: only a breath of the base, the plugin's material (tones,
+        // tint, lens) does the rest; frosted blur carries a dense veil
+        if (surfaceMode === "glass") return Qt.rgba(base.r, base.g, base.b, 0.14);
+        return paneBg;
+    }
+    // The same where the plugin draws nothing behind it (lock and login screen)
+    readonly property color paneBg: {
         if (surfaceMode === "glass") return Qt.rgba(base.r, base.g, base.b, 0.26);
         if (surfaceMode === "blur") return Qt.rgba(base.r, base.g, base.b, 0.55);
         return highContrast ? base : themeBg;

@@ -71,11 +71,10 @@ hl.config({
 
   decoration = {
     rounding = 24, -- matches the island radius (IslandPanel)
-    -- No visible window shadows - accent-glow and black/white variants all
-    -- ended up looking off next to the glass edges. hyprglass turns
-    -- shadows back on (its window glass needs the decoration in the
-    -- pipeline), so they are zero-sized and transparent instead: Hyprland's
-    -- default 4px dark shadow read as a border around every window
+    -- No visible window shadows here; the glass look brings its own
+    -- (surfaces.lua). hyprglass turns shadows back on (its window glass needs
+    -- the decoration in the pipeline), so they are zero-sized and transparent
+    -- instead: Hyprland's default 4px dark shadow read as a border
     shadow = { enabled = false, range = 0, color = "rgba(00000000)" },
     blur = {
       enabled = true,
@@ -177,7 +176,8 @@ if hl.plugin.hyprglass then
   -- translucent base (Theme.qml) and hyprglass fills the drawn regions.
   -- No preset here: the surface look picks the shell preset live
   -- (layers.preset), and a preset named in the rule would always win.
-  hg.layer("qs-bar", { mask_threshold = 0.1 })
+  -- The threshold lies below the thin base under glass (Theme.bg, 0.14)
+  hg.layer("qs-bar", { mask_threshold = 0.05, mask_feather = 0.09 })
 end
 
 ---------------------------------------------------------------- surface ----
@@ -190,7 +190,7 @@ if pcall(dofile, os.getenv("HOME") .. "/.config/hypr/surfaces.lua") then
   if hl.plugin.hyprglass then surface_presets(hl.plugin.hyprglass) end
   surface_apply(surface_saved())
 end
--- Border and glass tint in the wallpaper's colors (session.lua)
+-- Border in the wallpaper's colors, dark or light glass (session.lua)
 if session then colors_apply() end
 
 ------------------------------------------------------------------ rules ----

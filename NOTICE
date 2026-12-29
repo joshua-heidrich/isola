@@ -31,8 +31,13 @@ space_dots (https://github.com/vdawg-git/space_dots)
   The CRT filter (config/hypr/crt.frag) is inspired by its theme and by the
   CRT shader of Maxim Samoliuk (MIT License) used there.
 
-Not part of this repository, but downloaded by it: hyprglass
-(modules/hyprglass.nix), BSD 3-Clause License, and lanzaboote
+hyprglass (https://github.com/hyprnux/hyprglass)
+  modules/hyprglass.nix downloads and builds it with our changes:
+  liquid-glass/hyprglass.patch is derived from its sources, and
+  liquid-glass/Liquid.cpp and Liquid.hpp build on them. BSD 3-Clause License, Copyright (c) 2025
+  Jeremy Trufier, full text in liquid-glass/LICENSE.hyprglass.
+
+Not part of this repository, but downloaded by it: lanzaboote
 (modules/secure-boot.nix), GPL-3.0.
 
 shell/assets/claude.svg, openai.svg and google.svg are trademarks of

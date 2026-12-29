@@ -68,7 +68,9 @@ Isola is opinionated. These are the choices, and the reasons for them.
   apps, kitty and the login screen.
 - **Four surfaces**: glass, blur, solid and flat, for windows and shell at once,
   in dark and light. Glass and blur come from the
-  [hyprglass](modules/hyprglass.nix) plugin.
+  [hyprglass](modules/hyprglass.nix) plugin; the glass itself is drawn by
+  [optics of our own](liquid-glass): a rim that refracts by Snell's law and
+  splits light into a spectrum, one lamp, tones that keep their hue.
 - **The bar in two forms**: pills with signs, or tiles with a drawing each - the
   sun where it stands now, a record that turns while music plays.
 - **Seven wallpapers**, each still or live, drawn by the programs in

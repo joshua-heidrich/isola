@@ -4,6 +4,10 @@
 # must match that Hyprland (v1.3.0 targets 0.57.2 - see the plugin's
 # release notes when bumping either side; a mismatched build loads but
 # pauses itself).
+#
+# The glass look is drawn by our own optics in ../liquid-glass: Liquid.cpp and
+# two shaders, hooked in by hyprglass.patch. The patch also stops the plugin
+# from redrawing the whole screen whenever the shell changes a pixel.
 { hyprlandPlugins, fetchFromGitHub, wayland-scanner }:
 
 hyprlandPlugins.mkHyprlandPlugin {
@@ -17,8 +21,15 @@ hyprlandPlugins.mkHyprlandPlugin {
     hash = "sha256-io8Tm/A4i+tY7ayospLF2LNRbu+k1BP/E/YE76xaXEs=";
   };
 
+  patches = [ ../liquid-glass/hyprglass.patch ];
+  postPatch = ''
+    mkdir src/liquid
+    cp ${../liquid-glass}/{Liquid.cpp,Liquid.hpp,material.frag,pyramid.frag} src/liquid/
+  '';
+
   # Generates the server header of its hyprglass_item_v1 protocol
   nativeBuildInputs = [ wayland-scanner ];
+  enableParallelBuilding = true;
 
   installPhase = ''
     runHook preInstall
