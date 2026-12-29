@@ -86,7 +86,7 @@ Scope {
         ModalSheet {
             id: win
             sign: "shortcuts"
-            WlrLayershell.namespace: Theme.liquid ? "glass-sheet" : "shortcuts"
+            WlrLayershell.namespace: Theme.clearType ? "glass-sheet" : "shortcuts"
 
             readonly property color capBg: Theme.veil(Theme.text, 0.10)
             readonly property color cardBg: Theme.veil(Theme.text, 0.05)

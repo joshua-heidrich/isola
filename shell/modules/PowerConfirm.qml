@@ -52,7 +52,7 @@ Scope {
             anchors { top: true; bottom: true; left: true; right: true }
             color: "transparent"
             exclusionMode: ExclusionMode.Ignore
-            WlrLayershell.namespace: Theme.liquid ? "glass-sheet" : "power-confirm"
+            WlrLayershell.namespace: Theme.clearType ? "glass-sheet" : "power-confirm"
             WlrLayershell.layer: WlrLayer.Overlay
             WlrLayershell.keyboardFocus: WlrKeyboardFocus.Exclusive
 

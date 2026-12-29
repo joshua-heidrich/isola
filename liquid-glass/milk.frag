@@ -202,7 +202,9 @@ void main() {
     Code  under = c;
     float beside = 1.0;    // alpha of the ground next to a picture
     bool  framed = false;
-    if ((c.type > 0.003 || d.a > 0.72) && c.picture < 1.0) {
+    float thick = peak(d.rgb);
+    if (c.picture < 1.0 && (thick > 0.004 || abs(d.a - PANE) > 0.008 && abs(d.a - CHIP) > 0.008)) {
+        vec4 stained = vec4(0.0);
         for (int i = 0; i < 8; i++) {
             float turn = float(i) * 0.7854 + 0.39;
             vec4  o  = painted((at + vec2(cos(turn), sin(turn)) * 1.9 * scale) / frame);
@@ -211,10 +213,16 @@ void main() {
             if (oc.picture > 0.5) { framed = true; continue; }
             if (oc.type > most) { most = oc.type; dye = o.rgb; }
             if (oc.type < under.type) { under = oc; bare = o; }
+            if (oc.dyed > 0.9 && oc.type < 0.1) stained = o;
         }
         float seen = 1.0 - smoothstep(0.55, 0.9, under.type);
         c.chip = mix(film.b, under.chip, seen);
         c.dyed = under.dyed;
+        if (stained.a > 0.0 && most < 0.35 && thick < DYE - 0.01) {   // the edge of a dyed chip
+            c.dyed = clamp(thick / DYE, 0.0, 1.0);
+            c.chip = max(under.chip, c.dyed); c.type = 0.0;
+            bare = stained; under = read(stained);
+        }
         // the edge of a picture looks like type of its color
         if (framed) { c.picture = clamp((d.a - beside) / max(1.0 - beside, 1e-3), 0.0, 1.0); c.type = 0.0; }
     }
@@ -230,9 +238,10 @@ void main() {
     float solid = max(c.pane, c.picture);
     if (solid > 0.0 || c.type > 0.0) {
         // ---- milk ----
-        vec3 behind = decode(smoothly(wallDeep, at * wallMap.zw + wallMap.xy));
+        vec3  behind = decode(smoothly(wallDeep, at * wallMap.zw + wallMap.xy));
+        float to     = 0.0;
         if (live.x >= 0.0) {
-            float to = smoothstep(live.x, live.x + live.y, px.y);
+            to = smoothstep(live.x, live.x + live.y, px.y);
             if (to > 0.0) behind = mix(behind, decode(smoothly(liveDeep, at * liveMap.zw + liveMap.xy)), to);
         }
         behind = min(mix(behind, mean, 0.14), 1.0);
@@ -240,7 +249,7 @@ void main() {
         vec3  own = behind - y;
         // Dimmed, a white cloud would turn to mud: what has little color of its own takes that of the whole
         float ym  = max(dot(mean, LUMA), 0.02);
-        own = mix(own, (mean - ym) * y / ym, 0.75 * smoothstep(0.30, 0.06, (peak(own) + peak(-own)) / max(y, 0.05)));
+        own = mix(own, (mean - ym) * y / ym, 0.75 * (1.0 - 0.7 * to) * smoothstep(0.30, 0.06, (peak(own) + peak(-own)) / max(y, 0.05)));
         vec3  milk;
         if (light > 0.5) {
             float to = mix(0.80 + 0.13 * y, 0.955, 0.70 * c.chip);
@@ -256,7 +265,7 @@ void main() {
         }
         milk = fit(milk);
         // White has to stand out on it, whatever is behind
-        if (light < 0.5) milk *= pow(min(1.0, 0.172 / max(lum(milk), 1e-4)), 1.0 / 2.2);
+        if (light < 0.5) milk *= pow(min(1.0, 0.152 / max(lum(milk), 1e-4)), 1.0 / 2.2);
 
         // ---- the edge ----
         // One hairline, bright where it faces the brightest place of the wallpaper

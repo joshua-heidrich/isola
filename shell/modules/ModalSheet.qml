@@ -47,10 +47,10 @@ PanelWindow {
 
         Focus { amount: 1 }
 
-        // Scrim; a click outside the sheet dismisses
+        // Scrim; a click outside the sheet dismisses. Milk: the whole screen is the pane
         Rectangle {
             anchors.fill: parent
-            color: Theme.scrim
+            color: Theme.milk ? Theme.sheetBg : Theme.scrim
             MouseArea { anchors.fill: parent; onClicked: modal.dismissed() }
         }
 
@@ -62,7 +62,7 @@ PanelWindow {
             // after it appears, and the sheet must not grow into that
             Behavior on height { enabled: surface.opacity === 1; Spring { kind: "sheet" } }
             radius: Theme.islandRadius
-            color: Looks.current?.panel ? "transparent" : Theme.sheetBg
+            color: Looks.current?.panel || Theme.milk ? "transparent" : Theme.sheetBg
             clip: true
 
             // Arrives from slightly small, like the power confirm, no overshoot

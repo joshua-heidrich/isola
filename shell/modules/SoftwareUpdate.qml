@@ -458,7 +458,7 @@ Scope {
         ModalSheet {
             id: win
             sign: "system"
-            WlrLayershell.namespace: Theme.liquid ? "glass-sheet" : "software-update"
+            WlrLayershell.namespace: Theme.clearType ? "glass-sheet" : "software-update"
 
             readonly property int pad: 44
             readonly property int gap: 18

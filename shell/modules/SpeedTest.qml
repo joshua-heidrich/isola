@@ -111,7 +111,7 @@ Scope {
         ModalSheet {
             id: win
             sign: "speed"
-            WlrLayershell.namespace: Theme.liquid ? "glass-sheet" : "speed-test"
+            WlrLayershell.namespace: Theme.clearType ? "glass-sheet" : "speed-test"
 
             readonly property int pad: 44
             readonly property color cardOn: Theme.veil(Theme.text, 0.11)

@@ -166,7 +166,7 @@ Scope {
         active: auth.active && !auth.inSheet && !Theme.liquid
 
         ModalSheet {
-            WlrLayershell.namespace: Theme.liquid ? "glass-sheet" : "auth-prompt"
+            WlrLayershell.namespace: Theme.clearType ? "glass-sheet" : "auth-prompt"
             sheetWidth: 640
             sheetHeight: col.implicitHeight + 88
             // A stray click beside the sheet must not refuse the request;

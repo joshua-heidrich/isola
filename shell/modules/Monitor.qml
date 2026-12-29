@@ -178,7 +178,7 @@ Scope {
         ModalSheet {
             id: win
             sign: "activity"
-            WlrLayershell.namespace: Theme.liquid ? "glass-sheet" : "activity"
+            WlrLayershell.namespace: Theme.clearType ? "glass-sheet" : "activity"
 
             readonly property int pad: 44
             // The panel's inner margin; the other columns' headers align to it

@@ -178,7 +178,7 @@ if hl.plugin.hyprglass then
   -- (layers.preset), and a preset named in the rule would always win.
   -- The threshold lies below the thin base under glass (Theme.bg, 0.14)
   hg.layer("qs-bar", { mask_threshold = 0.05, mask_feather = 0.09 })
-  -- The fullscreen sheets take this name under glass only (Theme.liquid);
+  -- The fullscreen sheets take this name under glass only (Theme.clearType);
   -- the other looks blur them with the modal-scrims rule below
   hg.layer("glass-sheet", { mask_threshold = 0.05, mask_feather = 0.09 })
 end

@@ -133,7 +133,7 @@ Scope {
             anchors { top: true; bottom: true; left: true; right: true }
             color: "transparent"
             exclusionMode: ExclusionMode.Ignore
-            WlrLayershell.namespace: Theme.liquid ? "glass-sheet" : "wallpaper-picker"
+            WlrLayershell.namespace: Theme.clearType ? "glass-sheet" : "wallpaper-picker"
             WlrLayershell.layer: WlrLayer.Overlay
             WlrLayershell.keyboardFocus: WlrKeyboardFocus.Exclusive
 
