@@ -4,9 +4,10 @@
 // genuinely morphs into its panel).
 // Strip: workspace pills | app-workspace pill ... center pill ... tools
 // pill | load pill | health pill | system pill. The pills live in bar/*, polling in
-// SystemState. With Theme.tiles every pill is a group of drawn tiles instead
-// (../tiles): each place in the strip is a Slot that holds the one or the
-// other, both with the same names, so the layout and the islands don't care.
+// SystemState. Theme.barStyle makes every pill a group of drawn tiles (../tiles)
+// or of runes (../runes) instead: each place in the strip is a Slot that holds
+// one of the three, all with the same names, so the layout and the islands
+// don't care.
 // =============================================================================
 import QtQuick
 import QtQuick.Layouts
@@ -14,6 +15,7 @@ import Quickshell
 import Quickshell.Wayland
 import "../theme"
 import "../tiles"
+import "../runes"
 import "./bar"
 
 Scope {
@@ -67,7 +69,10 @@ Scope {
     function pillRect(name, part) {
         const it = pillItems[name];
         const at = part !== undefined && it?.part ? it.part(part) ?? it : it;
-        return at ? at.mapToItem(null, 0, 0, at.width, at.height) : Qt.rect(0, 0, 0, 0);
+        if (!at) return Qt.rect(0, 0, 0, 0);
+        // A rune is as high as the bar, an island starts lower
+        const inset = look === "runes" ? 12 : 0;
+        return at.mapToItem(null, 0, inset, at.width, at.height - 2 * inset);
     }
 
     // The pill's resting place: pillRect without the shift an open island
@@ -77,17 +82,24 @@ Scope {
         return winLoader.item ? winLoader.item.home(name, r, part) : r;
     }
 
-    // Pills and tiles swap while the strip is out of sight
-    property bool tiles: false
-    Component.onCompleted: tiles = Theme.tiles
+    // One look gives way to the next while the strip is out of sight
+    property string look: "pills"
+    readonly property bool drawn: look !== "pills"
+    Component.onCompleted: look = Theme.barStyle
     property real veil: 0
-    Connections { target: Theme; function onTilesChanged() { swap.restart(); } }
+    Connections { target: Theme; function onBarStyleChanged() { swap.restart(); } }
     SequentialAnimation {
         id: swap
         NumberAnimation { target: bar; property: "veil"; to: 1; duration: 180; easing.type: Easing.InCubic }
-        ScriptAction { script: bar.tiles = Theme.tiles }
+        ScriptAction { script: bar.look = Theme.barStyle }
         PauseAnimation { duration: 60 }
         NumberAnimation { target: bar; property: "veil"; to: 0; duration: 420; easing.type: Easing.OutCubic }
+    }
+
+    // The shade and the shine behind the runes
+    LazyLoader {
+        active: bar.look === "runes" && Quickshell.screens.length > 0
+        component: Veil { screen: Quickshell.screens[0]; shown: 1 - bar.veil }
     }
 
     // The window is re-created whenever the set of screens changes: on
@@ -118,19 +130,20 @@ Scope {
         screen: Quickshell.screens[0]
         property alias islandHost: islandHost
 
-        // A place in the strip: a pill, or the group of tiles in its stead
+        // A place in the strip: a pill, or the tiles or runes in its stead
         component Slot: Loader {
             id: slot
             property string name
             property Component pill
-            property Component group
+            property Component tiles
+            property Component runes
             readonly property real restWidth: item?.restWidth ?? width
-            sourceComponent: bar.tiles ? group : pill
+            sourceComponent: ({ tiles: tiles, runes: runes })[bar.look] ?? pill
             onLoaded: if (name !== "") bar.registerPill(name, item)
             // Hidden while its island is open: that IS the pill then
             readonly property bool away: name !== "" && bar.hiddenPill === name
             opacity: away ? 0 : 1
-            enabled: !(away && bar.tiles)
+            enabled: !(away && bar.drawn)
             Behavior on opacity { NumberAnimation { duration: Theme.animFast; easing.type: Easing.OutCubic } }
         }
 
@@ -184,7 +197,7 @@ Scope {
             // them the song gives way first, then the strip gets smaller
             readonly property real wanted: wsPills.width + centerPill.width + toolsPill.restWidth + stats.natural + sysPill.width
                 + 32 + 2 * centerGap + 2 * pillRow.spacing
-            property real fit: bar.tiles ? Math.max(0.6, Math.min(1, win.width / wanted)) : 1
+            property real fit: bar.drawn ? Math.max(0.6, Math.min(1, win.width / wanted)) : 1
             Behavior on fit { Spring { kind: "smooth" } }
             width: win.width / fit
             height: Theme.barHeight / fit
@@ -223,9 +236,10 @@ Scope {
                 anchors.fill: parent
                 anchors.leftMargin: 16
                 anchors.rightMargin: 16
-                spacing: bar.tiles ? 18 : 8
+                spacing: ({ tiles: 18, runes: 22 })[bar.look] ?? 8
 
-                Slot { id: wsPills; pill: Component { WorkspacePills {} } group: Component { SpaceTiles {} } }
+                Slot { id: wsPills; pill: Component { WorkspacePills {} } tiles: Component { SpaceTiles {} }
+                runes: Component { SpaceRunes {} } }
 
                 // Spacer pushing the right side to the right
                 Item { Layout.fillWidth: true }
@@ -241,7 +255,8 @@ Scope {
                             onCaptureRequested: bar.captureRequested()
                         }
                     }
-                    group: Component { ToolTiles { shell: bar; stowed: bar.quickSettingsOpen } }
+                    tiles: Component { ToolTiles { shell: bar; stowed: bar.quickSettingsOpen } }
+                    runes: Component { ToolRunes { shell: bar; stowed: bar.quickSettingsOpen } }
                 }
 
                 // Load and health. They slide left (and the pills before them)
@@ -279,7 +294,8 @@ Scope {
                                 onSecurityClicked: bar.securityRequested()
                             }
                         }
-                        group: Component { HealthTiles { shell: bar; present: !stats.stowed; enabled: present } }
+                        tiles: Component { HealthTiles { shell: bar; present: !stats.stowed; enabled: present } }
+                        runes: Component { HealthRunes { shell: bar; present: !stats.stowed; enabled: present } }
                     }
                     Slot {
                         id: loadPill
@@ -291,7 +307,8 @@ Scope {
                                 onClicked: vital => bar.activityRequested(vital)
                             }
                         }
-                        group: Component { LoadTiles { shell: bar; present: !stats.stowed; enabled: present } }
+                        tiles: Component { LoadTiles { shell: bar; present: !stats.stowed; enabled: present } }
+                        runes: Component { LoadRunes { shell: bar; present: !stats.stowed; enabled: present } }
                     }
                 }
 
@@ -299,7 +316,8 @@ Scope {
                     id: sysPill
                     name: "right"
                     pill: Component { SystemPill { onClicked: page => bar.settingsRequested(page) } }
-                    group: Component { SystemTiles { shell: bar } }
+                    tiles: Component { SystemTiles { shell: bar } }
+                    runes: Component { SystemRunes { shell: bar } }
                 }
             }
 
@@ -320,7 +338,8 @@ Scope {
                         onNotificationsRequested: bar.notificationsRequested()
                     }
                 }
-                group: Component { CenterTiles { shell: bar; notifStore: bar.notifStore; textRoom: win.width < 2300 ? 110 : 178 } }
+                tiles: Component { CenterTiles { shell: bar; notifStore: bar.notifStore; textRoom: win.width < 2300 ? 110 : 178 } }
+                runes: Component { CenterRunes { shell: bar; notifStore: bar.notifStore; textRoom: win.width < 2300 ? 118 : 210 } }
             }
         }
 

@@ -71,8 +71,9 @@ Isola is opinionated. These are the choices, and the reasons for them.
   [hyprglass](modules/hyprglass.nix) plugin; the glass itself is drawn by
   [optics of our own](liquid-glass): a rim that refracts by Snell's law and
   splits light into a spectrum, one lamp, tones that keep their hue.
-- **The bar in two forms**: pills with signs, or tiles with a drawing each - the
-  sun where it stands now, a record that turns while music plays.
+- **The bar in three forms**: pills with signs, tiles with a drawing each - the
+  sun where it stands now, a record that turns while music plays - or runes, in
+  an alphabet of their own, drawn straight onto the wallpaper.
 - **Seven wallpapers**, each still or live, drawn by the programs in
   [`assets/wallpapers`](assets/wallpapers). A live one rests behind fullscreen
   windows, on battery and on the lock screen.

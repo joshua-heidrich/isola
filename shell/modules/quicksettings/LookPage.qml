@@ -1,5 +1,5 @@
 // Detail page: how everything looks. Drawn previews for the surface, the bar
-// (pills or tiles), the theme, the CRT filter and the contrast of opaque surfaces (LookTile), then
+// (pills, tiles or runes), the theme, the CRT filter and the contrast of opaque surfaces (LookTile), then
 // the display: scale (whole desktop, like GNOME's setting), rounded corners
 // and HDR. State comes from the watched state files; the scripts set it.
 // HDR and scale end up in the one monitor rule (monitor_apply in lib.sh).
@@ -72,8 +72,9 @@ QsPage {
     RowLayout {
         Layout.fillWidth: true
         spacing: 8
-        LookTile { kind: "pills"; label: "Pills"; on: !Theme.tiles; onClicked: page.run("bar-style.sh", "pills") }
-        LookTile { kind: "tiles"; label: "Tiles"; on: Theme.tiles; onClicked: page.run("bar-style.sh", "tiles") }
+        LookTile { kind: "pills"; label: "Pills"; on: Theme.barStyle === "pills"; onClicked: page.run("bar-style.sh", "pills") }
+        LookTile { kind: "tiles"; label: "Tiles"; on: Theme.barStyle === "tiles"; onClicked: page.run("bar-style.sh", "tiles") }
+        LookTile { kind: "runes"; label: "Runes"; on: Theme.barStyle === "runes"; onClicked: page.run("bar-style.sh", "runes") }
     }
 
     // Five equal tiles under three headings

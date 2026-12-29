@@ -73,7 +73,7 @@ ShellRoot {
         if (except !== softwareUpdate && softwareUpdate.shown) softwareUpdate.close();
     }
     // `pill` names the trigger pill of an island, `part` its tile when the
-    // bar is made of tiles; sheets have none
+    // bar is made of tiles or runes; sheets have none
     function modalToggle(p, pill, part) {
         closeOverlays(p);
         if (pill === undefined) p.toggle();
@@ -81,7 +81,7 @@ ShellRoot {
     }
     function aim(p, pill, part) {
         p.homeRect = bar.pillHome(pill, part);
-        p.anchorRect = Theme.tiles ? bar.pillHome(pill) : Qt.rect(0, 0, 0, 0);
+        p.anchorRect = Theme.barStyle !== "pills" ? bar.pillHome(pill) : Qt.rect(0, 0, 0, 0);
         return bar.pillRect(pill, part);
     }
     function launcherToggle() {

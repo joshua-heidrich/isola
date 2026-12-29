@@ -179,11 +179,13 @@ The cards of the quick settings are `Theme.card` (sliders `Theme.cardTrack`),
 a deeper shade of the accent laid on thinly, so they carry the hue of the
 theme instead of turning gray.
 
-The bar has a second look, tiles instead of pills (`bar-style.sh`, Quick
-Settings › Appearance › Bar, `Theme.tiles`). Every place in the strip is a
-`Slot` in `Bar.qml` that holds a pill (`modules/bar/`) or a group of tiles
-(`shell/tiles/*Tiles.qml`); both answer to the same names, so layout and
-islands are the same for the two. A tile is a drawing of what it stands for,
+The bar has three looks: pills, tiles and runes (`bar-style.sh`, Quick
+Settings › Appearance › Bar, `Theme.barStyle`). Every place in the strip is a
+`Slot` in `Bar.qml` that holds a pill (`modules/bar/`), a group of tiles
+(`shell/tiles/*Tiles.qml`) or of runes (`shell/runes/*Runes.qml`); all answer to
+the same names, so layout and islands are the same for the three.
+
+A tile is a drawing of what it stands for,
 with the value printed on it: an open parcel for updates, a fan for the GPU, a
 record in its sleeve for the song. All of them share a few parts:
 
@@ -202,6 +204,22 @@ record in its sleeve for the song. All of them share a few parts:
 - An island grows out of the tile that was clicked and takes the place of the
   whole group (`IslandPanel.anchorRect`). On a screen too narrow for all tiles
   the song gets shorter, then the strip smaller.
+
+Runes have no surface at all: lines of light on the wallpaper, with the value in
+the empty middle of the sign.
+
+- `runes.py` draws them, all with one stroke: a broad nib at a fixed angle that
+  swells and runs out into a point. Letters and digits are made of the same
+  stroke, in two cuts, for large and for small type. It writes `Runes.js`; after
+  a change run `python3 runes.py Runes.js sheet.svg` (numpy, shapely).
+- `Rune.qml` shows a sign, denser at the top than at the foot, and sends a light
+  along its strokes. `RuneText.qml` sets a line; text with characters the
+  alphabet lacks falls back to the shell's font.
+- `Sign.qml` is a place in the bar. The strokes are an ink from the accent, and
+  turn into a warning colour only as far as a value calls for it (`alarm`).
+- `Veil.qml` is a surface of its own below the windows: a shade from the top
+  edge that keeps the runes legible on any picture, and one shine that glides to
+  the sign under the pointer (`services/BarLight.qml`).
 
 When an island opens, its content stands still on the screen while the box
 uncovers it, and the parts rise into place one after the other within about
@@ -418,7 +436,7 @@ at the lower edge (`EdgeFade.qml`).
     - *Solid*: opaque, 4px accent frame on the active window and open
       islands.
     - *Flat*: opaque and frameless; inactive windows dim slightly instead.
-  - **Bar** — pills, or tiles with drawings (`bar-style.sh`)
+  - **Bar** — pills, tiles with drawings, or runes (`bar-style.sh`)
   - **Contrast** — for solid and flat: pure black/white surfaces vs. the
     wallpaper color (`toggle-contrast.sh`)
   - **Dark / light** — regenerates the matugen palette for the other

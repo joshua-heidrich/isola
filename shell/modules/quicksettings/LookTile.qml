@@ -4,7 +4,8 @@
 //   crt          a little CRT whose tube lights up while the filter is on
 //   tinted/pure  contrast of the opaque surfaces as a split disc: themed
 //                colors, or pure black and white
-//   pills/tiles  a piece of the bar: capsules with signs, or drawn tiles
+//   pills/tiles  a piece of the bar: capsules with signs, drawn
+//                tiles, or runes
 //   glass/blur/solid/flat  a mini window over a wallpaper blob: clear glass
 //                shows the blob sharp behind a lit rim, blur shows it
 //                frosted, solid cuts it off inside an accent frame, flat
@@ -14,6 +15,7 @@ import QtQuick.Effects
 import QtQuick.Layouts
 import "../../theme"
 import "../../tiles"
+import "../../runes"
 import ".."
 
 Item {
@@ -78,7 +80,7 @@ Item {
                     model: [["󰃭", "29"], ["󰒃", "97"]]
                     Rectangle {
                         required property var modelData
-                        width: 74; height: 34; radius: 17
+                        width: 68; height: 34; radius: 17
                         color: Theme.surface
                         Text {
                             anchors.centerIn: parent
@@ -94,10 +96,22 @@ Item {
                 active: lt.kind === "tiles"
                 anchors.centerIn: parent
                 sourceComponent: Row {
-                    spacing: 7
+                    spacing: 7; scale: 0.82
                     IsolaTile { clickable: false }
                     ShieldTile { clickable: false; score: "97"; hue: Theme.level(0) }
                     GearTile { clickable: false }
+                }
+            }
+
+            Loader {
+                active: lt.kind === "runes"
+                anchors.centerIn: parent
+                sourceComponent: Item {
+                    Repeater {
+                        model: ["isola", "shield", "wheel"]
+                        Rune { required property string modelData; required property int index; name: modelData; x: (index - 1) * 56; size: 0.8; color: Theme.accent; strength: lt.on ? 1 : 0.75 }
+                    }
+                    RuneText { y: 1; text: "97"; size: 14; color: Theme.text }
                 }
             }
 

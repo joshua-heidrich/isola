@@ -165,7 +165,7 @@ Scope {
             y: island.expanded ? targetY : island.originRect.y
             width: island.expanded ? targetW : island.originRect.width
             height: island.expanded ? island.panelHeight : island.originRect.height
-            radius: island.expanded ? Theme.islandRadius : Theme.tiles ? 16 : height / 2
+            radius: island.expanded ? Theme.islandRadius : Theme.barStyle === "tiles" ? 16 : height / 2
             color: Theme.bg
             opacity: island.fading ? 0 : 1
             Behavior on opacity { NumberAnimation { duration: 80; easing.type: Easing.OutCubic } }

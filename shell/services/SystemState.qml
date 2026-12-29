@@ -187,6 +187,9 @@ Singleton {
         ? "latitude=" + Settings.weather.latitude + "&longitude=" + Settings.weather.longitude : ""
     property string weatherText: ""     // "<icon> 21°" for the bar pill
     property bool weatherStale: false   // the last request failed
+    // The same in parts, for the drawn bars: sunny partly cloud fog rain snow pour storm
+    readonly property string weatherSky: ({ "󰖙": "sunny", "󰖕": "partly", "󰖐": "cloud", "󰖑": "fog", "󰖗": "rain", "󰖘": "snow", "󰖖": "pour", "󰖓": "storm" })[weatherText.split(" ")[0]] ?? "cloud"
+    readonly property string weatherTemp: weatherText.split(" ")[1] ?? "–"
 
     function weatherIcon(code) {
         if (code === 0) return "󰖙";

@@ -104,17 +104,18 @@ pkgs.testers.runNixOSTest {
             machine.sleep(1)
 
   '' + pkgs.lib.optionalString (part == "islands") ''
-    with subtest("the bar as tiles"):
-        user("~/.config/isola/scripts/bar-style.sh tiles")
-        machine.sleep(3)
-        machine.screenshot("2-tiles")
-        for target in ["calendar", "quicksettings"]:
-            user(f"qs ipc call {target} toggle")
-            machine.sleep(2)
-            machine.screenshot(f"2-tiles-{target}")
-            user(f"qs ipc call {target} toggle")
-            machine.sleep(1)
-        log = machine.succeed("journalctl _UID=$(id -u alice) --no-pager | grep -E '(tiles|modules/Bar)[^ ]*\\.qml.*(Error|Unable|Cannot|loop)' || true")
+    with subtest("the bar as tiles, and as runes"):
+        for look in ["tiles", "runes"]:
+            user(f"~/.config/isola/scripts/bar-style.sh {look}")
+            machine.sleep(3)
+            machine.screenshot(f"2-{look}")
+            for target in ["calendar", "quicksettings"]:
+                user(f"qs ipc call {target} toggle")
+                machine.sleep(2)
+                machine.screenshot(f"2-{look}-{target}")
+                user(f"qs ipc call {target} toggle")
+                machine.sleep(1)
+        log = machine.succeed("journalctl _UID=$(id -u alice) --no-pager | grep -E '(tiles|runes|modules/Bar)[^ ]*\\.qml.*(Error|Unable|Cannot|loop)' || true")
         assert log == "", log
         user("~/.config/isola/scripts/bar-style.sh pills")
         machine.sleep(2)
@@ -132,6 +133,10 @@ pkgs.testers.runNixOSTest {
         log = machine.succeed("cat /run/user/$(id -u alice)/hypr/*/hyprland.log; journalctl _UID=$(id -u alice) --no-pager")
         assert "liquid glass shader failed" not in log, "the glass shader does not compile"
         user("qs ipc call quicksettings toggle")
+        user("~/.config/isola/scripts/bar-style.sh runes")
+        machine.sleep(3)
+        machine.screenshot("2-glass-runes")
+        user("~/.config/isola/scripts/bar-style.sh pills")
         machine.succeed("pkill -u alice kitty")
         user("~/.config/isola/scripts/surface-set.sh blur")
         machine.sleep(2)

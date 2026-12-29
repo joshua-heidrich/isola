@@ -23,9 +23,8 @@ TileGroup {
         on: Settings.weather !== null
         WeatherTile {
             // Without a connection: the last reading, faded, or a blank one
-            readonly property var read: SystemState.weatherText.split(" ")
-            sky: ({ "󰖙": "sunny", "󰖕": "partly", "󰖐": "cloud", "󰖑": "fog", "󰖗": "rain", "󰖘": "snow", "󰖖": "pour", "󰖓": "storm" })[read[0]] ?? "cloud"
-            temp: read[1] ?? "–"
+            sky: SystemState.weatherSky
+            temp: SystemState.weatherTemp
             day: Sun.now(clock.date, Settings.weather).day
             opacity: SystemState.weatherText === "" || SystemState.weatherStale ? 0.5 : 1
             Behavior on opacity { NumberAnimation { duration: Theme.animBase } }

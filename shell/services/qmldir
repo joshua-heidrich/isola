@@ -2,3 +2,4 @@ singleton SystemState 1.0 SystemState.qml
 singleton Settings 1.0 Settings.qml
 singleton Spotify 1.0 Spotify.qml
 singleton Spaces 1.0 Spaces.qml
+singleton BarLight 1.0 BarLight.qml

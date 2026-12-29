@@ -40,8 +40,8 @@ Singleton {
     readonly property bool lightScheme: colorScheme === "light"
     // CRT screen filter over everything (toggle-crt.sh state file)
     property bool crtFilter: false
-    // The bar as tiles with drawings instead of pills (bar-style.sh state file)
-    property bool tiles: false
+    // The bar as pills, as tiles with drawings, or as runes (bar-style.sh state file)
+    property string barStyle: "pills"
     // Rounded screen corners (toggle-corners.sh state file, ScreenCorners.qml)
     property bool screenCorners: false
     // Until there is a palette (first login): the one of the default wallpaper
@@ -217,7 +217,10 @@ Singleton {
         path: root.stateDir + "/bar-style"
         watchChanges: true
         onFileChanged: reload()
-        onLoaded: root.tiles = text().trim() === "tiles"
+        onLoaded: {
+            const look = text().trim();
+            root.barStyle = ["pills", "tiles", "runes"].includes(look) ? look : "pills";
+        }
         onLoadFailed: {}
     }
 
