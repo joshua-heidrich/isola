@@ -16,7 +16,6 @@ Scope {
     property int gap: 0                 // ms between two children
     property real clock: 1000           // ms since the start; past the end at rest
 
-    property var movers: []
     Component {
         id: mover
         Translate {
@@ -30,21 +29,17 @@ Scope {
     function arm() {
         run.stop();
         if (!target) return;
-        const seen = new Map(movers.map(m => [m.item, m.move]));
-        const list = [];
+        let n = 0;
         for (const c of target.children) {
             if (!c.visible || c.height <= 0) continue;
-            let m = seen.get(c);
+            let m = c.transform[0];
             if (!m) {
-                if (c.transform.length > 0) continue;   // moves by itself
                 m = mover.createObject(c);
                 c.transform = [m];
-            }
-            m.order = list.length;
-            list.push({ item: c, move: m });
+            } else if (m.order === undefined) continue;      // moves by itself
+            m.order = n++;
         }
-        movers = list;
-        gap = Math.min(24, 130 / Math.max(1, list.length));
+        gap = Math.min(24, 130 / Math.max(1, n));
         clock = 0;
     }
     function start() { if (target) run.restart(); }

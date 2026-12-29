@@ -101,7 +101,11 @@ ShellRoot {
         onSystemRequested: root.modalToggle(softwareUpdate)
         onSecurityRequested: { root.closeOverlays(softwareUpdate); softwareUpdate.toggleTab("security"); }
         onLauncherRequested: root.launcherToggle()
-        onSettingsRequested: root.modalToggle(quickSettings, "right")
+        onSettingsRequested: page => {
+            quickSettings.startPage = page;
+            root.modalToggle(quickSettings, "right");
+            quickSettings.startPage = "";
+        }
         onCalendarRequested: root.modalToggle(calendarPanel, "center")
         onWeatherRequested: root.modalToggle(weatherPanel, "center")
         onMediaRequested: root.modalToggle(mediaPanel, "center")

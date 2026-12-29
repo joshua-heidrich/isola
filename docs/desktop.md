@@ -332,8 +332,9 @@ at the lower edge (`EdgeFade.qml`).
   unseen and swings once per new notification; Do not disturb
   (`Super+Ctrl+,`, persisted in `notifications-dnd`) keeps it quiet. There
   are no popups.
-- System pill (link, Bluetooth, gear) — quick settings island, a control
-  center: CPU, memory and GPU as rings (a click opens the Activity sheet on
+- System pill (link, Bluetooth, gear) — quick settings island. The link opens
+  it on the internet page, Bluetooth on its page, the gear (which lights up
+  under the pointer) on the main page, a control center: CPU, memory and GPU as rings (a click opens the Activity sheet on
   that value), then Internet and Bluetooth, tiles for night
   light, caffeine, do not disturb and the theme, volume and microphone, the
   SYSTEM row, the AI provider, the current look, and a footer with the Google

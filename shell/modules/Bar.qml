@@ -17,7 +17,7 @@ Scope {
     id: bar
 
     signal launcherRequested()
-    signal settingsRequested()
+    signal settingsRequested(string page)     // quick settings: net | bt | "" (main page)
     signal calendarRequested()
     signal weatherRequested()
     signal mediaRequested()
@@ -226,7 +226,7 @@ Scope {
                     Component.onCompleted: bar.registerPill("right", sysPill)
                     opacity: bar.hiddenPill === "right" ? 0 : 1
                     Behavior on opacity { NumberAnimation { duration: Theme.animFast; easing.type: Easing.OutCubic } }
-                    onClicked: bar.settingsRequested()
+                    onClicked: page => bar.settingsRequested(page)
                 }
             }
 

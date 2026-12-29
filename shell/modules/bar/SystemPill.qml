@@ -1,11 +1,11 @@
 // =============================================================================
-// System pill: link state (ethernet / wifi / offline) and bluetooth (while
-// powered), green when all is well - ONE field. The gear is not a value but
-// the meaning of the whole pill, so it sits as a large, muted watermark behind the right end, clipped by the capsule
-// itself (GroupPill.backdrop, so it reaches the pill's edge); it
-// brightens and turns a little on hover, and keeps turning slowly while a
-// software update or a security audit runs (SystemState.systemBusy). A
-// click opens quick settings.
+// System pill, the way into the quick settings: the link (ethernet / wifi /
+// offline) opens them on the internet page, Bluetooth (while powered) on its
+// page, both green when all is well; the gear opens the main page. The gear is
+// a large, muted watermark behind the right end, clipped by the capsule itself
+// (GroupPill.backdrop, so it reaches the pill's edge). Under the pointer it
+// lights up in the accent and turns a little, and it keeps turning slowly while
+// a software update or a security audit runs (SystemState.systemBusy).
 // =============================================================================
 import QtQuick
 import Quickshell.Widgets
@@ -16,7 +16,8 @@ import ".."
 GroupPill {
     id: sys
 
-    signal clicked()
+    signal clicked(string page)       // net | bt | "" for the main page
+    easeWidth: false
 
     // Watermark gear: oversized, mostly outside the capsule, muted
     backdrop: ClippingRectangle {
@@ -28,7 +29,7 @@ GroupPill {
             id: gear
             text: "󰒓"
             color: Theme.accent
-            opacity: sysArea.containsMouse ? 0.34 : SystemState.systemBusy ? 0.28 : 0.16
+            opacity: gearArea.containsMouse ? 0.75 : SystemState.systemBusy ? 0.28 : 0.16
             font { family: Theme.font; pixelSize: Math.round(sys.height * 1.9) }
             anchors.right: parent.right
             anchors.rightMargin: -Math.round(sys.height * 0.55)
@@ -39,7 +40,7 @@ GroupPill {
             transform: Rotation {
                 origin.x: gear.width / 2
                 origin.y: gear.height / 2
-                angle: sysArea.containsMouse ? 22 : 0
+                angle: gearArea.containsMouse ? 22 : 0
                 Behavior on angle { Spring { kind: "pop" } }
             }
             // Work spin (update / audit): one turn per 8 s; on stop it glides on to the
@@ -66,56 +67,52 @@ GroupPill {
         }
     }
 
-    Rectangle {
-        radius: 999
-        color: "transparent"
-        implicitHeight: sysRow.implicitHeight + 20
-        // Extra room on the right where the watermark gear peeks in
-        implicitWidth: sysRow.implicitWidth + 32 + 30
+    // Link icon: green online, orange linked without internet, red offline.
+    // Bluetooth slides in only while powered: green with a device connected,
+    // otherwise in the accent
+    component Glyph: Item {
+        id: glyph
+        property alias text: label.text
+        property color tone
+        property string page
+        implicitWidth: label.implicitWidth + 22
+        implicitHeight: label.implicitHeight + 20
         anchors.verticalCenter: parent.verticalCenter
-
-        Row {
-            id: sysRow
-            anchors.left: parent.left
-            anchors.leftMargin: 16
-            anchors.verticalCenter: parent.verticalCenter
-            spacing: 16
-
-            // Link icon: green online, orange linked without internet, red
-            // offline. Bluetooth slides in only while powered: green with a
-            // device connected, otherwise in the accent
-            Row {
-                anchors.verticalCenter: parent.verticalCenter
-                spacing: 0
-
-                Text {
-                    anchors.verticalCenter: parent.verticalCenter
-                    text: SystemState.netKind === "ethernet" ? "󰈀"
-                        : SystemState.netKind === "wifi" ? "󰤨" : "󰤮"
-                    color: Theme.level(SystemState.netKind === "none" ? 1 : SystemState.netLimited ? 0.65 : 0)
-                    Behavior on color { ColorAnimation { duration: Theme.animBase; easing.type: Easing.OutCubic } }
-                    font { family: Theme.font; pixelSize: Theme.fontSize + 1; bold: true }
-                }
-                Text {
-                    anchors.verticalCenter: parent.verticalCenter
-                    text: "󰂯"
-                    leftPadding: 10
-                    color: SystemState.btConnected > 0 ? Theme.level(0) : Theme.accent
-                    Behavior on color { ColorAnimation { duration: Theme.animBase; easing.type: Easing.OutCubic } }
-                    opacity: SystemState.btOn ? 1 : 0
-                    width: SystemState.btOn ? implicitWidth : 0
-                    clip: true
-                    Behavior on opacity { NumberAnimation { duration: Theme.animBase; easing.type: Easing.OutCubic } }
-                    Behavior on width { NumberAnimation { duration: Theme.animBase; easing.type: Easing.OutCubic } }
-                    font { family: Theme.font; pixelSize: Theme.fontSize + 1; bold: true }
-                }
-            }
+        Text {
+            id: label
+            anchors.centerIn: parent
+            color: glyph.tone
+            Behavior on color { ColorAnimation { duration: Theme.animBase; easing.type: Easing.OutCubic } }
+            font { family: Theme.font; pixelSize: Theme.fontSize + 1; bold: true }
         }
-
-
+        Hotspot { onClicked: sys.clicked(glyph.page) }
+    }
+    Glyph {
+        page: "net"
+        text: SystemState.netKind === "ethernet" ? "󰈀"
+            : SystemState.netKind === "wifi" ? "󰤨" : "󰤮"
+        tone: Theme.level(SystemState.netKind === "none" ? 1 : SystemState.netLimited ? 0.65 : 0)
+    }
+    Glyph {
+        page: "bt"
+        text: "󰂯"
+        tone: SystemState.btConnected > 0 ? Theme.level(0) : Theme.accent
+        // Takes the row's spacing with it, so nothing jumps when it is gone
+        property real there: SystemState.btOn ? 1 : 0
+        Behavior on there { NumberAnimation { duration: Theme.animBase; easing.type: Easing.OutCubic } }
+        opacity: there
+        width: (implicitWidth + 5) * there - 5
+        visible: there > 0.001
+        enabled: SystemState.btOn
+    }
+    // Room for the watermark gear at the end
+    Item {
+        implicitWidth: 40
+        implicitHeight: 1
+        height: sys.height
         Hotspot {
-            id: sysArea
-            onClicked: sys.clicked()
+            id: gearArea
+            onClicked: sys.clicked("")
         }
     }
 }

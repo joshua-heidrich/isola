@@ -36,6 +36,7 @@ IslandPanel {
     // Destructive actions confirm via the global PowerConfirm overlay
     signal confirmRequested(string action)
 
+    property string startPage: ""      // the page it opens on
     // "" = main page
     property string page: ""
     readonly property var pageItem: page === "net" ? netPage : page === "bt" ? btPage
@@ -47,10 +48,10 @@ IslandPanel {
     // when it outgrows that
     panelHeight: Math.min((host ? host.height : 1600) - 120, pageItem.fullHeight)
     focusTarget: content
-    cascade: mainPage.column
+    cascade: pageItem.column
 
     onAboutToOpen: {
-        page = "";
+        page = startPage;
         linkState.refresh();
         footer.refresh();
         auditBackend.refreshLatest();
