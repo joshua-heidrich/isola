@@ -1,9 +1,10 @@
 // =============================================================================
 // The state of a pill that is a button too: an icon with an optional number.
 // While the pill is hovered the icon turns into that of the action; under the
-// pointer both sit in an accent capsule as tall as the pill, the shape the
-// bar marks a workspace with. At the start of the pill the capsule is its cap
-// (`leftPad` reaches the edge). It lies around the content, so nothing moves.
+// pointer both sit in an accent field as tall as the pill, the shape the bar
+// marks a workspace with: straight where the pill goes on, and its cap where
+// the pill starts (`first`, `leftPad` reaches the edge). It lies around the
+// content, so nothing moves.
 // =============================================================================
 import QtQuick
 import "../../theme"
@@ -17,6 +18,7 @@ Item {
     property color fg: Theme.text
     property bool hinted: false         // the pill around it is hovered
     property real pillHeight: 44
+    property bool first: false          // nothing before it in the pill
     property real leftPad: 17
     property real rightPad: 17
     readonly property bool over: area.containsMouse
@@ -36,13 +38,13 @@ Item {
         x: -btn.leftPad
         width: btn.width + btn.leftPad + btn.rightPad
         height: btn.pillHeight
-        radius: 999
+        topLeftRadius: btn.first ? height / 2 : 0
+        bottomLeftRadius: topLeftRadius
+        Behavior on topLeftRadius { NumberAnimation { duration: Theme.animSheet; easing.type: Easing.OutCubic } }
         color: Theme.accent
         opacity: btn.hot ? 1 : 0
         visible: opacity > 0
         Behavior on opacity { NumberAnimation { duration: Theme.animBase; easing.type: Easing.OutCubic } }
-        scale: area.pressed ? 0.94 : 1
-        Behavior on scale { Spring { kind: "press" } }
     }
     component Label: Text {
         color: btn.ink
@@ -54,6 +56,8 @@ Item {
         id: row
         x: btn.side
         spacing: 11
+        scale: area.pressed ? 0.88 : 1
+        Behavior on scale { Spring { kind: "press" } }
         // Both icons crossfade in place
         Item {
             implicitWidth: glyph.implicitWidth

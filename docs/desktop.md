@@ -139,7 +139,9 @@ A press makes it flare, letting go puts it out until the pointer moves on
 `HoverCard.qml` for tall cards. In the bar the light covers what a click would
 hit, not the whole pill: every target is a `bar/Hotspot.qml`, which takes the
 click and gives the light its shape, and the light springs from one to the
-next. List rows, app icons and
+next. It ends in a straight line where the pill goes on and in the pill's own
+round cap where the pill ends; the accent fields (active workspace, song
+controls, the health pill's button) are cut the same way. List rows, app icons and
 calendar days have no surface at rest; there `HoverField.qml` fades in a
 bounded field with the same light. On the volume and microphone sliders and
 the song's position the light goes out while they are dragged, and the right edge of the fill glows
@@ -165,7 +167,7 @@ at the lower edge (`EdgeFade.qml`).
   its settle time as duration. The results live in `Theme.springs`;
   modules use them through `Spring { kind: "pop" }` in place of a
   `NumberAnimation`.
-- The workspace pills show the active workspace as one accent capsule
+- The workspace pills show the active workspace as one accent field
   that glides between segments, with the labels inverting exactly where
   it covers them. The pills follow Hyprland's `workspacev2` event
   directly, because `Hyprland.focusedWorkspace` updates about 200 ms late.
@@ -275,7 +277,7 @@ at the lower edge (`EdgeFade.qml`).
   RAM and GPU in the load pill: updates turn orange after a week without
   one (or with 200 waiting) and red after a month. There is one
   button (`PillAction.qml`: icon and number, under the pointer in an accent
-  capsule as tall as the pill), for the process under way: pause, continue, and
+  field as tall as the pill), for the process under way: pause, continue, and
   restart at the end; without one it starts the updates that wait. Starting
   over and scanning alone are only in the System sheet, which a click beside
   the button opens, on the score its Security tab. While something runs, an icon and a word slide in before
@@ -307,7 +309,7 @@ at the lower edge (`EdgeFade.qml`).
   while a player is open with a song, playing or paused, the pill shows the cover inside a progress ring,
   title, artist and a small equalizer; a new track rolls in, a pause dims the
   cover. Under the pointer previous, play and next take the equalizer's place
-  as the end of the pill (`Transport.qml`): one accent capsule as tall as the
+  as the end of the pill (`Transport.qml`): one accent field as tall as the
   pill glides between them. A click on the rest opens the media island, where
   the position in the song is a round bar to drag (`SeekBar.qml`). The app
   itself opens on its own workspace without taking the focus there.

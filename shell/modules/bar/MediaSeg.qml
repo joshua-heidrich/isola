@@ -89,7 +89,7 @@ Rectangle {
     // Below the buttons: everything else opens the island
     Hotspot {
         id: area
-        cut: seg.control * controls.width      // the buttons have a capsule of their own
+        cut: seg.control * controls.width      // the buttons have a field of their own
         onClicked: seg.clicked()
     }
 

@@ -63,7 +63,7 @@ Rectangle {
     Hotspot {
         id: second
         anchors { fill: undefined; top: parent.top; bottom: parent.bottom }
-        x: seg.acting ? row.x + button.x + button.width + button.rightPad : seg.border
+        x: seg.border
         width: seg.width + seg.edge - x
         visible: seg.tail !== ""
         onClicked: seg.tailClicked()
@@ -140,7 +140,7 @@ Rectangle {
             onWantChanged: if (want > 0) n = want
             Component.onCompleted: n = want
             anchors.verticalCenter: parent.verticalCenter
-            implicitWidth: seg.steps > 0 ? dotRow.implicitWidth + 12 : 0     // clear of the capsule around the button
+            implicitWidth: seg.steps > 0 ? dotRow.implicitWidth + 17 : 0     // clear of the field around the button
             implicitHeight: 6
             width: implicitWidth
             clip: true
@@ -175,21 +175,27 @@ Rectangle {
             hinted: seg.hovered
             pillHeight: seg.height
             // First in the pill: up to the pill's own edge
-            leftPad: act.visible || dots.visible ? 17 : row.x + seg.edge
+            first: !act.visible && !dots.visible
+            leftPad: first ? row.x + seg.edge : 16
+            rightPad: row.spacing + divider.width / 2
             onClicked: seg.acted()
         }
         // The process and what it is about on one side, the second value on
         // the other
-        Rectangle {
+        Item {
             id: divider
             anchors.verticalCenter: parent.verticalCenter
             visible: seg.tail !== ""
-            opacity: button.hot ? 0 : 1      // the capsule reaches over it
-            Behavior on opacity { NumberAnimation { duration: Theme.animFast; easing.type: Easing.OutCubic } }
-            width: 1.5
+            width: 11                        // room on both sides, as if between two segments
             height: 18
-            radius: 1
-            color: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.25)
+            Rectangle {
+                anchors.horizontalCenter: parent.horizontalCenter
+                width: 1
+                height: parent.height
+                opacity: button.hot ? 0 : 1      // the field ends here
+                Behavior on opacity { NumberAnimation { duration: Theme.animFast; easing.type: Easing.OutCubic } }
+                color: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.25)
+            }
         }
         Text {
             id: tailGlyph

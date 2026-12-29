@@ -20,6 +20,7 @@ Rectangle {
     property bool fgAnimated: true
     readonly property real labelWidth: segLabel.implicitWidth
     readonly property alias hovered: segArea.containsMouse
+    readonly property alias hotspot: segArea
     property bool clickable: true
     signal clicked()
 

@@ -1,7 +1,8 @@
 // =============================================================================
 // Previous, play and next as the end of a pill: three fields as tall as the
-// pill and one accent capsule that glides to the one under the pointer, like
-// the workspaces' - on the last one it is the pill's own cap.
+// pill and one accent field that glides to the one under the pointer, like
+// the workspaces': straight where the pill goes on, on the last one the pill's
+// own cap.
 // =============================================================================
 import QtQuick
 import "../../theme"
@@ -27,14 +28,13 @@ Item {
         x: last * ctl.field
         width: ctl.field
         height: parent.height
-        radius: 999
+        topRightRadius: Math.max(0, height / 2 - Math.max(0, ctl.width - x - width))
+        bottomRightRadius: topRightRadius
         color: Theme.accent
         opacity: ctl.over ? 1 : 0
         visible: opacity > 0
-        scale: ctl.pressed ? 0.92 : 1
         Behavior on x { enabled: capsule.opacity > 0.3; Spring { kind: "snappy" } }
         Behavior on opacity { NumberAnimation { duration: Theme.animBase; easing.type: Easing.OutCubic } }
-        Behavior on scale { Spring { kind: "press" } }
     }
     onAtChanged: if (at >= 0) capsule.last = at
 
@@ -47,6 +47,8 @@ Item {
             x: index * ctl.field
             width: ctl.field
             height: ctl.height
+            scale: ctl.pressed && ctl.at === index ? 0.84 : 1
+            Behavior on scale { Spring { kind: "press" } }
             Repeater {
                 model: key.modelData
                 Text {

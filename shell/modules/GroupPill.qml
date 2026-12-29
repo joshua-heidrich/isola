@@ -6,7 +6,8 @@
 // directly and stay laid out.
 // The hover light lies on what a click would hit, not on the whole pill: the
 // Hotspot under the pointer reports itself in `spot`, and the light takes its
-// place and springs from one to the next.
+// place and springs from one to the next. Where the pill goes on it ends in a
+// straight line, where the pill ends it has the pill's own round cap.
 // With `glide`, the selection is one accent capsule that springs from
 // segment to segment (like an iOS segmented control) instead of each
 // selected segment painting its own fill: point `selected` at the selected
@@ -99,6 +100,16 @@ Rectangle {
         for (let i = item; i && i !== grp; i = i.parent) x += i.x;
         return x;
     }
+    // Width of a spot; the last one runs to the pill's own edge, which layout
+    // rounding or a pill still growing puts a little off
+    function reach(item, w) {
+        const gap = width - within(item) - w;
+        return gap < 2 ? w + gap : w;
+    }
+    // Corner of something in the pill, by its distance to that end of it:
+    // the full cap at the end, none further in, and on the way always inside
+    // the outline
+    function cap(gap) { return Math.max(0, height / 2 - Math.max(0, gap)); }
     HoverGlow {
         id: light
         // The last spot, kept while the light goes out
@@ -107,9 +118,13 @@ Rectangle {
 
         anchors.fill: undefined
         x: target ? grp.within(target) : 0
-        width: target ? target.width - target.cut : 0
+        width: target ? grp.reach(target, target.width - target.cut) : 0
         height: grp.height
-        radius: 999
+        radius: 0
+        topLeftRadius: grp.cap(x)
+        bottomLeftRadius: topLeftRadius
+        topRightRadius: grp.cap(grp.width - x - width)
+        bottomRightRadius: topRightRadius
         watch: grp
         offset: x
         aimed: grp.spot !== null
@@ -137,11 +152,15 @@ Rectangle {
         property bool gliding: false
 
         visible: grp.glide && opacity > 0
-        x: target ? grpRow.x + target.x : 0
+        // As far as a click on the segment reaches, cut like the light
+        x: target ? grp.within(target.hotspot) : 0
         y: target ? grpRow.y + target.y : 0
-        width: target ? target.width : 0
+        width: target ? grp.reach(target.hotspot, target.hotspot.width) : 0
         height: target ? target.height : 0
-        radius: 999
+        topLeftRadius: grp.cap(x)
+        bottomLeftRadius: topLeftRadius
+        topRightRadius: grp.cap(grp.width - x - width)
+        bottomRightRadius: topRightRadius
         color: Theme.accent
         opacity: grp.selected ? 1 : 0
         scale: grp.selected ? 1 : 0.8
@@ -154,6 +173,10 @@ Rectangle {
         HoverGlow {
             watch: grp
             offset: thumb.x
+            topLeftRadius: thumb.topLeftRadius
+            bottomLeftRadius: thumb.topLeftRadius
+            topRightRadius: thumb.topRightRadius
+            bottomRightRadius: thumb.topRightRadius
             onAccent: true
             aimed: grp.spot !== null && grp.spot.segment === thumb.target
         }
