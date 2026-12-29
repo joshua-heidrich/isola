@@ -162,7 +162,7 @@ Singleton {
     // Glass: the same letters, with signs of its own (liquid-glass/font.py)
     readonly property string font: liquid ? "Isola Glass" : skin.font ?? "JetBrainsMono Nerd Font"
     readonly property string headFont: liquid ? font : skin.headFont ?? font     // titles, large figures
-    readonly property string eyebrowFont: skin.eyebrowFont ?? headFont           // small labels
+    readonly property string eyebrowFont: liquid ? font : skin.eyebrowFont ?? headFont           // small labels
     readonly property int fontSize: liquid ? 21 : 17
     // Islands render larger type than the bar
     readonly property int islandFontSize: 20
