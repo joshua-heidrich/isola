@@ -164,7 +164,7 @@ Scope {
                         anchors.centerIn: parent
                         text: auth.phase === "unlocking" ? "󰌿" : auth.forUpdate ? "󰏔" : "󰌾"
                         color: Theme.accent
-                        font { family: Theme.headFont; pixelSize: 44 }
+                        font { family: Theme.headFont; pixelSize: Theme.liquid ? 84 : 44 }
                     }
                 }
                 Text {
