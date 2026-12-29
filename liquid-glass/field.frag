@@ -55,6 +55,8 @@ void main() {
         float inside;
         if (cell <= 1.0) inside = glassOf(texture(coverTex, v_texcoord * uvScale + uvOffset)).a;
         else             inside = texture(coverTex, v_texcoord).a;
+        // most of the desk is empty
+        if (inside <= 0.0) { fragColor = vec4(0.0, 0.0, 0.0, 1.0); return; }
         float h = 0.25 * (texture(tex, v_texcoord + vec2(texel.x, 0.0)).r + texture(tex, v_texcoord - vec2(texel.x, 0.0)).r
                         + texture(tex, v_texcoord + vec2(0.0, texel.y)).r + texture(tex, v_texcoord - vec2(0.0, texel.y)).r);
         h = (h + 0.5 * cell * cell) / (1.0 + cell * cell / (4.0 * spread * spread));

@@ -37,6 +37,12 @@ hyprglass (https://github.com/hyprnux/hyprglass)
   liquid-glass/Liquid.cpp and Liquid.hpp build on them. BSD 3-Clause License, Copyright (c) 2025
   Jeremy Trufier, full text in liquid-glass/LICENSE.hyprglass.
 
+JetBrains Mono (https://github.com/JetBrains/JetBrainsMono), with the icons of
+Nerd Fonts (https://github.com/ryanoasis/nerd-fonts)
+  modules/glass-font.nix builds the typeface Isola Glass from it with
+  liquid-glass/font.py: its letters, with signs of our own and another name.
+  SIL Open Font License 1.1, and so is the result.
+
 Alegreya Sans (https://github.com/huertatipografica/Alegreya-Sans)
   shell/runes/fonts/IsolaRuneText-*.ttf are made from it by shell/runes/font.py,
   with other figures, icons and name. SIL Open Font License 1.1, full text in

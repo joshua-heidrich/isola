@@ -29,7 +29,8 @@ void main() {
     float body = sum.a / GLASS;
     float line = mix(0.5, 0.20, amount), soft = mix(0.5, 0.07, min(1.0, amount * 4.0));
     float a = smoothstep(line - soft, line + soft, body) * GLASS;
-    a = max(max(a, min(sum.a, 0.06)), sum.a);
+    // haze stays, and so do pictures; anything thin in between has not set yet
+    a = max(max(a, min(sum.a, 0.06)), sum.a * max(smoothstep(0.5, 0.6, sum.a), 1.0 - min(1.0, amount * 4.0)));
     vec4 melted = vec4(sum.rgb / max(sum.a, 1e-4) * a, a);
     fragColor = mix(sharp, melted, min(1.0, amount * 5.0)) * qt_Opacity;
 }

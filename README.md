@@ -69,8 +69,9 @@ Isola is opinionated. These are the choices, and the reasons for them.
 - **Four surfaces**: glass, blur, solid and flat, for windows and shell at once,
   in dark and light. Glass and blur come from the
   [hyprglass](modules/hyprglass.nix) plugin; the glass itself is drawn by
-  [optics of our own](liquid-glass): a rim that refracts by Snell's law and
-  splits light into a spectrum, one lamp, tones that keep their hue.
+  [optics of our own](liquid-glass) that refract by Snell's law and split light
+  into a spectrum. In glass the shell has no boxes: letters, digits and signs
+  are the glass, cut sharp at rest and liquid while they move.
 - **Three designs** for bar, islands and sheets: pills with signs, tiles with a
   drawing each - the sun where it stands now, a record that turns while music
   plays - or runes, in an alphabet of their own, drawn straight onto the

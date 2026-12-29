@@ -116,7 +116,35 @@ documentation still describes:
 
 `modules/hyprglass.nix` builds the plugin with `liquid-glass/`:
 
-- `material.frag` is the look: body, rim, prism, light and shadow in one pass.
+Windows are panes. The shell has none: in glass its letters, digits, signs and
+app icons are the glass, and room takes the place of cards and pills. (Designs
+keep their panes, see `surface_apply` in `surfaces.lua`.)
+
+- `matter.frag` and `field.frag` draw that. What the shell paints becomes a
+  body: `field.frag` relaxes the drawing into a height field, like a drop held at
+  its outline, and `matter.frag` refracts the desktop through its surface in
+  seven colors, with reflections, one lamp, the pointer as a second one, colored
+  shadows and a wave from every click. **The alpha a thing is drawn with says
+  what it is made of** (`Theme.qml`):
+
+  | Alpha | | |
+  |---|---|---|
+  | up to 0.06 | fog: the desktop goes out of focus, a color in it glows | `Theme.fog()` |
+  | 0.34 | ice, milky and matt: off, waiting, secondary | `Theme.ice()`, `textDim` |
+  | 0.5 | clear or colored glass: on, or simply there | `Theme.glass()`, `text`, `accent` |
+  | from 0.78 | ink, not glass: pictures. On them use `Theme.solidAccent` and the like | |
+
+  `Theme.veil()` is the ground of a card, which glass leaves out, `Theme.trace()`
+  a thin line that has to stay.
+- `shell/liquid/` has the parts that move: at rest everything is cut sharp, only
+  motion is liquid. `Morph` melts a text into the next one, `Melt` lets an island
+  set from drops, `Thread` is a slider whose bead pulls a neck, `Underline` marks
+  a choice, `Vessel` fills digits up to their value. `Cut` is the same optics for
+  the lock and the login screen, where no plugin reaches (`Theme.plain`). After a
+  change to a shader there: `shell/liquid/build.sh`.
+- `font.py` makes the typeface, Isola Glass (`modules/glass-font.nix`): the
+  letters of JetBrains Mono, and signs of its own that are as heavy as they are.
+- `material.frag` is the look of the panes: body, rim, prism, light and shadow in one pass.
   Tones are pressed together by a curve that keeps hue and order, so white
   behind dark glass becomes a deep shade of the theme instead of gray. The rim
   refracts by Snell's law, split into seven steps of the spectrum. It works in
@@ -124,7 +152,7 @@ documentation still describes:
   linear light (HDR).
 - `pyramid.frag` blurs: down four halvings and up again, which yields the
   blurred backdrop and the light behind it from six cheap passes.
-- `Liquid.cpp` runs both. `Liquid.hpp` lists what each hyprglass key means to
+- `Liquid.cpp` runs them all. `Liquid.hpp` lists what each hyprglass key means to
   them; the keys kept their names, so presets and live switching work as before.
 - `hyprglass.patch` hooks them in behind the option `liquid`, and adds
   `drawn_region`. Qt reports the whole surface as changed with every frame and
@@ -134,6 +162,9 @@ documentation still describes:
   the bar's window draws outside the strip and the open islands does not show
   up** under glass and blur. Windows also no longer blur again for changes in
   layers above them.
+
+The build checks the shaders with glslang: one that the driver rejects would only
+show as a notice and the classic glass.
 
 A new hyprglass release: bump the version in `modules/hyprglass.nix`; if the
 patch no longer applies, redo it on the new sources.
@@ -280,10 +311,10 @@ at the lower edge (`EdgeFade.qml`).
   caret or button, only dots that fade and grow in per character while
   the row re-centers in one glide; Enter submits, Caps Lock shows as a
   glyph, a wrong password shakes it. Its material is the surface look of
-  the bar's pills (light/dark base; blur frosted, glass a clear
-  magnifying lens with a lit edge, solid/flat opaque), drawn from the
+  the bar's pills (light/dark base; blur frosted, solid/flat opaque), drawn from the
   wallpaper by the pill itself since hyprglass doesn't reach lock
-  surfaces. Locking crossfades in over the desktop, unlocking fades out
+  surfaces. In glass there is no pill: the clock, the date and the dots on
+  their thread are cut from glass (`shell/liquid/Cut.qml`). Locking crossfades in over the desktop, unlocking fades out
   with a slight zoom (`misc.session_lock_xray`). Calm ease-outs, nothing
   overshoots.
   - Runs as its own Quickshell instance with file watching off, so editing
@@ -446,12 +477,11 @@ at the lower edge (`EdgeFade.qml`).
     in `lib.sh`), so a black wallpaper stays black behind them; the theme
     color comes in through the hyprglass tint:
     - *Glass*: liquid glass, drawn by our own optics (`liquid-glass/`,
-      see "The glass" below). A calm body that keeps the hues behind it, a
-      thick rounded rim that bends them and splits them into a spectrum, one
-      lamp from the top left, a soft shadow under windows and islands. It
-      turns milky where other windows stack behind. The shell layer uses the
-      `contour` mask, so every pill and island is a pane of its own (`alpha`
-      would make the whole bar layer one).
+      see "The glass" above). Windows: a calm body that keeps the hues behind
+      it, a thick rounded rim that bends them and splits them into a spectrum,
+      one lamp from the top left, a soft shadow. It turns milky where other
+      windows stack behind. The shell has no panes, pills or cards: letters,
+      digits and signs are cut from glass one by one and stand in a haze.
     - *Blur*: frosted material in the spirit of Apple's: a deep, even
       blur with the backdrop saturated (colors instead of gray mush), a
       fine grain against banding and rainbow fringes along the
