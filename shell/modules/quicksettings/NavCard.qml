@@ -23,6 +23,8 @@ Plate {
     implicitHeight: Theme.liquid ? 88 : 74
     radius: Theme.cardRadius
     color: Theme.card
+    readonly property bool glyphic: Theme.skin.glyphic ?? false
+    emblem: glyphic ? icon : ""; emblemAt: "left"; emblemLit: on ? 1 : 0; near: area.containsMouse || head.lit
     scale: area.pressed ? 0.98 : 1
     Behavior on scale { Spring { kind: "press" } }
     HoverGlow { reach: 170 }
@@ -31,15 +33,17 @@ Plate {
 
     RowLayout {
         anchors.fill: parent
-        anchors.leftMargin: Theme.liquid ? 4 : 14
+        anchors.leftMargin: Theme.liquid ? 4 : card.glyphic ? 28 : 14
         anchors.rightMargin: 14
         spacing: 12
 
         IconDisc {
+            id: head
             icon: card.icon
             on: card.on
             clickable: card.switchable
             onClicked: card.switched()
+            opacity: card.glyphic ? 0 : 1      // the emblem stands in its place
         }
         ColumnLayout {
             Layout.fillWidth: true

@@ -199,7 +199,7 @@ if session then colors_apply() end
 ------------------------------------------------------------------ rules ----
 -- Selection overlays (slurp for screenshots, hyprpicker) appear and vanish
 -- instantly: a fading overlay would end up in the screenshot
-hl.layer_rule({ name = "instant-overlays", match = { namespace = "^(selection|hyprpicker)$" }, no_anim = true })
+hl.layer_rule({ name = "instant-overlays", match = { namespace = "^(selection|hyprpicker|isola-stage)$" }, no_anim = true })
 -- Blur behind the fullscreen modal scrims
 hl.layer_rule({
   name = "modal-scrims",

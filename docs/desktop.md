@@ -222,8 +222,8 @@ The cards of the quick settings are `Theme.card` (sliders `Theme.cardTrack`),
 a deeper shade of the accent laid on thinly, so they carry the hue of the
 theme instead of turning gray.
 
-The shell has three designs: pills, tiles and runes (`bar-style.sh`, Quick
-Settings › Appearance › Design, `Theme.barStyle`). A design covers the bar, the
+The shell has six designs: pills, tiles, glyphs, village, galaxy and circus
+(`bar-style.sh`, Quick Settings › Appearance › Design, `Theme.barStyle`). A design covers the bar, the
 islands and the sheets. Pills are the shell itself; every other design is a
 folder with a `Look.qml` that `services/Looks.qml` loads:
 
@@ -234,10 +234,12 @@ folder with a `Look.qml` that `services/Looks.qml` loads:
 | `spacing`, `inset`, `collapsed` | gaps in the strip, where islands start below its top, the radius an island grows from |
 | `panel` | the ground of an island or a sheet. Gets `sign` (what it shows: `calendar`, `weather` …), `open`, `sheet`, `full` (its final size) and `radius` (`Backing.qml`) |
 | `ground` | a surface of its own behind the bar, if it needs one |
-| `skin` | overrides for `Theme`: any color, `font`, `headFont`, `islandRadius`, `corner` (the largest radius of a card), `pill`, `ground` (what lists fade into) |
+| `skin` | overrides for `Theme`: any color, `font`, `headFont` (titles), `eyebrowFont` (small labels), `islandRadius`, `corner` (the largest radius of a card), `pill`, `ground` (what lists fade into) |
 | `skin.shade`, `skin.trim` | how a surface in an island is filled, `(color, plate) => [top, bottom]`, and what is drawn on it. All cards, buttons and tracks are a `Plate.qml` |
 | `skin.tile` | how `tiles/Tile.qml` is dressed in a design of your own: `radius`, `margin`, `font`, `hue`, `dark` (stays dark in the light theme), and the components `back`, `front` (below and above the scene), `disc` (the record of the song), `box` (the parcel of the updates). They get the `tile` |
 | `skin.beam` | a component behind a group of tiles |
+| `skin.glyphic` | `true`: cards and buttons carry their icon large and cut by the edge instead of small beside the text. They pass it on as `Plate.emblem` (`emblemAt`, `emblemLit`), the trim draws it |
+| `stage` | a `stage/Scene.qml` with what the design acts out on the desk |
 | `night` | `true` keeps the shell dark in the light theme |
 
 What a design leaves out stays as in the pills. Designs of your own go to
@@ -269,29 +271,38 @@ record in its sleeve for the song. All of them share a few parts:
   whole group (`IslandPanel.anchorRect`). On a screen too narrow for all tiles
   the song gets shorter, then the strip smaller.
 
-Runes have no surface at all: lines of light on the wallpaper, with the value in
-the empty middle of the sign.
+Glyphs set the icon large behind the value instead of small beside it.
 
-- `runes.py` draws them, all with one stroke: a broad nib at a fixed angle that
-  swells and runs out into a point. Letters and digits are made of the same
-  stroke, in two cuts, for large and for small type. It writes `Runes.js`; after
-  a change run `python3 runes.py Runes.js sheet.svg` (numpy, shapely).
-- `Rune.qml` shows a sign, denser at the top than at the foot, and sends a light
-  along its strokes. `RuneText.qml` sets a line; text with characters the
-  alphabet lacks falls back to the shell's font.
-- `Sign.qml` is a place in the bar. The strokes are an ink from the accent, and
-  turn into a warning colour only as far as a value calls for it (`alarm`).
+- `Glyphs.js` holds the drawings, plain geometry on a field of 60 by 60. A
+  sign that measures something is its own gauge: it is filled as far as the
+  value goes.
+- `Glyph.qml` shows one, denser at the top and gone towards the foot, where the
+  figure stands (`Figure.qml`). Under the pointer a light runs over it.
+  `Sign.qml` is a place in the bar.
 - `Veil.qml` is a surface of its own below the windows: a shade from the top
-  edge that keeps the runes legible on any picture, and one shine that glides to
+  edge that keeps the signs legible on any picture, and one shine that glides to
   the sign under the pointer (`services/BarLight.qml`).
-- `font.py` makes the fonts of islands and sheets: Isola Rune for headings, from
-  the alphabet of `runes.py`, and Isola Rune Text, which is Alegreya Sans (SIL
-  Open Font License, `fonts/OFL-AlegreyaSans.txt`) under a name of its own. Both
-  hold every icon of the shell redrawn with the same nib, at its Nerd Font
-  codepoint.
-- `RunePanel.qml` frames an island with strokes that cross at the corners, its
-  rune large and faint behind the content. `RuneTrim.qml` draws surfaces without
-  edges: what is on glows in the middle and runs out to both sides.
+- `GlyphPanel.qml` is the ground of an island, its glyph large behind the
+  content, `GlyphTrim.qml` draws the emblems of the cards.
+- `font.py` makes Isola Grotesk: Geist with figures of one width.
+
+Village, galaxy and circus dress `tiles/Tile.qml` and bring drawings, fonts and
+panels of their own. `Mat.js` holds the materials of each. They also have a
+stage:
+
+- `modules/Stage.qml` is a window over everything that takes no input and is only
+  there while something plays. Hyprland's events say when a window opens or
+  closes and when the workspace changes; a notification, a finished update and a
+  timer of a few minutes are the other cues. Behind a fullscreen window nothing
+  plays.
+- `stage/Scene.qml` is what a design fills in: `opened(rect, app)`,
+  `closed(rect)`, `switched(way)`, `noticed()`, `passed()`, `finished()`. Each
+  plays an `Act.qml`, a drawing that is a function of its time `t` (0 to 1).
+- A window that opens is on the screen at once and can be used. The act lays
+  pieces of the wallpaper over it (`Wall.qml`) and takes them away again.
+- `qs ipc call stage finished` (or `opened 200 200 900 600` …) plays one for a
+  look. *Effects* next to the designs turns all of it off
+  (`toggle-effects.sh`, `Theme.effects`).
 
 When an island opens, its content stands still on the screen while the box
 uncovers it, and the parts rise into place one after the other within about
@@ -507,8 +518,9 @@ at the lower edge (`EdgeFade.qml`).
     - *Solid*: opaque, 4px accent frame on the active window and open
       islands.
     - *Flat*: opaque and frameless; inactive windows dim slightly instead.
-  - **Design** — of bar, islands and sheets: pills, tiles with drawings, runes,
-    or one of your own (`bar-style.sh`)
+  - **Design** — of bar, islands and sheets: pills, tiles, glyphs, village,
+    galaxy, circus or one of your own (`bar-style.sh`). *Effects* switches what
+    the last three act out on the desk (`toggle-effects.sh`)
   - **Contrast** — for solid and flat: pure black/white surfaces vs. the
     wallpaper color (`toggle-contrast.sh`)
   - **Dark / light** — regenerates the matugen palette for the other

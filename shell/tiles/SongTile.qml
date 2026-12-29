@@ -44,6 +44,7 @@ Tile {
     property real progress: 0
     signal previous(); signal toggled(); signal next()
     property real textRoom: 178
+    property var rows: [7, 26]           // where title and artist stand
     width: open ? 76 + Math.max(110, Math.min(textRoom, Math.max(t1.implicitWidth, t2.implicitWidth))) + 16 : 74
     Behavior on width { Spring { kind: "snappy" } }
     readonly property real reach: open ? live : 0        // of the controls
@@ -82,8 +83,8 @@ Tile {
         depth: 0.8
         Item { x: 76 + 8 * tile.reach; y: -10 * tile.tuck; width: Math.max(0, tile.width - 90); height: 52
             opacity: tile.open ? 1 - tile.tuck : 0; Behavior on opacity { enabled: !change.running; NumberAnimation { duration: 180 } }
-            Text { id: t1; y: 7; width: Math.min(implicitWidth, parent.width); elide: Text.ElideRight; text: tile.shownTitle; textFormat: Text.PlainText; color: tile.t.ink; font { family: Theme.font; pixelSize: 16; weight: Font.ExtraBold } opacity: Math.max(0, 1 - 1.8 * tile.reach) }
-            Text { id: t2; y: 26; width: Math.min(implicitWidth, parent.width); elide: Text.ElideRight; text: tile.shownArtist; textFormat: Text.PlainText; color: tile.t.sub; font { family: Theme.font; pixelSize: 13; weight: Font.DemiBold } opacity: Math.max(0, 1 - 2.2 * tile.reach) } }
+            Text { id: t1; y: tile.rows[0]; width: Math.min(implicitWidth, parent.width); elide: Text.ElideRight; text: tile.shownTitle; textFormat: Text.PlainText; color: tile.t.ink; font { family: Theme.font; pixelSize: 16; weight: Font.ExtraBold } opacity: Math.max(0, 1 - 1.8 * tile.reach) }
+            Text { id: t2; y: tile.rows[1]; width: Math.min(implicitWidth, parent.width); elide: Text.ElideRight; text: tile.shownArtist; textFormat: Text.PlainText; color: tile.t.sub; font { family: Theme.font; pixelSize: 13; weight: Font.DemiBold } opacity: Math.max(0, 1 - 2.2 * tile.reach) } }
     }
     // Controls: they rise in one after the other
     Item {

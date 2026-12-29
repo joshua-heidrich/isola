@@ -1,14 +1,14 @@
 #!/usr/bin/env bash
 # Look of the shell (Quick Settings > Appearance > Design):
-#   bar-style.sh pills|tiles|runes     set; or the name of a look of your own,
-#                                      a folder in ~/.config/isola/looks
-#   bar-style.sh [toggle]              the next one
+#   bar-style.sh <name>    pills, tiles, glyphs, village, galaxy, circus, or the
+#                          of a look of your own: a folder in ~/.config/isola/looks
+#   bar-style.sh [toggle]  the next one
 # State: ~/.local/state/quickshell/bar-style. Quickshell watches it
 # (Theme.barStyle) and swaps bar, islands and sheets itself (Looks.qml).
 set -euo pipefail
 . "$HOME/.config/isola/scripts/lib.sh"
 
-looks=(pills tiles runes)
+looks=(pills tiles glyphs village galaxy circus)
 for f in "$HOME"/.config/isola/looks/*/Look.qml; do
   [ -e "$f" ] && looks+=("$(basename "$(dirname "$f")")")
 done

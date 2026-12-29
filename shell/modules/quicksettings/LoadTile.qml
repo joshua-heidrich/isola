@@ -29,7 +29,16 @@ Plate {
     color: Theme.card
     scale: area.pressed ? 0.96 : 1
     Behavior on scale { Spring { kind: "press" } }
+    readonly property bool glyphic: Theme.skin.glyphic ?? false
+    emblem: glyphic ? icon : ""; near: area.containsMouse
     HoverGlow { reach: 130 }
+    // With its icon as the ground: how far along, at the foot
+    Rectangle {
+        visible: tile.glyphic
+        x: 16; y: parent.height - 14; width: parent.width - 32; height: 5; radius: 2.5
+        color: Theme.trace(Theme.text, 0.12)
+        Rectangle { height: 5; radius: 2.5; width: Math.max(5, parent.width * tile.shown); color: tile.tone; Behavior on color { ColorAnimation { duration: 400 } } }
+    }
 
     // Glass: no ring, the digits themselves are the gauge
     Column {
@@ -62,12 +71,14 @@ Plate {
     RowLayout {
         visible: !Theme.liquid
         anchors.fill: parent
-        anchors.leftMargin: 14
+        anchors.leftMargin: tile.glyphic ? 16 : 14
+        anchors.bottomMargin: tile.glyphic ? 12 : 0
         anchors.rightMargin: 12
         spacing: 13
 
         Item {
             id: ring
+            visible: !tile.glyphic
             implicitWidth: 52
             implicitHeight: 52
             Shape {
@@ -97,7 +108,7 @@ Plate {
         }
         ColumnLayout {
             Layout.fillWidth: true
-            spacing: 0
+            spacing: tile.glyphic ? -2 : 0
             Text {
                 Layout.fillWidth: true
                 text: tile.load + "%"
@@ -108,7 +119,7 @@ Plate {
                 Layout.fillWidth: true
                 text: tile.label
                 color: Theme.textDim
-                font { family: Theme.headFont; pixelSize: Theme.fontEyebrow }
+                font { family: Theme.eyebrowFont; pixelSize: Theme.fontEyebrow }
             }
         }
     }

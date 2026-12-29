@@ -35,7 +35,7 @@ Row {
                 anchors.verticalCenter: parent.verticalCenter
                 text: hint.modelData[1]
                 color: Theme.textDim
-                font { family: Theme.headFont; pixelSize: Theme.fontEyebrow }
+                font { family: Theme.eyebrowFont; pixelSize: Theme.fontEyebrow }
             }
         }
     }

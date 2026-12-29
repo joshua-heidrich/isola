@@ -125,7 +125,7 @@ Item {
                 visible: hour.modelData.rain >= 10
                 text: "󰖌" + hour.modelData.rain + "%"
                 color: hour.modelData.rain >= 50 ? Theme.accent : Theme.textDim
-                font { family: Theme.headFont; pixelSize: Theme.fontEyebrow; bold: hour.modelData.rain >= 50 }
+                font { family: Theme.eyebrowFont; pixelSize: Theme.fontEyebrow; bold: hour.modelData.rain >= 50 }
             }
         }
     }

@@ -4,8 +4,8 @@ import Quickshell
 import "../theme"
 
 // =============================================================================
-// The one shine behind the bar of runes: where it is and how strong. The sign
-// under the pointer calls it, it glides over (drawn by runes/Veil.qml).
+// The one shine behind the bar of glyphs: where it is and how strong. The sign
+// under the pointer calls it, it glides over (drawn by glyphs/Veil.qml).
 // =============================================================================
 Singleton {
     id: root

@@ -37,6 +37,10 @@ Plate {
     scale: press.pressed ? 0.985 : 1
     Behavior on scale { Spring { kind: "press" } }
 
+    // The app's picture lies large behind the words, gone towards them
+    readonly property bool glyphic: Theme.skin.glyphic ?? false
+    Backdrop { visible: card.glyphic; anchors.fill: parent; radius: card.radius; source: card.glyphic ? card.pic : ""; letter: card.appLabel.charAt(0); near: hover.hovered }
+
     HoverCard {}
     HoverHandler { id: hover }
 
@@ -52,11 +56,13 @@ Plate {
         id: body
         anchors { left: parent.left; right: parent.right; top: parent.top }
         anchors.margins: 16
+        anchors.leftMargin: card.glyphic ? 84 : 16
         spacing: 14
 
         // ---- Picture: the notification's image or the app icon, else the
         // app's initial on an accent tint ----
         ClippingRectangle {
+            visible: !card.glyphic
             Layout.alignment: Qt.AlignTop
             Layout.topMargin: 2
             implicitWidth: 44

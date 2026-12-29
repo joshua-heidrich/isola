@@ -73,10 +73,13 @@ Isola is opinionated. These are the choices, and the reasons for them.
   into a spectrum. In glass the shell has no boxes: letters, digits and signs
   are the glass, cut sharp at rest and liquid while they move, and the desktop
   steps out of focus behind them.
-- **Three designs** for bar, islands and sheets: pills with signs, tiles with a
-  drawing each - the sun where it stands now, a record that turns while music
-  plays - or runes, in an alphabet of their own, drawn straight onto the
-  wallpaper. A folder with a [`Look.qml`](docs/desktop.md) adds another.
+- **Six designs** for bar, islands and sheets. *Pills* is the plain one. *Tiles*
+  has a drawing for each value: the sun where it stands now, a record that turns
+  while music plays. *Glyphs* sets the icon large behind the number, where it
+  doubles as a gauge. *Village*, *Galaxy* and *Circus* are jokes taken seriously:
+  villagers build a new window stone by stone, drones weld it together, or it is
+  shot out of a cannon. A switch turns those acts off. A folder with a
+  [`Look.qml`](docs/desktop.md) adds another design.
 - **Seven wallpapers**, each still or live, drawn by the programs in
   [`assets/wallpapers`](assets/wallpapers). A live one rests behind fullscreen
   windows, on battery and on the lock screen.

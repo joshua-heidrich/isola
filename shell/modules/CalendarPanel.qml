@@ -548,7 +548,7 @@ IslandPanel {
                                     text: "Day " + chip.modelData.dayIdx + " of " + chip.modelData.dayCount
                                     color: Theme.textDim
                                     Behavior on color { ColorAnimation { duration: Theme.animBase; easing.type: Easing.OutCubic } }
-                                    font { family: Theme.headFont; pixelSize: Theme.fontEyebrow; bold: true; letterSpacing: 0.5 }
+                                    font { family: Theme.eyebrowFont; pixelSize: Theme.fontEyebrow; bold: true; letterSpacing: 0.5 }
                                 }
                             }
                         }
@@ -607,7 +607,7 @@ IslandPanel {
                                     visible: ev.next
                                     text: cal.nextIn
                                     color: Theme.accent
-                                    font { family: Theme.headFont; pixelSize: Theme.fontEyebrow; bold: true }
+                                    font { family: Theme.eyebrowFont; pixelSize: Theme.fontEyebrow; bold: true }
                                 }
                             }
                         }
