@@ -108,7 +108,7 @@ ShellRoot {
         onCaptureRequested: root.modalToggle(capturePanel, "capture")
         onPasswordsRequested: root.modalToggle(passwordsPanel, "capture")
         onShortcutsRequested: root.modalToggle(shortcuts)
-        onActivityRequested: root.modalToggle(monitor)
+        onActivityRequested: vital => { root.closeOverlays(monitor); if (!monitor.shown) monitor.toggle(); monitor.selectVital(vital); }
         onNotificationsRequested: root.modalToggle(notifCenter, "center")
         onDismissRequested: root.closeOverlays(null)
 
@@ -152,7 +152,6 @@ ShellRoot {
         auditBackend: securityAudit
         updateBackend: softwareUpdate
         notifStore: notifStore
-        onActivityRequested: vital => { root.closeOverlays(monitor); if (!monitor.shown) monitor.toggle(); monitor.selectVital(vital); }
         onSpeedtestRequested: root.modalToggle(speedTest)
         onSystemRequested: root.modalToggle(softwareUpdate)
         onConfirmRequested: action => powerConfirm.open(action)

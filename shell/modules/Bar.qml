@@ -3,7 +3,7 @@
 // island overlays (islands are parented into overlayLayer, so a pill
 // genuinely morphs into its panel).
 // Strip: workspace pills | app-workspace pill ... center pill ... tools
-// pill | health pill | system pill. The pills live in bar/*, polling in
+// pill | load pill | health pill | system pill. The pills live in bar/*, polling in
 // SystemState.
 // =============================================================================
 import QtQuick
@@ -24,7 +24,7 @@ Scope {
     signal captureRequested()
     signal passwordsRequested()   // passwords island (tools pill)
     signal shortcutsRequested()   // keyboard cheat sheet modal
-    signal activityRequested()    // system monitor modal
+    signal activityRequested(string vital)   // system monitor modal, on this value
     signal securityRequested()    // the same, Security tab (its score)
     signal systemRequested()      // System sheet: updates + security (health pill)
     signal notificationsRequested()   // notification center (bell in the center pill)
@@ -173,12 +173,13 @@ Scope {
                     opacity: bar.hiddenPill === "capture" ? 0 : 1
                     Behavior on opacity { NumberAnimation { duration: Theme.animFast; easing.type: Easing.OutCubic } }
                     onShortcutsRequested: bar.shortcutsRequested()
-                    onActivityRequested: bar.activityRequested()
                     onPasswordsRequested: bar.passwordsRequested()
                     onCaptureRequested: bar.captureRequested()
                 }
 
-                // Slides left (and the tools pill with it) while the right
+                LoadPill { onClicked: vital => bar.activityRequested(vital) }
+
+                // Slides left (and the pills before it) while the right
                 // island (quick settings/power) is open, since the island is
                 // wider than its trigger pill
                 HealthPill {

@@ -1,5 +1,5 @@
 // =============================================================================
-// Tools pill: Shortcuts | Activity | Passwords | Caffeine | Capture. The capture segment
+// Tools pill: Shortcuts | Passwords | Caffeine | Capture. The capture segment
 // opens the capture island; while a recording runs it shows the elapsed
 // timer and a click stops it, and it pulses while a start is pending.
 // State comes from SystemState.
@@ -14,7 +14,6 @@ GroupPill {
     id: tools
 
     signal shortcutsRequested()
-    signal activityRequested()
     signal passwordsRequested()
     signal captureRequested()
 
@@ -23,13 +22,6 @@ GroupPill {
         text: "󰌌"
         fg: Theme.textDim
         onClicked: tools.shortcutsRequested()
-    }
-    Sep {}
-    Seg {
-        // Activity monitor (CTRL SHIFT ESC)
-        text: "󰄪"
-        fg: Theme.textDim
-        onClicked: tools.activityRequested()
     }
     Sep {}
     Seg {

@@ -259,15 +259,17 @@ at the lower edge (`EdgeFade.qml`).
   a route to the internet (NetworkManager's view, nothing is pinged) and red
   offline; Bluetooth (shown while powered) is green with a
   device connected, otherwise in the accent.
-- The system pill's GPU figure is busy time weighted by the current clock
+- Load pill (between the tools and the health pill): CPU, memory and GPU, green
+  to red by how busy they are; a click opens the Activity sheet on the value
+  under the pointer. Its GPU figure is busy time weighted by the current clock
   (busy alone reads 60% for a desktop repaint at the lowest DPM step);
   `amdgpu_top` shows the full picture per engine and process.
-- Health pill (between the tools and the system pill), without a word: a
+- Health pill (between the load and the system pill), without a word: a
   plain green package when the system is up to date, otherwise with the
   number of updates (a hammer for security fixes) that wait, or a restart arrow once one is installed; then the
   shield with the security score, and with the score to expect after the
   restart ("87 -> 90"). Colored from green to red (`Theme.level`), like CPU,
-  RAM and GPU in the system pill: updates turn orange after a week without
+  RAM and GPU in the load pill: updates turn orange after a week without
   one (or with 200 waiting) and red after a month. There is one
   button (`PillAction.qml`: icon and number, under the pointer in an accent
   capsule as tall as the pill), for the process under way: pause, continue, and
@@ -322,9 +324,8 @@ at the lower edge (`EdgeFade.qml`).
   unseen and swings once per new notification; Do not disturb
   (`Super+Ctrl+,`, persisted in `notifications-dnd`) keeps it quiet. There
   are no popups.
-- System pill (CPU, RAM, GPU, link) — quick settings island, a control
-  center: the pill's load values grow into three rings (a click opens the
-  Activity sheet on that value), then Internet and Bluetooth, tiles for night
+- System pill (link, Bluetooth, gear) — quick settings island, a control
+  center: Internet and Bluetooth, tiles for night
   light, caffeine, do not disturb and the theme, volume and microphone, the
   SYSTEM row, the AI provider, the current look, and a footer with the Google
   account and the power actions. Whatever needs more room is a detail page

@@ -1,5 +1,5 @@
 // =============================================================================
-// Health pill: the state of the system, between the tools and the system
+// Health pill: the state of the system, between the load and the system
 // pill, without a word. Left the package: just green when the system is up
 // to date, with the number of updates (a hammer for security fixes) that wait, a restart arrow once one is installed. Right the shield with the newest audit's
 // score, and with the one to expect after the restart. Colored from green
