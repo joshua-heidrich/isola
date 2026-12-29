@@ -34,10 +34,9 @@ Scene {
             Rectangle {
                 anchors.centerIn: parent
                 width: s.film ? 330 : 500; height: width
-                radius: s.film ? 96 : width / 2
+                radius: width / 2
                 color: s.film ? Theme.danger : Theme.text
                 Behavior on width { Spring { kind: "glide" } }
-                Behavior on radius { Spring { kind: "glide" } }
                 Behavior on color { ColorAnimation { duration: 320 } }
             }
         }

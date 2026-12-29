@@ -89,6 +89,7 @@ Scene {
     // ---- The field ----
     Rise {
         present: s.d.gridApps
+        wait: 0
         x: s.side - 60; y: 380; width: s.w - 2 * s.side + 120; height: s.h - 380
         depth: 0.8
         Flickable {
@@ -135,21 +136,33 @@ Scene {
                     property real gx: homeX
                     property real gy: homeY
                     property bool ready: false
-                    Component.onCompleted: Qt.callLater(() => ready = true)
-                    Behavior on gx { enabled: cell.ready; Spring { kind: "glide" } }
-                    Behavior on gy { enabled: cell.ready; Spring { kind: "glide" } }
+                    Component.onCompleted: { if (s.settled) lit = 1; else dawn.start(); Qt.callLater(() => ready = true); }
+                    Behavior on gx { enabled: cell.ready && s.settled; Spring { kind: "glide" } }
+                    Behavior on gy { enabled: cell.ready && s.settled; Spring { kind: "glide" } }
+                    // Opening: the light goes over the field from the logo, and each rises as it arrives
+                    property real lit: 0
+                    property real up: 0
+                    SequentialAnimation {
+                        id: dawn
+                        PauseAnimation { duration: 20 + Math.min(300, Math.hypot(cell.index % field.cols, 1.2 * Math.floor(cell.index / field.cols)) * 26) }
+                        ParallelAnimation {
+                            NumberAnimation { target: cell; property: "lit"; to: 1; duration: 240; easing.type: Easing.OutQuad }
+                            Spring { target: cell; property: "up"; to: 1; kind: "float" }
+                        }
+                    }
+                    onLitChanged: if (lit === 1 && !dawn.running) up = 1
                     readonly property real fx: homeX + width / 2 - field.mx
                     readonly property real fy: homeY + height / 2 - field.my
                     readonly property real far: Math.hypot(fx, fy) / 235
                     readonly property real close: far > 3 ? 0 : Math.exp(-far * far)
                     readonly property real push: far > 4 || !field.touched ? 0 : 62 * Math.exp(-0.42 * far * far)
                     x: gx + push * fx / 235
-                    y: gy + push * fy / 235
+                    y: gy + push * fy / 235 + 50 * (1 - up)
                     width: field.cw; height: field.ch
-                    scale: 1 + (field.touched ? 0.62 : 0) * close
+                    scale: (0.72 + 0.28 * up) * (1 + (field.touched ? 0.62 : 0) * close)
                     Behavior on scale { enabled: !field.touched; Spring { kind: "touch" } }
                     z: close
-                    opacity: Math.max(0, Math.min(1, (place + 60) / 130, (field.height - place - 20) / 200))
+                    opacity: lit * Math.max(0, Math.min(1, (place + 60) / 130, (field.height - place - 20) / 200))
                     visible: opacity > 0.01
                     App { anchors.fill: parent; entry: cell.modelData; size: 148; named: false }
                 }
