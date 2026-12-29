@@ -116,26 +116,38 @@ documentation still describes:
 
 `modules/hyprglass.nix` builds the plugin with `liquid-glass/`:
 
-Windows are panes. The shell has none: in glass its letters, digits, signs and
-app icons are the glass, and room takes the place of cards and pills. (Designs
-keep their panes, see `surface_apply` in `surfaces.lua`.) **Nothing lies behind
-them, no plate and no patch of fog either.** What a panel is for elsewhere,
-three things do instead:
+Windows are panes. The shell has none: in glass its letters, digits, signs,
+threads and pictures are the glass, and room takes the place of cards and pills.
+(Designs keep their panes, see `surface_apply` in `surfaces.lua`.) **Nothing lies
+behind them, no plate and no patch of fog either**, and there are no islands: a
+click in the bar opens a scene as large as the desk (`shell/scenes/`).
 
-- The desk steps back. While an island or a sheet is open everything behind it
-  goes out of focus, alike everywhere, in its own colors (`liquid/Focus.qml`).
-- The glass answers to its place: bright on a dark part of the desk, dark on a
-  bright one, within a line of text if it must.
-- What is chosen has a short stroke, what the pointer is on comes closer, and the
-  pointer carries a light. Pictures lie round in a ring of glass (`liquid/Lens.qml`).
+- **What was clicked becomes the scene.** The clock, the cover or the gear
+  leaves its place in the bar, grows on the way and lands as the main figure
+  (`liquid/Flight.qml`); closing takes it back. Everything else rises in the
+  order the light from there reaches it (`liquid/Rise.qml`), and waits for the
+  main figure to pass. From one scene to the next the desk stays out of focus.
+- **The desk steps back.** Everything behind a scene goes out of focus until only
+  its light is left, calmed towards its own mean (`liquid/Focus.qml`).
+- **The glass is the lens.** Only in it the desk is still a picture. A small
+  stroke is a single soft dome; whatever is as large as a word holds the whole
+  picture, seen smaller than it is and centered on its light.
+- **Nothing is painted on.** No highlight, window or stripe: what light lies on
+  an edge comes from the brightest place of the wallpaper and has its color. Red
+  and blue part by a breath, and only in large figures.
+- **The glass answers to its place**: bright on a dark part of the desk, dark on
+  a bright one, decided over the width of a word, never for a single letter.
+- What appears is clear glass first and takes its color then; it never fades
+  like paper. What the pointer is on comes closer, and a press sends a ring of
+  light through the glass.
 
 Before a box goes into the glass look, question the element that seems to need it.
 
 - `matter.frag` and `field.frag` draw that. What the shell paints becomes a
   body: `field.frag` relaxes the drawing into a height field, like a drop held at
-  its outline, and `matter.frag` refracts the desktop through its surface in
-  seven colors, with reflections, one lamp, the pointer as a second one, colored
-  shadows and a wave from every click. **The alpha a thing is drawn with says
+  its outline, and `matter.frag` refracts the desktop through its surface.
+  How stout the glass around a pixel is decides how it is lit, so that a letter
+  is one body and its corners and joints are not. **The alpha a thing is drawn with says
   what it is made of** (`Theme.qml`):
 
   | Alpha | | |
@@ -143,15 +155,17 @@ Before a box goes into the glass look, question the element that seems to need i
   | up to 0.06 | light: its color glows on the desk | `Theme.fog()` |
   | 0.34 | ice, milky and matt: off, waiting, secondary | `Theme.ice()`, `textDim` |
   | 0.5 | clear or colored glass: on, or simply there | `Theme.glass()`, `text`, `accent` |
-  | 0.6 | an object with colors of its own, that never turns dark or bright: app icons | `Theme.objectA` |
-  | from 0.78 | ink, not glass: pictures. On them use `Theme.solidAccent` and the like | |
+  | 0.6 | an object with colors of its own, that never turns dark or bright: app icons, covers, pictures | `Theme.objectA` |
+  | from 0.78 | ink, not glass. On it use `Theme.solidAccent` and the like | |
 
   `Theme.veil()` is the ground of a card, which glass leaves out, `Theme.trace()`
   a thin line that has to stay.
 - `shell/liquid/` has the parts that move: at rest everything is cut sharp, only
-  motion is liquid. `Morph` melts a text into the next one, `Melt` lets an island
-  set from drops, `Thread` is a slider whose bead pulls a neck, `Underline` marks
-  a choice, `Vessel` fills digits up to their value. `Cut` is the same optics for
+  motion is liquid. `Morph` turns a text into the next one, `Wheel` is a list
+  without rows, `Thread` is a slider whose bead pulls a neck, `Underline` marks
+  a choice, `Vessel` fills digits up to their value.
+  `Hoop` and `Mask` are circles without corners: a `Rectangle` with a large radius
+  is a polygon, and glass shows it. `Cut` is the same optics for
   the lock and the login screen, where no plugin reaches (`Theme.plain`). After a
   change to a shader there: `shell/liquid/build.sh`.
 - `font.py` makes the typeface, Isola Glass (`modules/glass-font.nix`): the
@@ -339,8 +353,9 @@ at the lower edge (`EdgeFade.qml`).
   glyph, a wrong password shakes it. Its material is the surface look of
   the bar's pills (light/dark base; blur frosted, solid/flat opaque), drawn from the
   wallpaper by the pill itself since hyprglass doesn't reach lock
-  surfaces. In glass there is no pill: the clock, the date and the dots on
-  their thread are cut from glass (`shell/liquid/Cut.qml`). Locking crossfades in over the desktop, unlocking fades out
+  surfaces. In glass there is no pill: a clock as large as the screen can take
+  is the lens of the wallpaper, the date and the dots are glass as well
+  (`shell/liquid/Cut.qml`). Locking crossfades in over the desktop, unlocking fades out
   with a slight zoom (`misc.session_lock_xray`). Calm ease-outs, nothing
   overshoots.
   - Runs as its own Quickshell instance with file watching off, so editing

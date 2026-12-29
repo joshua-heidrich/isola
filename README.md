@@ -71,8 +71,9 @@ Isola is opinionated. These are the choices, and the reasons for them.
   [hyprglass](modules/hyprglass.nix) plugin; the glass itself is drawn by
   [optics of our own](liquid-glass) that refract by Snell's law and split light
   into a spectrum. In glass the shell has no boxes: letters, digits and signs
-  are the glass, cut sharp at rest and liquid while they move, and the desktop
-  steps out of focus behind them.
+  are the glass. What you click leaves the bar and becomes the scene, the
+  desktop dissolves into its own light behind it, and every large figure is a
+  lens with the wallpaper in it.
 - **Six designs** for bar, islands and sheets. *Pills* is the plain one. *Tiles*
   has a drawing for each value: the sun where it stands now, a record that turns
   while music plays. *Glyphs* sets the icon large behind the number, where it
