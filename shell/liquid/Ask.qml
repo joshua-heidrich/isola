@@ -32,7 +32,7 @@ FocusScope {
     }
     Word {
         anchors.verticalCenter: parent.verticalCenter
-        x: input.contentWidth + font.letterSpacing
+        x: input.contentWidth + font.letterSpacing + 0.05 * ask.size
         width: Math.min(implicitWidth, ask.width - x)
         visible: text !== "" && width > 60
         text: ask.rest

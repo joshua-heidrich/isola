@@ -1,3 +1,4 @@
+singleton Scenes 1.0 Scenes.qml
 Focus 1.0 Focus.qml
 Lens 1.0 Lens.qml
 Cut 1.0 Cut.qml

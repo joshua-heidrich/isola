@@ -37,8 +37,18 @@ Item {
         const at = rise.mapToItem(scene.stage, width / 2, height / 2);
         const x = at.x - scene.origin.x, y = at.y - scene.origin.y, far = Math.max(1, Math.hypot(x, y));
         dx = -x / far * 70; dy = -y / far * 70;
-        hold.duration = wait >= 0 ? wait : scene.settled ? 0 : Math.min(230, far / 11);
+        hold.duration = wait >= 0 ? wait : scene.settled ? 0 : Math.max(Math.min(230, far / 11), passed(at));
         come.start();
+    }
+    // ms until the main figure has flown by, if its way leads over this place
+    function passed(at) {
+        const f = scene.hero;
+        if (!f || f === rise) return 0;
+        const o = scene.origin, hx = f.home.x + f.width / 2, hy = f.home.y + f.height / 2, r = 0.55 * f.height;
+        const left = Math.min(o.x, hx - f.width / 2), right = Math.max(o.x, hx + f.width / 2);
+        if (at.x + width / 2 < left || at.x - width / 2 > right || at.y - height / 2 > Math.max(o.y, hy) + r) return 0;
+        const edge = hx < o.x ? at.x - width / 2 : at.x + width / 2;
+        return 80 + f.late + 270 * Math.max(0, Math.min(1, (edge - o.x) / ((hx - o.x) || 1)));
     }
     // Its place is known one turn later
     onWantedChanged: if (wanted) Qt.callLater(play); else { come.stop(); leave.start(); }

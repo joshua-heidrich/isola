@@ -80,6 +80,8 @@ Scope {
     // collapsed box onto the pill first (no animation) - otherwise the first
     // open would visibly fly in from wherever the box last sat.
     property bool animEnabled: false
+    property bool wanted: false         // from the click on, before it is there
+    onWantedChanged: Scenes.open += wanted ? 1 : -1
 
     function openFrom(r) {
         animEnabled = false;
@@ -89,6 +91,7 @@ Scope {
         fading = false;
         aboutToOpen();
         shown = true;
+        wanted = true;
         cas.arm();
         Qt.callLater(() => {
             animEnabled = true;
@@ -102,6 +105,7 @@ Scope {
 
     function close() {
         if (!shown) return;
+        wanted = false;
         opening = false;
         expanded = false;
         fadeTimer.restart();

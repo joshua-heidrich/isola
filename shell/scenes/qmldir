@@ -17,3 +17,4 @@ AuthScene 1.0 AuthScene.qml
 MonitorScene 1.0 MonitorScene.qml
 SystemScene 1.0 SystemScene.qml
 SystemLists 1.0 SystemLists.qml
+MediaBrowse 1.0 MediaBrowse.qml

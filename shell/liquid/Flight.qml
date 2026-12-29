@@ -15,6 +15,7 @@ Item {
     readonly property bool open: scene?.open ?? false
     property rect from: scene?.from ?? Qt.rect(0, 0, 0, 0)
     property real depth: 2
+    readonly property alias late: lag.duration
 
     property real across: 0
     property real down: 0
@@ -31,16 +32,27 @@ Item {
         }
     ]
     onOpenChanged: move()
-    Component.onCompleted: move()
+    Component.onCompleted: { if (scene && !scene.hero) scene.hero = flight; move(); }
     function move() {
-        away.stop(); back.stop();
-        if (open) away.start(); else back.start();
+        away.stop(); back.stop(); melt.stop();
+        if (open) { opacity = 1; lag.duration = Date.now() - Scenes.left < 250 ? 110 : 0; away.start(); }
+        else Qt.callLater(() => { if (open) return; if (Scenes.open > 0) { Scenes.left = Date.now(); melt.start(); } else back.start(); });
     }
-    ParallelAnimation {
+    // (what was there before is given the time to go)
+    SequentialAnimation {
         id: away
-        Spring { target: flight; property: "across"; to: 1; kind: "glide" }
-        Spring { target: flight; property: "down"; to: 1; kind: "sheet" }
-        Spring { target: flight; property: "grown"; to: 1; kind: "glide" }
+        PauseAnimation { id: lag; duration: 0 }
+        ParallelAnimation {
+            Spring { target: flight; property: "across"; to: 1; kind: "glide" }
+            Spring { target: flight; property: "down"; to: 1; kind: "sheet" }
+            Spring { target: flight; property: "grown"; to: 1; kind: "glide" }
+        }
+    }
+    // Another scene takes the desk: it goes where it is, like everything around it
+    ParallelAnimation {
+        id: melt
+        NumberAnimation { target: flight; property: "opacity"; to: 0; duration: 170; easing.type: Easing.OutQuad }
+        NumberAnimation { target: flight; property: "grown"; to: 0.93; duration: 210; easing.type: Easing.InQuad }
     }
     ParallelAnimation {
         id: back

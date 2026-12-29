@@ -5,6 +5,7 @@
 //   Wheel { model: ...; title: m => m.name; sub: m => m.comment; icon: m => url }
 // =============================================================================
 import QtQuick
+import Quickshell.Widgets
 import "../theme"
 
 ListView {
@@ -13,6 +14,7 @@ ListView {
     property var title: m => ""
     property var sub: m => ""
     property var icon: null
+    property bool round: false          // covers: discs instead of icons
     property var tone: m => Theme.text
     property real size: 76
     property real pitch: 1.55 * size
@@ -45,16 +47,21 @@ ListView {
             width: parent.width; height: parent.height
             scale: row.near
             transformOrigin: Item.Left
-            Image {
+            ClippingRectangle {
                 id: pic
                 visible: wheel.icon !== null
                 anchors.verticalCenter: parent.verticalCenter
                 width: visible ? 1.25 * wheel.size : 0; height: width
-                sourceSize: Qt.size(192, 192)
-                fillMode: Image.PreserveAspectFit
-                asynchronous: true; mipmap: true
+                radius: wheel.round ? width / 2 : 0
+                color: "transparent"
                 opacity: Theme.objectA
-                source: wheel.icon ? wheel.icon(row.modelData) : ""
+                Image {
+                    anchors.fill: parent
+                    sourceSize: Qt.size(192, 192)
+                    fillMode: wheel.round ? Image.PreserveAspectCrop : Image.PreserveAspectFit
+                    asynchronous: true; mipmap: true
+                    source: wheel.icon ? wheel.icon(row.modelData) : ""
+                }
             }
             Word {
                 id: name

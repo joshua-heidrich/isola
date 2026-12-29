@@ -10,7 +10,6 @@ import Quickshell
 import "../theme"
 import "../liquid"
 import "../modules"
-import "../modules/launcher"
 import "../services"
 
 Scene {
@@ -266,19 +265,40 @@ Scene {
     Rise {
         present: s.d.aiActive
         x: s.side; y: 400; width: s.w - 2 * s.side; height: s.h - 520
-        LauncherAiView {
+        // The chats on the left, what was said in the chosen one on the right,
+        // from its end upwards
+        Wheel {
             id: ai
-            readonly property real up: 1.6
-            width: parent.width / up; height: parent.height / up
-            scale: up; transformOrigin: Item.TopLeft
-            active: s.d.aiActive
-            entries: s.d.aiEntries
-            preview: s.d.chatPreview
-            loading: s.d.previewLoading
-            onSelectionChanged: s.d.loadPreview()
-            onActivated: e => s.pick(e)
+            readonly property var currentEntry: currentItem?.modelData ?? null
+            function moveUp() { decrementCurrentIndex(); }
+            function moveDown() { incrementCurrentIndex(); }
+            width: 0.42 * parent.width; height: parent.height
+            size: 52; pitch: 104
+            model: s.d.aiActive ? s.d.aiEntries : []
+            title: m => m.title
+            tone: m => m.kind === "resume" ? Theme.text : Theme.accent
+            onCurrentIndexChanged: s.d.loadPreview()
+            onModelChanged: s.d.loadPreview()
+            onPicked: e => s.pick(e)
             Component.onCompleted: s.d.stageAi = ai
             Component.onDestruction: if (s.d) s.d.stageAi = null
+        }
+        Item {
+            id: talk
+            x: 0.47 * parent.width; width: parent.width - x; height: parent.height
+            Word { width: parent.width; text: ai.currentEntry?.sub || (ai.currentEntry?.kind === "new" ? "Enter starts it with what you wrote" : "Enter sends it there"); size: 34; dim: true }
+            Flickable {
+                id: said
+                anchors { fill: parent; topMargin: 90 }
+                contentHeight: words.implicitHeight
+                bottomMargin: 60
+                clip: true
+                boundsBehavior: Flickable.DragOverBounds
+                onContentHeightChanged: contentY = Math.max(0, contentHeight - height + bottomMargin)
+                opacity: s.d.previewLoading ? 0 : 1
+                Behavior on opacity { NumberAnimation { duration: 220 } }
+                Word { id: words; width: said.width; text: s.d.chatPreview; textFormat: Text.MarkdownText; elide: Text.ElideNone; wrapMode: Text.Wrap; size: 30; lineHeight: 1.25 }
+            }
         }
     }
 }

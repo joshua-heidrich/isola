@@ -10,7 +10,6 @@ import Quickshell.Widgets
 import "../theme"
 import "../liquid"
 import "../modules"
-import "../modules/media"
 import "../services"
 
 Scene {
@@ -171,14 +170,13 @@ Scene {
     Rise {
         present: s.d.browsing
         x: s.textX; y: 190; width: s.textW - 110; height: 1080
-        Browse {
+        MediaBrowse {
             id: browse
-            readonly property real up: 1.75
-            width: parent.width / up; height: parent.height / up
-            scale: up; transformOrigin: Item.TopLeft
+            anchors.fill: parent
             player: s.p
             active: s.d.browsing
             enabled: active
+            onQuit: { s.d.closeBrowse(); s.forceActiveFocus(); }
             Component.onCompleted: s.d.stageBrowse = browse
             Component.onDestruction: if (s.d) s.d.stageBrowse = null
         }

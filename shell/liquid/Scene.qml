@@ -20,6 +20,7 @@ FocusScope {
     readonly property bool isScene: true
     readonly property bool open: panel.expanded
     readonly property alias stage: canvas
+    property Item hero: null            // the Flight, so the others can let it pass
     readonly property real k: Math.max(0.55, Math.min(width / 2700, height / 1728))
     readonly property real w: width / k
     readonly property real h: height / k
