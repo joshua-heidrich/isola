@@ -1,0 +1,131 @@
+#!/usr/bin/env bash
+# Shared helpers for the scripts in this directory. Source it:
+#   . "$HOME/.config/isola/scripts/lib.sh"
+# Not executable on its own; every function is safe under `set -euo pipefail`.
+
+# Workspace of the AI terminal panel (ai-panel.sh). The window rule in
+# modules/home.nix uses the same number; the apps' numbers are isola.apps.
+AI_WS=11
+
+# Small state files shared with the shell (Theme.qml watches the same files):
+# surface-mode, color-scheme, contrast-mode, display-scale, ai-provider, ...
+QS_STATE="$HOME/.local/state/quickshell"
+
+# True when the surface look lets the wallpaper through (glass, blur);
+# solid and flat are opaque (surface-set.sh)
+surface_translucent() {
+  case "$(cat "$QS_STATE/surface-mode" 2>/dev/null || echo blur)" in
+    glass|blur) return 0 ;;
+  esac
+  return 1
+}
+
+# Hyprland runs a Lua config: runtime changes are Lua through `hyprctl
+# eval` (hl.config / hl.monitor / hl.bind ...), actions are dispatcher
+# expressions through `hyprctl dispatch` (the legacy `hyprctl keyword` and
+# the old dispatcher names do not exist for Lua configs).
+hl_eval() { hyprctl eval "$1" >/dev/null 2>&1 || true; }
+hl_dispatch() { hyprctl dispatch "$1" >/dev/null 2>&1 || true; }
+# Focus a workspace by id / selector ("previous", "e+1", ...)
+focus_ws() {
+  case "$1" in
+    ''|*[!0-9]*) hl_dispatch "hl.dsp.focus({ workspace = \"$1\" })" ;;
+    *)           hl_dispatch "hl.dsp.focus({ workspace = $1 })" ;;
+  esac
+}
+focus_window() { hl_dispatch "hl.dsp.focus({ window = \"address:$1\" })"; }
+
+# Id of the focused workspace (empty if Hyprland is not reachable)
+active_ws() {
+  hyprctl activeworkspace -j 2>/dev/null \
+    | python3 -c 'import json, sys; print(json.load(sys.stdin).get("id", ""))' 2>/dev/null \
+    || true
+}
+
+# True if a window whose class fully matches the regex exists
+has_client() {
+  hyprctl clients -j 2>/dev/null | python3 -c '
+import json, re, sys
+pat = re.compile(sys.argv[1])
+sys.exit(0 if any(pat.fullmatch(c.get("class", "")) for c in json.load(sys.stdin)) else 1)
+' "$1" 2>/dev/null
+}
+
+# SIGUSR1 = reload the config in every running kitty. comm is truncated to
+# 15 chars and the Nix wrapper is named differently, so try both.
+reload_kitty() {
+  pkill -USR1 -x kitty 2>/dev/null || pkill -USR1 -x ".kitty-wrapped" 2>/dev/null || true
+}
+
+# Nudge hyprglass into re-sampling the layer glass (bar, islands): it
+# re-blurs live since 0.8, but a final settle after a wallpaper transition
+# does not hurt. Re-focusing the focused window bumps the cache invisibly;
+# on an empty workspace a workspace bounce inside one eval (no frame is
+# rendered in between) does the same.
+glass_refresh() {
+  local addr
+  addr=$(hyprctl activewindow -j 2>/dev/null \
+    | python3 -c 'import json, sys; print(json.load(sys.stdin).get("address", ""))' 2>/dev/null || true)
+  if [ -n "$addr" ]; then
+    focus_window "$addr"
+  else
+    local ws
+    ws=$(active_ws)
+    [ -n "$ws" ] && hl_eval "hl.dispatch(hl.dsp.focus({ workspace = 99 })) hl.dispatch(hl.dsp.focus({ workspace = $ws }))"
+  fi
+}
+
+# Live wallpapers are videos. Everything but their player (shell/wallpaper.qml)
+# works with a still picture of them, the first frame.
+is_video() {
+  case "${1,,}" in *.webm|*.mp4|*.mkv|*.mov|*.gif) return 0 ;; esac
+  return 1
+}
+# A picture and a video of the same name are one wallpaper in two versions.
+# other_version <file>: the video to a picture, the picture to a video, if any
+other_version() {
+  local base="${1%.*}" ext exts="png jpg jpeg webp"
+  is_video "$1" || exts="mp4 webm mkv mov gif"
+  for ext in $exts; do
+    if [ -f "$base.$ext" ]; then echo "$base.$ext"; return 0; fi
+  done
+  return 1
+}
+# video_still <video> <picture>: small videos are pixel art, enlarged with hard edges
+video_still() {
+  ffmpeg -v error -nostdin -y -i "$1" -frames:v 1 \
+    -vf "scale='if(lte(iw,960),iw*ceil(3840/iw),iw)':-1:flags=neighbor,format=rgb24" "$2"
+}
+
+# state_get <name> [default] / state_set <name> <value>
+state_get() { cat "$QS_STATE/$1" 2>/dev/null || echo "${2:-}"; }
+state_set() { mkdir -p "$QS_STATE"; echo "$2" > "$QS_STATE/$1"; }
+
+# Pure base of the color scheme (hex without "#"): what translucent window
+# backgrounds sit on under glass/blur, like the shell (Theme.bg). The
+# palette bg there laid a gray-tinted veil over black wallpapers; the theme
+# color still comes in through the hyprglass tint.
+scheme_base() { [ "$(state_get color-scheme dark)" = "light" ] && echo ffffff || echo 000000; }
+
+# Display scale and HDR from their state files, as one monitor rule
+# (display_apply in config/hypr/session.lua, which hyprland.lua uses too)
+monitor_apply() { hl_eval "dofile('$HOME/.config/hypr/session.lua') display_apply()"; }
+
+# Loads the matugen palette (colors.json, written by theme-gen.sh) into
+# BG SURFACE ALT TEXT DIM ACC ONACC DANGER as 6-digit hex without "#".
+# Returns 1 when no palette exists yet (before the first wallpaper pick).
+load_theme_colors() {
+  [ -f "$QS_STATE/colors.json" ] || return 1
+  eval "$(python3 - "$QS_STATE/colors.json" <<'PY'
+import json, re, sys
+colors = json.load(open(sys.argv[1]))
+for var, key in (("BG", "bg"), ("SURFACE", "surface"), ("ALT", "surfaceAlt"),
+                 ("TEXT", "text"), ("DIM", "textDim"), ("ACC", "accent"),
+                 ("ONACC", "onAccent"), ("DANGER", "danger")):
+    m = re.fullmatch(r"#?([0-9a-fA-F]{6})", str(colors.get(key, "")))
+    print(f"{var}={m.group(1) if m else ''}")
+PY
+)"
+  # Older palettes have no danger color: fall back to the Tokyo Night red
+  DANGER="${DANGER:-f7768e}"
+}

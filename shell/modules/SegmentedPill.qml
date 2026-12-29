@@ -1,0 +1,113 @@
+// =============================================================================
+// One choice out of a few, as an iOS-style segmented control: a quiet track
+// with an accent capsule that glides to the chosen segment. A segment is
+// { key, label } with an optional `icon` (glyph) or `logo` (SVG, recolored).
+// The owner holds the state: `current` is a key, `picked` asks for another.
+// =============================================================================
+import QtQuick
+import QtQuick.Effects
+import "../theme"
+
+Rectangle {
+    id: seg
+
+    property var options: []            // [{ key, label, icon?, logo? }]
+    property string current: ""
+    property int fontPx: Theme.fontCaption
+    property bool quiet: false         // the choice in gray instead of the accent
+    signal picked(string key)
+
+    readonly property int index: options.findIndex(o => o.key === current)
+    readonly property real cell: (width - 2 * inset) / Math.max(1, options.length)
+    readonly property int inset: 4
+
+    implicitHeight: 52
+    radius: 999
+    color: Qt.rgba(Theme.textDim.r, Theme.textDim.g, Theme.textDim.b, 0.10)
+
+    HoverGlow { reach: 150 }
+
+    Rectangle {
+        id: thumb
+        // Appears in place, glides from then on
+        property bool settled: false
+        Component.onCompleted: Qt.callLater(() => settled = true)
+        y: seg.inset
+        x: seg.inset + Math.max(0, seg.index) * seg.cell
+        width: seg.cell
+        height: seg.height - 2 * seg.inset
+        radius: 999
+        color: seg.quiet ? Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.16) : Theme.accent
+        opacity: seg.index >= 0 ? 1 : 0
+        Behavior on x { enabled: thumb.settled && seg.visible; Spring { kind: "snappy" } }
+        Behavior on opacity { NumberAnimation { duration: Theme.animBase; easing.type: Easing.OutCubic } }
+        HoverGlow { watch: seg; onAccent: !seg.quiet; reach: 150 }
+    }
+
+    Row {
+        anchors.fill: parent
+        anchors.margins: seg.inset
+        Repeater {
+            model: seg.options
+            Item {
+                id: opt
+                required property var modelData
+                required property int index
+                readonly property bool on: index === seg.index
+                readonly property color ink: seg.quiet ? (on ? Theme.text : Theme.textDim)
+                    : on ? Theme.accentFg : Theme.text
+                width: seg.cell
+                height: parent.height
+                scale: area.pressed ? 0.94 : 1
+                Behavior on scale { Spring { kind: "press" } }
+
+                Row {
+                    anchors.centerIn: parent
+                    spacing: 10
+                    Item {
+                        visible: !!(opt.modelData.icon || opt.modelData.logo)
+                        anchors.verticalCenter: parent.verticalCenter
+                        width: 22
+                        height: 22
+                        Image {
+                            id: logo
+                            anchors.fill: parent
+                            visible: false
+                            source: opt.modelData.logo ?? ""
+                            sourceSize: Qt.size(44, 44)
+                            fillMode: Image.PreserveAspectFit
+                        }
+                        MultiEffect {
+                            anchors.fill: parent
+                            source: logo
+                            visible: !!opt.modelData.logo
+                            colorization: 1
+                            colorizationColor: opt.ink
+                            Behavior on colorizationColor { ColorAnimation { duration: Theme.animBase; easing.type: Easing.OutCubic } }
+                        }
+                        Text {
+                            anchors.centerIn: parent
+                            visible: !opt.modelData.logo
+                            text: opt.modelData.icon ?? ""
+                            color: opt.ink
+                            Behavior on color { ColorAnimation { duration: Theme.animBase; easing.type: Easing.OutCubic } }
+                            font { family: Theme.font; pixelSize: 20 }
+                        }
+                    }
+                    Text {
+                        anchors.verticalCenter: parent.verticalCenter
+                        text: opt.modelData.label
+                        color: opt.ink
+                        Behavior on color { ColorAnimation { duration: Theme.animBase; easing.type: Easing.OutCubic } }
+                        font { family: Theme.font; pixelSize: seg.fontPx; bold: true }
+                    }
+                }
+                MouseArea {
+                    id: area
+                    anchors.fill: parent
+                    onClicked: if (!opt.on) seg.picked(opt.modelData.key)
+                }
+            }
+        }
+    }
+}

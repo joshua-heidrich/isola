@@ -1,0 +1,77 @@
+// =============================================================================
+// Fullscreen modal scaffold shared by the Shortcuts and Activity sheets:
+// an overlay-layer window with exclusive keyboard focus, a surface that
+// fades in, the scrim (click = dismiss), and the centered sheet that eases
+// in from slightly small, without overshoot, and swallows its own clicks.
+// Children land inside the sheet. Escape emits `dismissed`; `focusRequested` fires once mapped
+// and whenever the sheet body is clicked, so the owner can refocus its
+// search field.
+// =============================================================================
+import QtQuick
+import Quickshell
+import Quickshell.Wayland
+import "../theme"
+
+PanelWindow {
+    id: modal
+
+    property int sheetWidth: 1200
+    property int sheetHeight: modal.height - 160
+    default property alias content: sheetBody.data
+    signal dismissed()
+    signal focusRequested()
+
+    anchors { top: true; bottom: true; left: true; right: true }
+    color: "transparent"
+    exclusionMode: ExclusionMode.Ignore
+    WlrLayershell.layer: WlrLayer.Overlay
+    WlrLayershell.keyboardFocus: WlrKeyboardFocus.Exclusive
+
+    Item {
+        id: surface
+        anchors.fill: parent
+        focus: true
+        opacity: 0
+        Component.onCompleted: {
+            opacity = 1;
+            modal.focusRequested();
+        }
+        Behavior on opacity { NumberAnimation { duration: Theme.animSheet; easing.type: Easing.OutCubic } }
+
+        Keys.onPressed: ev => {
+            if (ev.key === Qt.Key_Escape) { modal.dismissed(); ev.accepted = true; }
+        }
+
+        // Scrim; a click outside the sheet dismisses
+        Rectangle {
+            anchors.fill: parent
+            color: Theme.scrim
+            MouseArea { anchors.fill: parent; onClicked: modal.dismissed() }
+        }
+
+        Rectangle {
+            anchors.centerIn: parent
+            width: modal.sheetWidth
+            height: modal.sheetHeight
+            // Only once it is open: the window gets its real size a moment
+            // after it appears, and the sheet must not grow into that
+            Behavior on height { enabled: surface.opacity === 1; Spring { kind: "sheet" } }
+            radius: 32
+            color: Theme.sheetBg
+            clip: true
+
+            // Arrives from slightly small, like the power confirm, no overshoot
+            scale: 0.94
+            Component.onCompleted: scale = 1
+            Behavior on scale { Spring { kind: "sheet" } }
+
+            // Swallow clicks so only the scrim dismisses
+            MouseArea { anchors.fill: parent; onClicked: modal.focusRequested() }
+
+            Item {
+                id: sheetBody
+                anchors.fill: parent
+            }
+        }
+    }
+}

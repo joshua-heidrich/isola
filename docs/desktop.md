@@ -1,0 +1,576 @@
+# The desktop in detail
+
+How the parts work and why they are built this way. Options and installation:
+[README](../README.md).
+
+## Session
+
+The desktop is a systemd-managed session via [uwsm](https://github.com/Vladimir-csp/uwsm)
+(`programs.hyprland.withUWSM`). The login screen's **Hyprland** entry
+runs Hyprland as `wayland-wm@Hyprland.service`; once the compositor is up,
+`graphical-session.target` activates and everything else hangs off it.
+The package's plain entry starts the bare compositor with none of this, so
+the login screen leaves it out.
+
+- **Login screen** (`modules/greeter.nix`, `shell/greeter.qml`): greetd
+  with the shell's own greeter, the lock screen's look plus the session choice
+  (Hyprland, GNOME) at the bottom left and suspend / restart / power off at
+  the bottom right; the last user and session are remembered. It runs as the
+  `greeter` user in a bare Hyprland, from the Nix store, so a change needs a
+  rebuild. Wallpaper, palette, surface look, display scale and HDR come from a
+  copy in `/var/lib/greeter-look` (`greeter-look.service` at boot,
+  `greeter-look-refresh.path` when they change). Screen off after 8 minutes,
+  suspend after 15, like the session.
+  - If the greeter is not up within 20 s or dies, tuigreet (a text login)
+    takes over; `Ctrl+Alt+F2` is a plain console login. Logs:
+    `journalctl -b -t greeter -t greeter-ui`.
+  - Preview without logging in: `qs -p ~/.config/quickshell/greeter.qml`
+    ("wrong" fails, anything else closes it). In a VM, from boot to the
+    session and back: `nix build .#checks.x86_64-linux.greeter -L`, also
+    `greeter-fallback` and `greeter-gnome`.
+  - GNOME's own lock screen needs GDM, so the GNOME session does not lock.
+
+- **Wallpapers** live in `~/Pictures/wallpapers`; `Super+Ctrl+Space` opens
+  the picker. A video there (webm, mp4, mkv, mov, gif) is a live wallpaper and
+  loops without sound. A picture and a video of the same name (`isola.jpg`,
+  `isola.mp4`) are one wallpaper in two versions, and so is a video alone,
+  with its first frame as the still one: the tile has a switch, Still or Live
+  (`L` on the keyboard; `wallpaper-set.sh <file> still|live`). The still
+  version is the wallpaper for everything (awww, palette, lock and login
+  screen; state file `wallpaper`), and with Live
+  `live-wallpaper.service` plays the video above it (state file
+  `wallpaper-live`; `shell/wallpaper.qml`, a
+  Quickshell instance of its own that only runs with a live wallpaper). It
+  rests behind a fullscreen window, on the lock screen and on battery. Up to
+  960 pixels of width count as pixel art and are enlarged with hard edges.
+  State: `qs -p ~/.config/quickshell/wallpaper.qml ipc call livewallpaper state`.
+  How Isola's own were made: `assets/wallpapers/`. Every scene is a function
+  of the moment in its loop, the still version is moment 0, so switching
+  between the two shows no seam. They need Python with numpy, pillow and
+  moderngl (a GPU), ffmpeg, and Blender for the coast.
+
+- **Autostart = user units** (`systemd.user.services` in `modules/home.nix`, all
+  `WantedBy=graphical-session.target` and Hyprland-only via
+  `ConditionEnvironment`): `awww-daemon`, `wallpaper-restore`, `live-wallpaper`,
+  `quickshell`, `panel-watch`, `cliphist-text`/`-image`, plus `hypridle` from
+  `services.hypridle` and `hyprsunset` (night light, started on demand).
+  Inspect/restart with the usual tools:
+  `systemctl --user status quickshell`, `journalctl --user -u panel-watch -f`,
+  `~/.config/isola/scripts/qs-restart.sh` (= `systemctl --user restart quickshell`).
+- **Apps run as their own units**: binds and scripts launch with
+  `uwsm app -- <cmd>` (the `app` prefix in `hyprland.lua`) and the launcher
+  hands desktop entries to `uwsm app`. Apps land in `app-graphical.slice`
+  (`systemd-cgls --user`), so a crash or a shell restart never takes them
+  down. A bare binary started this way cannot be found with `pgrep -x`
+  (the kernel names it after its truncated path), which is why toggled
+  daemons are units and `capture.sh` keeps wf-recorder's pid in a file.
+- **Environment** lives in `~/.config/uwsm/env` (+ `env-hyprland`),
+  generated from `modules/home.nix`: `export KEY=VAL`, sourced before the
+  compositor starts and exported to the systemd user manager, so units and
+  `uwsm app` see the same variables as Hyprland. The `env` keyword in the
+  Hyprland config only reaches the compositor's direct children.
+- **Caffeine** (`Super+Ctrl+I`, quick settings) stops/starts
+  `hypridle.service`, **night light** (`Super+Ctrl+N`) starts/stops
+  `hyprsunset.service`; killing the processes would just make systemd
+  restart them. The bar polls `systemctl --user is-active` for both.
+- **Log out** via the power menu / quick settings (`session-logout.sh` =
+  `uwsm stop`, falling back to the compositor's exit only outside a uwsm
+  session). Never use Hyprland's `exit` dispatcher or kill the compositor
+  in the managed session - it skips the ordered shutdown of the units. The
+  power actions in quick settings all confirm through the big overlay.
+- The Hyprland config itself starts only `uwsm finalize`: exporting the
+  compositor's variables to systemd is the session manager's job.
+
+## Hyprland config (Lua)
+
+The config is `config/hypr/hyprland.lua`, installed by home-manager:
+`modules/home.nix` fills in the `@...@` marks from the options, appends
+`isola.hyprland.extraConfig` and loads the hyprglass plugin on start, and the plugin re-runs the config once it
+is up - hence the `if hl.plugin.hyprglass` guard). The desktop test
+runs the finished file through Hyprland.
+
+Runtime changes work differently from the hyprlang `.conf` format, which most
+documentation still describes:
+
+- `hyprctl keyword` does not exist for Lua configs. Scripts use
+  `hyprctl eval '<lua>'` (`hl_eval` in `lib.sh`), e.g.
+  `hl.config({ decoration = { inactive_opacity = 1.0 } })` or
+  `hl.monitor({ ... })`.
+- `hyprctl dispatch` takes a Lua dispatcher expression, e.g.
+  `hyprctl dispatch 'hl.dsp.focus({ workspace = 3 })'` (`hl_dispatch`,
+  `focus_ws`, `focus_window` in `lib.sh`). The bar's workspace pills do
+  the same through Quickshell's Hyprland IPC.
+- hyprglass is configured through `hl.plugin.hyprglass.config({ ... })`,
+  also at runtime (theme tint, surface look). Global values apply live to
+  windows and layers; presets and layer rules (`hg.preset`, `hg.layer`)
+  only commit on a config reload. That is why the surface looks are full
+  sets of global values in `config/hypr/surfaces.lua`: `hyprland.lua`
+  loads it and applies the saved mode on start and on every reload, and
+  `surface-set.sh` loads it through `hyprctl eval` to switch live. The
+  shell's own preset (`shell_glass`; blur uses the windows' values) is
+  registered while the config loads and picked live through the global
+  `layers.preset`;
+  the `qs-bar` layer rule names no preset, since that one would win.
+
+## Motion
+
+One motion language for compositor and shell, modelled on Apple's:
+whatever moves is a spring, whatever only fades uses an ease-out. Springs
+are specified like Apple's (response in seconds, damping fraction) and
+tuned to feel instant: islands, windows and controls cover 90 % of
+their way in about 100ms. Fullscreen modals and workspace slides take a
+calmer pace (about 150ms to 90 %), and their fades 110-180ms.
+
+| Spring | Response / damping | Used for |
+| --- | --- | --- |
+| pop | 0.22 / 0.85 | opening windows (about 1 % overshoot) |
+| snappy | 0.18 / 0.92 | re-tiling and moving windows, the workspace capsule, sliders |
+| glide | 0.24 / 1.00 | workspace slides (compositor only) |
+| smooth | 0.16 / 1.00 | islands opening and collapsing, no overshoot (shell only) |
+| press | 0.14 / 0.75 | hover and press feedback (shell only) |
+| sheet | 0.24 / 1.00 | fullscreen modals: sheets, wallpaper picker, power confirm, no overshoot (shell only) |
+
+Every button shows its bounds at rest (a quiet capsule, disc or card; only
+the power row in quick settings waits for the pointer), and
+hovering lights it up: a soft accent light under the pointer that trails it.
+A press makes it flare, letting go puts it out until the pointer moves on
+(`HoverSense.qml`).
+`HoverGlow.qml` is for pills and flat surfaces (one per `GroupPill`, white on
+accent fills), `HoverCard.qml` for tall cards. List rows, app icons and
+calendar days have no surface at rest; there `HoverField.qml` fades in a
+bounded field with the same light. On the volume and microphone sliders and
+the song's position the light goes out while they are dragged, and the right edge of the fill glows
+instead (`EdgeGlow.qml`).
+
+The cards of the quick settings are `Theme.card` (sliders `Theme.cardTrack`),
+a deeper shade of the accent laid on thinly, so they carry the hue of the
+theme instead of turning gray.
+
+When an island opens, its content stands still on the screen while the box
+uncovers it, and the parts rise into place one after the other within about
+0.3 s (`Cascade.qml`, `cascade: <layout>` on the `IslandPanel`). One choice out
+of a few is a `SegmentedPill.qml`, whose capsule glides. Calendar, weather and
+media share one width (`Theme.islandWide`), so they look the same whether the
+center pill is short or carries a song. Scrolling areas of the sheets dissolve
+at the lower edge (`EdgeFade.qml`).
+
+- Hyprland runs real spring physics (`hl.curve` with `type =
+  "spring"`): a window re-tiled mid-flight keeps its velocity. Springs
+  ignore an animation's `speed`, but the field is still required.
+- QML can't run Hyprland's physics, so `scripts/spring-curve.py`
+  samples a spring into an `Easing.BezierSpline` (error below 1 %) with
+  its settle time as duration. The results live in `Theme.springs`;
+  modules use them through `Spring { kind: "pop" }` in place of a
+  `NumberAnimation`.
+- The workspace pills show the active workspace as one accent capsule
+  that glides between segments, with the labels inverting exactly where
+  it covers them. The pills follow Hyprland's `workspacev2` event
+  directly, because `Hyprland.focusedWorkspace` updates about 200 ms late.
+- Screenshot and colour-picker overlays (`selection`, `hyprpicker`) have
+  no layer animation, so a fading overlay never lands in a screenshot.
+
+## Parts and shortcuts
+
+- `Super+L` — lock screen, Quickshell's own (`shell/lock.qml`,
+  look in `modules/lock/`): the wallpaper with the date as an eyebrow and a
+  thin clock in the middle, digits rolling on each minute. Any key or mouse
+  move eases a password pill in below the clock (the clock glides up, the
+  wallpaper frosts like macOS). The pill is as bare as it gets - no text,
+  caret or button, only dots that fade and grow in per character while
+  the row re-centers in one glide; Enter submits, Caps Lock shows as a
+  glyph, a wrong password shakes it. Its material is the surface look of
+  the bar's pills (light/dark base; blur frosted, glass a clear
+  magnifying lens with a lit edge, solid/flat opaque), drawn from the
+  wallpaper by the pill itself since hyprglass doesn't reach lock
+  surfaces. Locking crossfades in over the desktop, unlocking fades out
+  with a slight zoom (`misc.session_lock_xray`). Calm ease-outs, nothing
+  overshoots.
+  - Runs as its own Quickshell instance with file watching off, so editing
+    or restarting the shell never touches an active lock. Passwords go
+    through PAM (hyprlock's service).
+  - `lock-screen.sh` starts it for the keybinds, the power menu and
+    hypridle, and falls back to hyprlock if it does not hold the lock
+    within 4 s or ends without unlocking (crash, killed); hyprlock then
+    takes over the dead lock (`misc.allow_session_lock_restore`). Handshake
+    via `$XDG_RUNTIME_DIR/qs-lock.state`.
+  - Design work without locking: `qs -p ~/.config/quickshell/lock-preview.qml`
+    (Enter with "wrong" fails, anything else closes; IPC target
+    `lockpreview`, `surface <look>` / `light <bool>` try the looks),
+    screenshots work there.
+- `Ctrl+Shift+Esc` / `Super+Ctrl+T` — Activity, a system monitor modal in
+  three columns: the vitals (CPU, memory, GPU, disk, network, each with a
+  two-minute sparkline) as a rail on the left, the selected one joined to
+  its detail panel in the middle (big number, a large flowing chart, then
+  the cores as level bars grouped by core complex, memory and VRAM as
+  composition bars, the volumes, and a strip of figures), the sortable and
+  searchable process table with End on the right. Each process shows its
+  share of every vital, and selecting a vital sorts by it. GPU (DRM fdinfo),
+  disk (`/proc/<pid>/io`) and network (the kernel's TCP counters) are only
+  readable for the user's own processes; others show a dash. The kernel has
+  no such counter for UDP (calls, games, QUIC), so a small BPF program adds
+  it up while the modal is open (`modules/udp-counter.nix`, socket-activated,
+  not root). Fed by `sysmon.py` from
+  /proc and /sys, which runs for the whole session in a cheap lite mode
+  (~0.2 % of one core, no process table), so the charts are already full
+  when the modal opens; opening it switches the feed to full mode.
+  `qs ipc call activity vital <cpu|mem|gpu|disk|net>` switches the page
+  (for screenshots).
+- Speed test (quick settings, Internet page, or `qs ipc call speedtest
+  toggle`) — a sheet with a card per direction: the ring with the live
+  number and the run as a line, both on one scale. 12 s down, 12 s up
+  against fast.com (`network-speedtest.sh`); at rest the cards show the best
+  second and the average.
+- `Super+K` — keyboard shortcut sheet (fullscreen modal, searchable; also the
+  keyboard icon in the tools pill). It is generated
+  from the `section()`/`bind()` lines in `config/hypr/hyprland.lua` by
+  `keybindings-list.py`; every bind carries its sheet label.
+- `Super+Space` — app launcher (Dynamic Island, also `ai <question>`)
+- `Super+A` (`isola.ai.enable`) — new AI session in its own window on the AI workspace,
+  `Super+Shift+A` the same starting in the list of past sessions to resume
+  (OpenCode: the last one). Provider-agnostic:
+  Claude (claude-code), ChatGPT (codex) or OpenRouter via the open-source
+  OpenCode harness. Switch the provider in the quick-settings island
+  (AI PROVIDER tiles, labelled by vendor: Anthropic / OpenAI / OpenCode);
+  `ai <question>` in the launcher prompts the active one. The AI pill in the
+  bar only jumps to the workspace and back.
+- Apps with a workspace of their own (`isola.apps`, `app-workspace.sh`; by
+  default the browser on `Super+B`): jump there and start the app if needed,
+  press again to go back. Their windows always land there (window rule), also
+  from the launcher or a link opened elsewhere. The AI panel has workspace 11.
+- Web apps (`isola.webApps`, `modules/web-apps.nix`) are Chrome windows
+  without tabs and address bar, each with a launcher entry
+  `webapp-<name>.desktop` and, if set, a shortcut. Chrome derives the window
+  class from the address (`chrome-<host>_<path>-Default`), and so does the
+  module. An entry of the same name in `isola.apps` gives one a workspace.
+- Chrome (`isola.chrome.enable`) follows the wallpaper palette live through
+  its managed policy file (`BrowserThemeColor`, written by `theme-gtk.sh`). It
+  stays solid, because a compositor opacity rule would fade the text too.
+- Zen Browser (`isola.zen.enable`) is as translucent as the terminals, in the
+  palette of the wallpaper (`config/zen/userChrome.css`). It reads its colors
+  only at start, so `theme-zen.sh` restarts a running Zen after a change of
+  the palette; its windows come back on their workspaces.
+- Apps the theme does not cover: every executable in `~/.config/isola/theme.d`
+  runs after a change of the palette, with `BG`, `SURFACE`, `TEXT`, `DIM`,
+  `ACC`, `ONACC` (RRGGBB), `GLASS`, `TRANSLUCENT` (1 under glass and blur) and
+  `MODE` (dark or light) in its environment.
+- The system pill's link icon is green online, orange when linked without
+  a route to the internet (NetworkManager's view, nothing is pinged) and red
+  offline; Bluetooth (shown while powered) is green with a
+  device connected, otherwise in the accent.
+- The system pill's GPU figure is busy time weighted by the current clock
+  (busy alone reads 60% for a desktop repaint at the lowest DPM step);
+  `amdgpu_top` shows the full picture per engine and process.
+- Health pill (between the tools and the system pill), without a word: a
+  plain green package when the system is up to date, otherwise with the
+  number of updates (a hammer for security fixes) that wait, or a restart arrow once one is installed; then the
+  shield with the security score, and with the score to expect after the
+  restart ("87 -> 90"). Colored from green to red (`Theme.level`), like CPU,
+  RAM and GPU in the system pill: updates turn orange after a week without
+  one (or with 200 waiting) and red after a month. There is one
+  button (`PillAction.qml`: icon and number, under the pointer in an accent
+  capsule as tall as the pill), for the process under way: pause, continue, and
+  restart at the end; without one it starts the updates that wait. Starting
+  over and scanning alone are only in the System sheet, which a click beside
+  the button opens, on the score its Security tab. While something runs, an icon and a word slide in before
+  that state and say what it is at (Update, Scan, Fixes, the package being
+  built, Password; `WorkSeg.qml`), and the pill itself fills with the
+  progress (`ProgressFill.qml`, gradients in the pill's own outline: a clear
+  front edge, and a light that runs up to it while work goes on). A paused run
+  keeps its fill, at rest and in orange. The SYSTEM row in the quick settings
+  fills the same way, for the same work (`fill*`, `activity` and `brief` in
+  `SoftwareUpdate.qml`).
+  Seven dots, one per step of the process, stay from its start until the
+  restart, also while it is paused.
+  That covers work from anywhere: scans, searches and fix builds report to
+  `~/.local/state/quickshell/jobs.json` (`scripts/jobs.py`), also when they
+  were started in a terminal. The System sheet lists them under its header.
+- Weekly maintenance (`Maintenance.qml`): when the PC starts or wakes up and
+  the last update is more than a week old, it runs right away, and looks for
+  vulnerabilities on the way. An audit runs on its own when the running
+  system is another one (restart after an update, `nixos-rebuild switch`), so
+  the score is the new system's, or when the last one is over a day old (a PC
+  that never sleeps looks every hour). It waits for the
+  network and for the session to be unlocked, because the update still asks
+  for the password (a password-less start would let anything that can write
+  `/etc/nixos` become root). A dismissed or failed update is not retried for
+  12 hours.
+- When an open island on the right needs the room, the center pill gives way
+  to the left together with the pills it pushes, and returns afterwards.
+- Media (in the center pill, `MediaSeg.qml`; `isola.player` picks the player):
+  while a player is open with a song, playing or paused, the pill shows the cover inside a progress ring,
+  title, artist and a small equalizer; a new track rolls in, a pause dims the
+  cover. Under the pointer previous, play and next take the equalizer's place
+  as the end of the pill (`Transport.qml`): one accent capsule as tall as the
+  pill glides between them. A click on the rest opens the media island, where
+  the position in the song is a round bar to drag (`SeekBar.qml`). The app
+  itself opens on its own workspace without taking the focus there.
+- With Spotify the media island has a lower half (`media/Browse.qml`), opened
+  with the button next to the player's name or by typing: the liked
+  songs as an accent card (`LikedCard.qml`), the user's playlists, and a search
+  through all songs. Enter or a click plays, handed to
+  the app over MPRIS (`OpenUri`). The lists come from Spotify's Web API
+  (`spotify.py`), which needs a client ID once: the island asks for it and
+  shows the steps, then signs in through the browser. An own client ID needs
+  Premium; the sign-in lasts 180 days. Client ID and tokens are in
+  `~/.local/state/isola/spotify.json`, readable by the user only.
+- Bell (in the center pill, between the weather and the media, `Super+N`) — the
+  notification center island: one stack per app (fan out with a click,
+  dismiss with the corner button), a click on a card runs its default
+  action. The bell shows the count, glows in the accent for anything
+  unseen and swings once per new notification; Do not disturb
+  (`Super+Ctrl+,`, persisted in `notifications-dnd`) keeps it quiet. There
+  are no popups.
+- System pill (CPU, RAM, GPU, link) — quick settings island, a control
+  center: the pill's load values grow into three rings (a click opens the
+  Activity sheet on that value), then Internet and Bluetooth, tiles for night
+  light, caffeine, do not disturb and the theme, volume and microphone, the
+  SYSTEM row, the AI provider, the current look, and a footer with the Google
+  account and the power actions. Whatever needs more room is a detail page
+  that slides in over the main one while the island springs to its height
+  (`qs ipc call quicksettings page net|bt|sound|look`); Escape or Backspace
+  goes back. The accent only marks what is on.
+  The Appearance page holds the look-and-feel settings (all persisted in
+  `~/.local/state/quickshell/` and re-applied on login):
+  - **Surface** — four looks for terminals, translucent apps and the
+    shell (`surface-set.sh`, values in `config/hypr/surfaces.lua`).
+    Under glass and blur, translucent windows (kitty, GTK) sit on the
+    pure base like the shell, black in dark and white in light (`scheme_base`
+    in `lib.sh`), so a black wallpaper stays black behind them; the theme
+    color comes in through the hyprglass tint:
+    - *Glass*: clear liquid glass, deliberately a bit experimental.
+      Barely blurred and more transparent, a faint dome that magnifies
+      what is behind, a wide lens rim that bends and stretches it into
+      rainbow fringes and mirrors the surroundings, vibrant colors, a lit
+      bevel and a focus light on the active window; it frosts where
+      other windows stack behind. The shell layer
+      uses the `contour` mask, so every pill and island gets its own rim
+      (`alpha` would put the edge effects on the bar layer's rectangle).
+    - *Blur*: frosted material in the spirit of Apple's: a deep, even
+      blur with the backdrop saturated (colors instead of gray mush), a
+      fine grain against banding and rainbow fringes along the
+      edges (chromatic aberration 4.5 on refraction 0.6, in an edge zone
+      of 8 % of the surface, so the bar pills only get a hairline); no
+      light - no edge glow, specular shine or lens dome. The shell uses
+      the same values as the windows (`layers.preset = "default"`).
+    - *Solid*: opaque, 4px accent frame on the active window and open
+      islands.
+    - *Flat*: opaque and frameless; inactive windows dim slightly instead.
+  - **Contrast** — for solid and flat: pure black/white surfaces vs. the
+    wallpaper color (`toggle-contrast.sh`)
+  - **Dark / light** — regenerates the matugen palette for the other
+    scheme and flips GTK, hyprglass and the shell (`toggle-theme.sh`)
+  - **CRT filter** — `toggle-crt.sh`: a CRT pass over the whole screen on
+    top of whatever theme and surface are picked, keeping their colors
+    (after vdawg-git/space_dots "Golden Era"). `config/hypr/crt.frag`
+    runs as Hyprland's screen shader: thresholded phosphor glow that only
+    spills into dark surroundings (bright pages stay readable), scanlines,
+    aperture grille, grain, vignette, rounded tube corners; its `AMBER`
+    constants bring back the amber phosphor of the original. It has no
+    barrel distortion (the hardware cursor would drift) and no `time`
+    uniform: animated grain needs `debug:damage_tracking = 0`, a full
+    redraw on every refresh. With tracking 1 any change redraws the whole
+    monitor, so the glow stays correct, and nothing is drawn while idle.
+    `crt_apply()` in `surfaces.lua` switches shader and tracking (start,
+    reload, every surface apply). Screenshots and screen sharing never
+    show the shader pass (Hyprland blocks it for screencopy).
+  - **Display scale** — GNOME-style whole-desktop scaling via the monitor
+    scale (`display-scale.sh`)
+  - **HDR** — chip in the display header (`toggle-hdr.sh`): `cm =
+    "hdredid"` (tone mapped to what the monitor reports) with 10-bit output. Hyprland's defaults for SDR content inside HDR looked off (white
+    at 80 nits, black lifted to 0.2 nits, piecewise sRGB decoding), so HDR
+    sets `sdr_eotf = "gamma22"`, `sdr_min_luminance = 0.005`,
+    `sdr_max_luminance = 250`. Off names srgb / 8 bit and the SDR defaults
+    explicitly (fields a rule leaves out keep their last value). Scale and
+    HDR share the one monitor rule, `display_apply()` in
+    `config/hypr/session.lua`. The scripts call it live, and
+    `hyprland.lua` on every load: a rebuild that changes the config makes
+    Hyprland reload it, and scale, HDR and colors stay as they were.
+    Fullscreen HDR apps switch on their own either way
+    (`render:cm_auto_hdr`)
+  - **Corners** — chip in the display header (`toggle-corners.sh`): rounded
+    screen corners like a laptop or phone display, drawn by the shell
+    (`ScreenCorners.qml`) as four tiny click-through overlay surfaces per
+    screen - no screen shader, no per-frame cost. Radius 40, concentric
+    with the windows (rounding 24 + outer gap 16); they spring in and out
+    and stay above fullscreen apps
+  - **Night light** — `hyprsunset` at 4000K (`Super+Ctrl+N`)
+  - **Caffeine** — pauses the idle lock (`Super+Ctrl+I`). To keep only the
+    sleep away while something runs, hold an inhibitor: `systemd-inhibit
+    --what=sleep <cmd>`. Screen and lock go on as usual, and the PC sleeps
+    once it is let go, if nobody is there
+- Screenshots: `Print` (region), `Shift+Print` (screen), `Super+Shift+S`;
+  screen recording toggle: `Super+R` / `Alt+Print`; the capture island in
+  the bar offers full/region and compressed/lossless for both. All of it
+  runs through `capture.sh`.
+- System (health pill, SYSTEM row in the quick settings; `SoftwareUpdate.qml`):
+  updates and security in one sheet. The ring shows a check mark when the
+  system is up to date, otherwise how many packages and flatpak apps an
+  update would bring, or how many vulnerable packages can be fixed here
+  (amber when the last update is over a week ago, red after 30 days); below
+  it the security score. On the right four tabs: Updates (old -> new),
+  Security (every vulnerable package with the way it gets fixed, then the
+  audit's other findings, `SecurityPanel.qml`), Programs, and all packages
+  including libraries, with a search over all of it.
+  `system-update.py check` looks for updates every three hours: it resolves
+  the flake inputs into a scratch lock file and compares a dry run of the
+  system with the installed closure, so inputs that moved without a new
+  package version do not count.
+- One run does everything (the round button, `system-update.py run` as the
+  transient user unit `system-update`):
+  1. `nix flake update`, then build the system as nixpkgs has it
+  2. scan that build for CVEs (`security-audit.py cves`)
+  3. look for fixes of what is left, trial-build them and build the system
+     with them (`security-fixes.py`, below)
+  4. ask for the password (polkit) and start `system-update.service` (root,
+     `modules/system-update.nix`): it evaluates as the owner of `/etc/nixos` (libgit2
+     rejects a foreign-owned repo for root; sudo only passes via `SUDO_UID`),
+     installs with `nix-env --set` + `switch-to-configuration boot` (never a
+     live switch, see below) and runs `flatpak update`
+  5. commit and push `flake.lock`, `security-fixes.json` and `patches/`
+  Steps 2 and 3 never stand in the way: a scan that fails, a fix that does
+  not build or a system that does not build with them means an update without
+  them. A notification says what changed and the button becomes **Restart**.
+  A failed or cancelled install restores all of these files.
+  The sheet and the health pill show the position in the whole process
+  (seven steps up to the restart) and how many of how many packages are
+  built. What is finished is kept for a day (`Progress`, with garbage
+  collection roots): after a dismissed password, a shutdown or a crash the
+  sheet says "Update paused" at that step, and **Continue** goes on from there
+  instead of starting over. **Pause** (pill, quick settings, sheet) works until
+  the password is given; a run paused by hand waits for the hand. **Start
+  over** in the sheet begins again with step 1 (`system-update.py start
+  --fresh`). While a system waits for a restart, `system-update.py preview`
+  tells what it brings compared with the booted one, also after a rebuild by
+  hand: packages, fixed vulnerabilities, score before and after. The sheet,
+  the reboot confirmation and the pill show it. A run that was cut off goes on by itself with the
+  next start or wake; a dismissed password waits for the click. While a run is
+  on, the gear of the system pill keeps turning (`SystemState.systemBusy`)
+  and the sheet shows its steps and live log. It asks for the password right
+  below the ring; a run started in the background gets the small prompt sheet
+  instead (see below). `qs ipc call update toggle|start` works from a script.
+- Security fixes ahead of nixpkgs (`security-fixes.py`): for every CVE that is known to be exploited or of
+  high or critical severity (CVSS >= 7.0) that the new system still has, and
+  that the AI review did not clear, in this order:
+  1. a newer release of the same series, or a patch, in nixpkgs staging or
+     master
+  2. the fix commits OSV names, or commits that name the CVE, in the
+     project's official repository (`REPOS`, or where the package's source
+     comes from); if a commit does not apply, its copy on a release branch
+  3. only when that yields nothing, Claude Haiku looks for the commit. It
+     returns a reference and nothing else: the commit has to exist in the
+     official repository, and a second question has to confirm that the patch
+     fixes what the CVE describes
+  Programs that nixpkgs unpacks from the vendor's own build (Chrome, VS Code)
+  are not built but downloaded: the version nixpkgs staging or master has, or
+  else the vendor's newest release from the address nixpkgs uses (Chrome's
+  version API, GitHub releases), with a pinned hash and a check that it
+  starts. Libraries are never taken as binaries. To be replaceable, such a
+  program has to be installed as `pkgs.<name>`; overrides go into an overlay.
+  Every fix is built once before the update relies on it (at most 30 minutes
+  per package) and must still offer the library names, symbols and programs
+  the installed one has, because the rest of the system is not rebuilt. If a
+  newer release fails that, patches for the installed version get a try.
+  If the installed release turns out to contain the fix already (CVE entries
+  often name one version too many), the CVE is noted as a false alarm and
+  leaves the audit. Kernel, compilers, browsers built from source and other huge packages are
+  never built here, only reported. `security-fixes.py routes` prints how each package gets
+  fixed. A grafted package keeps its store name (replacing needs equal path
+  lengths), so `nix` and vulnix show the old version; the real one is in
+  `/etc/security-fixes.json` and in the sheet.
+  Off switch: `security.builtFixes.enable = false`.
+- Password prompts (`modules/auth/AuthPrompt.qml`): Quickshell is the
+  session's polkit agent, so everything that needs root asks in the shell's
+  own look, with the lock screen's password pill. Only one agent can serve a
+  session (`qs log | grep "polkit agent"` tells whether the shell has the
+  place); in a terminal `sudo` and `pkttyagent` work without it.
+- Security audit (Security tab of the System sheet; the round button on the
+  score runs one without an update or a password). Long lists have a scroll
+  pill in the right margin (`ScrollPill.qml`: faint at rest, stronger while
+  scrolling, draggable, a click beside it pages). The score is 100 minus 12 per issue, 4 per warning, and for
+  the CVE scan 3 per critical and 1 per high package (capped at 30), plus 15
+  per package with a CVE that attackers are known to use. `security-audit.py` runs unprivileged checks (Secure
+  Boot, disk encryption, firewall and exposed ports (listeners that the
+  firewall also lets in, read from the evaluated config), SSH, Bluetooth,
+  password-less root paths, Nix daemon settings, key and config modes,
+  stray secrets, world-writable files, idle lock, update age, flatpak
+  sandboxes) plus a CVE scan of everything installed through Nix (vulnix
+  over the runtime closures of the system, home-manager and nix-env
+  profiles - build-time-only inputs are left out), scores the result
+  and keeps the last five audits in `~/.local/state/quickshell/audits/`.
+  vulnix matches on name and version only, so a fix nixpkgs backports as
+  a patch (glibc gets its whole release branch that way) still shows up.
+  The audit therefore reads each finding's patch inputs and looks for the
+  flagged CVE ids in their file names and contents (avahi ships
+  `CVE-2025-68468.patch`): a CVE named in a patch is listed as "patched in
+  nixpkgs" and not scored. Packages from the binary cache are registered
+  with Hydra's deriver, whose `.drv` never exists locally, so the audit
+  instantiates the system configuration and takes the derivation of the
+  same name from its closure; patch files that were never downloaded are
+  substituted. `config/vulnix-whitelist.toml` covers fixes and name
+  collisions by hand (each entry says why).
+  What is left goes through an AI review: Claude Haiku via the `claude`
+  CLI (the Claude subscription, no API key), run locked down (`--safe-mode
+  --restricted --strict-mcp-config`, only WebSearch/WebFetch, nothing
+  persisted). Per package it gets the CVE descriptions, the nixpkgs patches
+  with their headers, the build flags (configure/meson/cmake: is the
+  optional part a CVE is about built at all), the architectures the
+  installed copies are built for (ELF headers: Steam's runtime adds 32-bit
+  copies, so "32-bit only" is not dismissed blindly) and the other
+  installed versions of the name (`dbus-1` is a config directory, not
+  dbus 1), and returns affected / fixed / not applicable / unclear per
+  CVE with a reason. Only fixed or not applicable with high confidence
+  clears a CVE from the score ("Fixed or not affected" in the sheet); every
+  other verdict stays listed. Verdicts are cached in
+  `~/.local/state/quickshell/audit-ai.json` per package version, patch set
+  and architectures (unclear ones for 3 days, the rest for 30), so a run
+  only asks about what is new; the first full review takes about a minute
+  and a half. `security-audit.py run --no-ai` skips it.
+  `qs ipc call audit toggle|run|start` works from a script.
+  - How pressing a CVE is (`scripts/threats.py`): CVSS says what a hole could
+    do, not whether anybody uses it. Two public lists say that, both
+    downloaded whole once a day, so nobody learns what is installed: CISA's
+    known exploited vulnerabilities, and EPSS (how likely a CVE is to be
+    exploited within 30 days). One from CISA's list counts whatever its
+    score, raises a notification the first time it is seen, turns the shield
+    on the bar red, and is looked for by the fix search. The AI's word alone
+    does not clear it, nor does a patch only the AI vouches for: the fixed
+    release in its OSV record has to confirm it. Everything is sorted by this.
+  - The kernel is not in vulnix's database. Its developers file their own
+    CVEs, and OSV is asked with the running version (the one thing that is
+    sent). They hardly ever come with a CVSS score, so a kernel with open ones costs
+    one point, like a package of high severity.
+  - Packages with another name in the CVE database (`expat` is `libexpat`
+    there) are listed in `CPE` in `security-audit.py`. Zen and other browsers
+    built on Firefox are looked up by the version of their engine
+    (`platform.ini`).
+  - "Not covered" lists what the scan cannot see: programs that bring a
+    browser engine of their own, Flatpaks, and packages whose name the
+    database does not know (`cve-db`, a look into vulnix's database).
+  - The rules are tested: `nix build .#checks.x86_64-linux.security-audit`.
+- Passwords island (`isola.chrome.enable`, `Super+Shift+P`, key in the bar's
+  tools pill): the
+  Google passwords, read from Chrome's local synced copy by
+  `passwords.py` (keyring secret via `secret-tool`, read-only). Enter
+  copies the password for 30 s - the clipboard history watcher is paused
+  meanwhile and the clipboard wiped afterwards; Shift+Enter copies the
+  account, Tab reveals (mouse: left / right / middle click). Editing
+  stays in Chrome / passwords.google.com.
+- Icons: Papirus, `Papirus-Dark` on the dark scheme and `Papirus-Light` on
+  the light one (`theme-gtk.sh` writes `gtk-3.0/gtk-4.0/settings.ini` and
+  the gsettings key); the launcher uses `Papirus-Dark` via a Quickshell
+  pragma in `shell.qml`.
+- Known-good pin: 15 minutes after a boot, a generation that was booted,
+  reached the desktop and has no failed units is recorded in the
+  `known-good` system profile (last three kept). It shows up in the boot
+  menu as `NixOS [known-good]` and survives both the menu limit and the
+  GC, so a run of bad rebuilds cannot push out the last working system.
+  `systemctl start known-good` pins by hand; `journalctl -u known-good`
+  says why a boot was not pinned.
+- Secure Boot (`isola.secureBoot.enable`): signed boot images, with the
+  known-good pin still in the menu. Setup: [`secure-boot.md`](secure-boot.md).
+- Update with the button in the quick settings (above), or by hand: `nix flake update`, then `sudo nixos-rebuild boot` and reboot
+  instead of `switch`: updates on the rolling channel regularly
+  replace glibc or systemd, and a live switch then restarts nearly every
+  unit. Config-only changes still go through `switch`.
+- Changes to the user units or the uwsm environment need a re-login to fully
+  apply.

@@ -1,0 +1,64 @@
+/* =============================================================================
+ * Zen Browser's interface in the palette of the wallpaper (modules/zen.nix,
+ * which puts the @import of zen-colors.css in front; scripts/theme-zen.sh
+ * writes that file). Together with zen.widget.linux.transparency the sidebar,
+ * the toolbar and the gaps become a translucent panel that hyprglass draws its
+ * glass behind; text stays fully opaque. Pages keep their own background.
+ * ========================================================================== */
+
+:root {
+  /* Palette into Zen's own variables */
+  --zen-primary-color: var(--rice-accent) !important;
+  --zen-colors-primary: var(--rice-surface) !important;
+  --zen-colors-secondary: var(--rice-surface) !important;
+  --zen-colors-tertiary: var(--rice-bg) !important;
+  --zen-colors-border: color-mix(in srgb, var(--rice-text) 12%, transparent) !important;
+  --zen-branding-bg: var(--rice-bg) !important;
+  --zen-dialog-background: var(--rice-surface) !important;
+  --zen-urlbar-background: color-mix(in srgb, var(--rice-surface) 85%, transparent) !important;
+  --zen-toolbar-element-bg: color-mix(in srgb, var(--rice-text) 8%, transparent) !important;
+  --zen-toolbar-element-bg-hover: color-mix(in srgb, var(--rice-text) 14%, transparent) !important;
+  --toolbox-textcolor: var(--rice-text) !important;
+  --toolbar-color: var(--rice-text) !important;
+  --urlbar-box-text-color: var(--rice-text) !important;
+
+  /* Browser chrome background: terminal-like translucency (0.55) in glass
+   * mode, the opaque window color in solid mode (set by theme-zen.sh) */
+  --zen-main-browser-background: var(--rice-bg-glass) !important;
+  --zen-main-browser-background-toolbar: var(--rice-bg-glass) !important;
+  --zen-themed-toolbar-bg-transparent: transparent !important;
+  --zen-background-opacity: 0 !important;
+}
+
+/* Let the window background through: everything that Zen paints opaque
+ * between the window and the page becomes transparent */
+#zen-main-app-wrapper,
+#navigator-toolbox,
+#zen-sidebar-splitter,
+#zen-appcontent-wrapper,
+#tabbrowser-tabbox,
+#zen-tabbox-wrapper,
+.browserSidebarContainer,
+#zen-appcontent-navbar-wrapper {
+  background: transparent !important;
+}
+
+/* The page area behind pages that are themselves transparent (e.g.
+ * about:blank): a faint palette wash in glass mode, opaque in solid mode */
+.browserContainer {
+  background: var(--rice-bg-page) !important;
+}
+
+/* Quieter accent: the active tab / pinned essentials use a soft tint of
+ * the accent instead of a solid block */
+.tabbrowser-tab[selected] .tab-background,
+.zen-essentials-container .tabbrowser-tab[selected] .tab-background {
+  background: color-mix(in srgb, var(--rice-accent) 18%, transparent) !important;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--rice-accent) 35%, transparent) !important;
+}
+
+/* Rounded, frameless like the tiled windows */
+:root {
+  --zen-border-radius: 12px !important;
+  --zen-webview-border-radius: 12px !important;
+}

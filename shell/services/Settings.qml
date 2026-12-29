@@ -1,0 +1,38 @@
+pragma Singleton
+import QtQuick
+import Quickshell
+import Quickshell.Io
+
+// =============================================================================
+// What the system configuration says about the shell: the NixOS module writes
+// /etc/isola/settings.json from the isola.* options (modules/desktop.nix).
+// Every part here has a default, so the shell also runs without the file.
+// ISOLA_SETTINGS names another file, for development.
+// =============================================================================
+Singleton {
+    id: root
+
+    readonly property var values: {
+        try { return JSON.parse(file.text()) ?? {}; } catch (e) { return {}; }
+    }
+    // { city, latitude, longitude }; null hides the weather
+    readonly property var weather: values.weather ?? null
+    // AI workspace, launcher chats and the provider switch
+    readonly property bool ai: values.ai ?? false
+    // Passwords island (needs Chrome)
+    readonly property bool passwords: values.passwords ?? false
+    // Part of the name of the player the media pill follows; "" = any but browsers
+    readonly property string player: values.player ?? ""
+    // Apps with a workspace of their own: [{ key, label, workspace, icon, class, command }]
+    readonly property var apps: values.apps ?? []
+    // The app behind `player`, so the media island can show its icon and start it
+    readonly property var playerApp: player === "" ? null
+        : apps.find(a => a.command.toLowerCase().includes(player.toLowerCase())) ?? null
+
+    FileView {
+        id: file
+        path: Quickshell.env("ISOLA_SETTINGS") || "/etc/isola/settings.json"
+        blockLoading: true
+        printErrors: false
+    }
+}

@@ -1,0 +1,26 @@
+// =============================================================================
+// A short text whose characters roll when they change (clock, numbers): the
+// old one lifts away, the new one rises in, all others stand still. The font
+// is monospaced, so nothing around it shifts.
+// =============================================================================
+import QtQuick
+import "../theme"
+import "./lock"
+
+Row {
+    id: roll
+
+    property string text: ""
+    property color color: Theme.text
+    property font font
+
+    Repeater {
+        model: roll.text.length
+        RollingDigit {
+            required property int index
+            text: roll.text.charAt(index)
+            font: roll.font
+            color: roll.color
+        }
+    }
+}

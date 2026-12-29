@@ -1,0 +1,198 @@
+// =============================================================================
+// Dynamic Island base for overlays. The panel lives INSIDE the bar's own
+// window (parented into bar.overlayLayer), so the pill genuinely morphs into
+// the panel - no separate surface is stacked on top of the bar.
+//
+// Usage:  IslandPanel { host: bar.overlayLayer; panelWidth/panelHeight; ... }
+// Open:   toggle(bar.pillRect("name")) - pill rect in window coordinates
+// Keys:   Escape closes every island here (unaccepted key events bubble up
+//         from the island's focus item); islands only handle their extras.
+// =============================================================================
+import QtQuick
+import Quickshell
+import "../theme"
+
+Scope {
+    id: island
+
+    property int panelWidth: 400
+    property int panelHeight: 500
+    // Grow leftwards from the trigger pill (keep its right edge) instead of
+    // centering - for pills with neighbors to their right
+    property bool expandLeft: false
+    // false: the island keeps its own width even when the pill it grows out
+    // of is wider right now (the center pill while music plays)
+    property bool fitPill: true
+    // Layout whose children rise in one after the other on opening
+    property alias cascade: cas.target
+    property Item focusTarget: null
+    // Fullscreen layer inside the bar window that hosts all islands
+    property Item host: null
+    default property alias contentData: slot.data
+
+    property bool shown: false      // surface visible (scrim active)
+    property bool expanded: false   // drives the morph animation
+    property bool fading: false     // final crossfade of the box over the pill
+    // Opening or closing: the content fades in slower than it leaves. The
+    // morph itself runs on "smooth" both ways, without any overshoot.
+    property bool opening: false
+
+    // Trigger pill rectangle the box morphs out of and back onto
+    property rect originRect: Qt.rect(1910, 9, 40, 40)
+
+    // Where that pill rests. Differs from originRect when the island opens
+    // while its pill is still pushed aside by another one: the box leaves
+    // from where the pill is, but opens at and returns to its home.
+    property rect homeRect: Qt.rect(0, 0, 0, 0)
+
+    signal aboutToOpen()            // e.g. refresh data
+
+    // Geometry animations only run while this is true. openFrom() snaps the
+    // collapsed box onto the pill first (no animation) - otherwise the first
+    // open would visibly fly in from wherever the box last sat.
+    property bool animEnabled: false
+
+    function openFrom(r) {
+        animEnabled = false;
+        if (r !== undefined && r.width > 0) originRect = r;
+        unloadTimer.stop();
+        fadeTimer.stop();
+        fading = false;
+        aboutToOpen();
+        shown = true;
+        cas.arm();
+        Qt.callLater(() => {
+            animEnabled = true;
+            cas.start();
+            opening = true;
+            if (homeRect.width > 0) originRect = homeRect;
+            expanded = true;
+            if (focusTarget) focusTarget.forceActiveFocus();
+        });
+    }
+
+    function close() {
+        if (!shown) return;
+        opening = false;
+        expanded = false;
+        fadeTimer.restart();
+    }
+
+    function toggle(r) {
+        if (shown && expanded) close();
+        else openFrom(r);
+    }
+
+    Cascade { id: cas }
+
+    // Collapse sequence: the geometry springs back onto the pill rect;
+    // meanwhile the real pill is already restored underneath the opaque box
+    // (the shell keys hiddenPill off `expanded`, not `shown`). Once the box
+    // has landed it crossfades away over the identical pill - no hard swap.
+    Timer {
+        id: fadeTimer
+        // The smooth spring is within 3 % of the pill after ~125ms (it
+        // settles fully at 230ms), so the crossfade can start there
+        interval: 125
+        onTriggered: {
+            island.fading = true;
+            unloadTimer.restart();
+        }
+    }
+    Timer {
+        id: unloadTimer
+        interval: 90
+        onTriggered: {
+            island.shown = false;
+            island.fading = false;
+        }
+    }
+
+    Item {
+        id: surface
+        parent: island.host
+        width: parent ? parent.width : 0
+        height: parent ? parent.height : 0
+        visible: island.shown
+
+        // Invisible scrim: clicking outside the panel closes it. It starts
+        // below the bar strip so the other trigger pills stay clickable and
+        // switch islands directly (the box swallows its own clicks).
+        MouseArea {
+            anchors { left: parent.left; right: parent.right; bottom: parent.bottom; top: parent.top }
+            anchors.topMargin: Theme.barHeight
+            onClicked: island.close()
+        }
+
+        Rectangle {
+            id: box
+            // Content-driven width, by default never narrower than the
+            // trigger pill: the pill itself grows into the panel
+            readonly property real targetW: island.fitPill
+                ? Math.max(island.panelWidth, island.originRect.width) : island.panelWidth
+            readonly property real targetX: island.expandLeft
+                ? Math.max(10, island.originRect.x + island.originRect.width - targetW)
+                : Math.max(10, Math.min(
+                    island.originRect.x + island.originRect.width / 2 - targetW / 2,
+                    surface.width - targetW - 10))
+            // Keep the pill's own top margin to the screen edge
+            readonly property real targetY: island.originRect.y
+
+            x: island.expanded ? targetX : island.originRect.x
+            y: island.expanded ? targetY : island.originRect.y
+            width: island.expanded ? targetW : island.originRect.width
+            height: island.expanded ? island.panelHeight : island.originRect.height
+            radius: island.expanded ? Theme.islandRadius : height / 2
+            color: Theme.bg
+            opacity: island.fading ? 0 : 1
+            Behavior on opacity { NumberAnimation { duration: 80; easing.type: Easing.OutCubic } }
+            // Same frame as active windows (Hyprland active border); fades in
+            // with the expansion, the collapsed pill shape stays frameless.
+            // Only the solid surface has frames; glass, blur and flat don't.
+            border.width: island.expanded && Theme.framed ? 4 : 0
+            border.color: Theme.accent
+            clip: true
+            Behavior on border.width { NumberAnimation { duration: Theme.animBase; easing.type: Easing.OutCubic } }
+
+            // One spring for all of the geometry, so the box moves as one shape
+            Behavior on x { enabled: island.animEnabled; Spring { kind: "smooth" } }
+            Behavior on y { enabled: island.animEnabled; Spring { kind: "smooth" } }
+            Behavior on width { enabled: island.animEnabled; Spring { kind: "smooth" } }
+            Behavior on height { enabled: island.animEnabled; Spring { kind: "smooth" } }
+            Behavior on radius { enabled: island.animEnabled; Spring { kind: "smooth" } }
+
+            // Don't let clicks inside the panel fall through to the scrim
+            MouseArea { anchors.fill: parent; onClicked: {} }
+
+            Item {
+                id: slot
+                // Fixed target size: content never reflows during the morph,
+                // it is revealed by the growing (clipping) panel instead
+                width: box.targetW
+                height: island.panelHeight
+                // It also stands still on the screen while the box around it
+                // moves: the box uncovers it, nothing travels sideways
+                x: box.targetX - box.x
+                // The content materializes: it fades in while settling from
+                // slightly small at the top edge, and leaves quickly so the
+                // collapsing box doesn't drag it along
+                opacity: island.expanded ? 1 : 0
+                scale: island.expanded ? 1 : 0.94
+                transformOrigin: Item.Top
+
+                Behavior on opacity {
+                    NumberAnimation { duration: island.opening ? 120 : 60; easing.type: Easing.OutCubic }
+                }
+                Behavior on scale { enabled: island.animEnabled; Spring { kind: "smooth" } }
+
+                // Escape closes any island; other keys stay with the content
+                Keys.onPressed: ev => {
+                    if (ev.key === Qt.Key_Escape) {
+                        island.close();
+                        ev.accepted = true;
+                    }
+                }
+            }
+        }
+    }
+}

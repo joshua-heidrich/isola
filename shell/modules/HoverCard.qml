@@ -1,0 +1,62 @@
+// =============================================================================
+// HoverGlow for surfaces that are tall as well as wide (cards, big tiles): a
+// round pool of light under the pointer, cut off by the card's own outline.
+// First child of the card.
+// =============================================================================
+import QtQuick
+import QtQuick.Shapes
+import "../theme"
+
+Shape {
+    id: glow
+
+    // Whose hover counts: the item the MouseArea on top belongs to, when the
+    // light sits in a background of its own below it
+    property Item watch: parent
+    property real margin: 0
+    property bool active: true          // false: no light now
+    property bool onAccent: false       // the surface is filled: light it in white
+    property real reach: 210
+    property real strength: onAccent ? 0.48 : 0.33
+    property real radius: parent?.radius ?? 0
+    property bool lit: active && sense.lit
+
+    property real cx: 0
+    property real cy: 0
+    property point pointer: glow.mapFromItem(watch, sense.position)
+    function track() { if (lit) { cx = pointer.x; cy = pointer.y; } }
+    onPointerChanged: track()
+    onLitChanged: track()
+    Component.onCompleted: track()
+    Behavior on cx { enabled: glow.opacity > 0.05; NumberAnimation { duration: pressed ? 70 : 260; easing.type: Easing.OutCubic } }
+    Behavior on cy { enabled: glow.opacity > 0.05; NumberAnimation { duration: pressed ? 70 : 260; easing.type: Easing.OutCubic } }
+
+    property bool pressed: sense.pressed
+    HoverSense { id: sense; watch: glow.watch; margin: glow.margin }
+
+    function shade(a) {
+        const c = onAccent ? Qt.rgba(1, 1, 1, 1) : Theme.accent;
+        return Qt.rgba(c.r, c.g, c.b, a * strength);
+    }
+
+    anchors.fill: parent
+    opacity: !lit ? 0 : pressed ? 1 : 0.8
+    visible: opacity > 0
+    Behavior on opacity { NumberAnimation { duration: glow.lit ? Theme.animFast : 2 * Theme.animSheet; easing.type: Easing.OutCubic } }
+    preferredRendererType: Shape.CurveRenderer
+
+    ShapePath {
+        strokeColor: "transparent"
+        strokeWidth: -1
+        fillGradient: RadialGradient {
+            centerX: glow.cx; centerY: glow.cy; centerRadius: glow.reach
+            focalX: glow.cx; focalY: glow.cy
+            GradientStop { position: 0; color: glow.shade(1) }
+            GradientStop { position: 0.25; color: glow.shade(0.85) }
+            GradientStop { position: 0.5; color: glow.shade(0.5) }
+            GradientStop { position: 0.75; color: glow.shade(0.15) }
+            GradientStop { position: 1; color: glow.shade(0) }
+        }
+        PathRectangle { width: glow.width; height: glow.height; radius: Math.min(glow.radius, glow.width / 2, glow.height / 2) }
+    }
+}

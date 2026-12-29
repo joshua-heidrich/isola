@@ -1,0 +1,10 @@
+# matugen: derives the shell palette from the wallpaper's dominant color.
+# Run by theme-gen.sh as `matugen color hex <color> -m <dark|light>` (the
+# scheme follows ~/.local/state/quickshell/color-scheme); the template
+# below yields colors.json for Quickshell and the theme-apply.sh pipeline.
+
+[config]
+
+[templates.quickshell]
+input_path = "~/.config/matugen/templates/quickshell-colors.json"
+output_path = "~/.local/state/quickshell/colors.json"

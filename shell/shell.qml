@@ -1,0 +1,311 @@
+//@ pragma IconTheme Papirus-Dark
+// =============================================================================
+// Shell entry point (runs as the quickshell.service user unit, see modules/home.nix)
+// The pragma above picks the icon theme for Quickshell.iconPath (launcher).
+//
+// Architecture: one bar window (Bar) whose pills morph into Dynamic Island
+// panels (IslandPanel instances parented into the bar window): launcher /
+// clipboard (Launcher), quick settings (QuickSettings), power menu
+// (PowerMenu), notification center (NotificationCenter, from the
+// center pill's bell), calendar, weather, media, capture and passwords islands. The volume OSD
+// is inline in the center pill. Fullscreen modals on their own overlay
+// windows: wallpaper picker, power confirm, speed test, shortcuts sheet, the
+// Activity monitor and the System sheet (updates + security).
+// Maintenance runs the update on its own once a week. Shared state (load, toggles, recording, weather,
+// media player, AI provider, a running software update) lives in the SystemState singleton; colors, type
+// scale and animation tokens in Theme.
+//
+// Modal rule: only one overlay is open at a time (closeOverlays/modalToggle).
+// Islands close when the compositor moves focus elsewhere.
+//
+// IPC targets (qs ipc call <target> <function>):
+//   launcher       toggle | clipboard | grid | search <q> | launch <id>
+//   wallpaper      toggle
+//   power          toggle
+//   quicksettings  toggle | page <net|bt|sound|look> | confirm
+//   calendar       toggle
+//   weather        toggle
+//   media          toggle
+//   capture        toggle
+//   passwords      toggle | search <q>
+//   speedtest      toggle
+//   shortcuts      toggle
+//   activity       toggle
+//   audit          toggle | run | start   (System sheet, Security tab)
+//   update         toggle | start         (System sheet)
+//   auth           cancel   (an open password prompt)
+//   notifications  toggle | dnd | closeLatest | closeAll   (toggle: the center)
+//   ai             toggle | ask <prompt>
+// =============================================================================
+import QtQuick
+import Quickshell
+import Quickshell.Io
+import Quickshell.Wayland
+import Quickshell.Hyprland
+import "./theme"
+import "./modules"
+import "./modules/auth"
+
+ShellRoot {
+    id: root
+
+    Component.onCompleted: Quickshell.watchFiles = true
+
+    // AI pill/IPC open the active provider's terminal panel on workspace 11
+    readonly property string aiPanel: Theme.scripts + "/ai-panel.sh"
+
+    // ---- Modal behavior: only one overlay is open at a time.
+    // Island panels expand out of their trigger pill (bar.pillRect). ----
+    function closeOverlays(except) {
+        if (except !== launcher) launcher.close();
+        if (except !== quickSettings) quickSettings.close();
+        if (except !== notifCenter) notifCenter.close();
+        if (except !== wallpaperPicker) wallpaperPicker.shown = false;
+        if (except !== powerMenu) powerMenu.close();
+        if (except !== calendarPanel) calendarPanel.close();
+        if (except !== weatherPanel) weatherPanel.close();
+        if (except !== mediaPanel) mediaPanel.close();
+        if (except !== capturePanel) capturePanel.close();
+        if (except !== passwordsPanel) passwordsPanel.close();
+        if (except !== speedTest && speedTest.shown) speedTest.close();
+        if (except !== shortcuts && shortcuts.shown) shortcuts.close();
+        if (except !== monitor && monitor.shown) monitor.close();
+        if (except !== softwareUpdate && softwareUpdate.shown) softwareUpdate.close();
+    }
+    // `pill` names the trigger pill of an island; sheets have none
+    function modalToggle(p, pill) {
+        closeOverlays(p);
+        if (pill === undefined) { p.toggle(); return; }
+        p.homeRect = bar.pillHome(pill);
+        p.toggle(bar.pillRect(pill));
+    }
+    function launcherToggle() {
+        closeOverlays(launcher);
+        launcher.homeRect = bar.pillHome("center");
+        launcher.toggleApps(bar.pillRect("center"));
+    }
+
+    // True while any island is open (incl. the collapse animation)
+    readonly property bool islandOpen:
+        launcher.shown || powerMenu.shown || calendarPanel.shown
+        || weatherPanel.shown || mediaPanel.shown
+        || quickSettings.shown || capturePanel.shown || passwordsPanel.shown
+        || notifCenter.shown
+
+    Bar {
+        id: bar
+        overlayOpen: root.islandOpen
+        notifStore: notifStore
+        auditor: securityAudit
+        updater: softwareUpdate
+        onSystemRequested: root.modalToggle(softwareUpdate)
+        onSecurityRequested: { root.closeOverlays(softwareUpdate); softwareUpdate.toggleTab("security"); }
+        onLauncherRequested: root.launcherToggle()
+        onSettingsRequested: root.modalToggle(quickSettings, "right")
+        onCalendarRequested: root.modalToggle(calendarPanel, "center")
+        onWeatherRequested: root.modalToggle(weatherPanel, "center")
+        onMediaRequested: root.modalToggle(mediaPanel, "center")
+        onCaptureRequested: root.modalToggle(capturePanel, "capture")
+        onPasswordsRequested: root.modalToggle(passwordsPanel, "capture")
+        onShortcutsRequested: root.modalToggle(shortcuts)
+        onActivityRequested: root.modalToggle(monitor)
+        onNotificationsRequested: root.modalToggle(notifCenter, "center")
+        onDismissRequested: root.closeOverlays(null)
+
+        // The trigger pill hides while its island is EXPANDED. During the
+        // collapse it is restored underneath the still-opaque box, so the
+        // box's final crossfade lands on a fully visible pill (no flicker).
+        hiddenPill: launcher.expanded ? "center"
+            : (calendarPanel.expanded || weatherPanel.expanded) ? "center"
+            : mediaPanel.expanded ? "center"
+            : (capturePanel.expanded || passwordsPanel.expanded) ? "capture"
+            : (powerMenu.expanded || quickSettings.expanded) ? "right"
+            : notifCenter.expanded ? "center"
+            : ""
+        // The pills left of an open right island slide out of its way
+        rightIslandWidth: quickSettings.expanded ? quickSettings.panelWidth
+            : powerMenu.expanded ? powerMenu.panelWidth : 0
+        captureIslandWidth: capturePanel.expanded ? capturePanel.panelWidth
+            : passwordsPanel.expanded ? passwordsPanel.panelWidth : 0
+    }
+
+    Launcher {
+        id: launcher
+        host: bar.overlayLayer
+        onAskAi: prompt => Quickshell.execDetached(
+            prompt !== "" ? [root.aiPanel, prompt] : [root.aiPanel, "--new"])
+        onResumeAi: (sessionId, prompt) => Quickshell.execDetached(
+            prompt !== "" ? [root.aiPanel, "--resume", sessionId, prompt]
+                          : [root.aiPanel, "--resume", sessionId])
+    }
+
+    WallpaperPicker { id: wallpaperPicker }
+    PowerConfirm { id: powerConfirm; restartNote: softwareUpdate.gainLine }
+    PowerMenu {
+        id: powerMenu
+        host: bar.overlayLayer
+        onConfirmRequested: action => powerConfirm.open(action)
+    }
+    QuickSettings {
+        id: quickSettings
+        host: bar.overlayLayer
+        auditBackend: securityAudit
+        updateBackend: softwareUpdate
+        notifStore: notifStore
+        onActivityRequested: vital => { root.closeOverlays(monitor); if (!monitor.shown) monitor.toggle(); monitor.selectVital(vital); }
+        onSpeedtestRequested: root.modalToggle(speedTest)
+        onSystemRequested: root.modalToggle(softwareUpdate)
+        onConfirmRequested: action => powerConfirm.open(action)
+    }
+    CapturePanel { id: capturePanel; host: bar.overlayLayer }
+    PasswordsPanel { id: passwordsPanel; host: bar.overlayLayer }
+    CalendarPanel { id: calendarPanel; host: bar.overlayLayer }
+    WeatherPanel { id: weatherPanel; host: bar.overlayLayer }
+    MediaPanel { id: mediaPanel; host: bar.overlayLayer }
+    NotificationStore { id: notifStore }   // data backend: center pill's bell + center
+    NotificationCenter { id: notifCenter; host: bar.overlayLayer; store: notifStore }
+    SpeedTest { id: speedTest }
+    Shortcuts { id: shortcuts }    // keyboard cheat sheet (SUPER+K)
+    Monitor { id: monitor }        // system monitor (CTRL SHIFT ESC)
+    SecurityAudit { id: securityAudit }   // audits and how vulnerabilities get fixed
+    SoftwareUpdate {               // System sheet: updates + security (health pill, quick settings)
+        id: softwareUpdate
+        auditor: securityAudit
+        auth: authPrompt
+        onRestartRequested: powerConfirm.open("reboot")
+        // Another agent's password dialog is a normal window: any overlay would cover it
+        onPasswordPending: root.closeOverlays(null)
+        onReturnRequested: { root.closeOverlays(softwareUpdate); softwareUpdate.open(); }
+    }
+    AuthPrompt {                   // polkit agent: password prompts of the whole session
+        id: authPrompt
+        updater: softwareUpdate
+        onPromptOpened: root.closeOverlays(null)
+    }
+    Maintenance { updater: softwareUpdate; auditor: securityAudit }   // weekly update, audits
+    ScreenCorners {}               // rounded screen corners (quick settings, DISPLAY chip)
+
+    // Close open islands when the compositor moves attention elsewhere
+    // (workspace switch or another window taking focus). A focus grab does
+    // not work here: the islands share the bar surface, which never takes
+    // toplevel focus, so the grab clears itself immediately.
+    // Tracked by window address (activewindowv2): the plain activewindow
+    // event also fires when the focused window merely changes its title -
+    // a music player does that after play/pause/skip, which closed the media
+    // island right after every click on its controls.
+    property string activeAddress: ""
+    Connections {
+        target: Hyprland
+        function onRawEvent(event) {
+            if (event.name === "workspace") {
+                if (root.islandOpen) root.closeOverlays(null);
+            } else if (event.name === "activewindowv2") {
+                // Empty = focus on nothing (e.g. the island's own overlay
+                // layer right after opening) - not a move to another window
+                const addr = event.data;
+                if (addr === "" || addr === root.activeAddress) return;
+                root.activeAddress = addr;
+                if (root.islandOpen) root.closeOverlays(null);
+            }
+        }
+    }
+
+    // ---- IPC for the Hyprland keybinds ----
+    IpcHandler {
+        target: "launcher"
+        function toggle(): void { root.launcherToggle(); }
+        function grid(): void { launcher.nextView(); }                     // debug: cycle the view
+        function search(q: string): void { launcher.setQuery(q); }          // debug
+        // debug: launch a desktop entry the way the launcher does
+        function launch(id: string): void {
+            const e = DesktopEntries.byId(id);
+            if (e) launcher.activate(e); else console.log("launcher: no entry " + id);
+        }
+        function clipboard(): void {
+            root.closeOverlays(launcher);
+            launcher.homeRect = bar.pillHome("center");
+            launcher.openClipboard(bar.pillRect("center"));
+        }
+    }
+    IpcHandler {
+        target: "wallpaper"
+        function toggle(): void { root.modalToggle(wallpaperPicker); }
+    }
+    IpcHandler {
+        target: "power"
+        function toggle(): void { root.modalToggle(powerMenu, "right"); }
+    }
+    IpcHandler {
+        target: "quicksettings"
+        function toggle(): void { root.modalToggle(quickSettings, "right"); }
+        // debug/scripting: detail page (net | bt | sound | look) / confirm overlay
+        function page(name: string): void { quickSettings.togglePage(name); }
+        function confirm(): void { powerConfirm.open("poweroff"); }
+    }
+    IpcHandler {
+        target: "calendar"
+        function toggle(): void { root.modalToggle(calendarPanel, "center"); }
+    }
+    IpcHandler {
+        target: "speedtest"
+        function toggle(): void { root.modalToggle(speedTest); }
+    }
+    IpcHandler {
+        target: "shortcuts"
+        function toggle(): void { root.modalToggle(shortcuts); }
+    }
+    IpcHandler {
+        target: "activity"
+        function toggle(): void { root.modalToggle(monitor); }
+        function vital(v: string): void { monitor.selectVital(v); }      // debug: switch the detail page
+    }
+    IpcHandler {
+        target: "audit"
+        function toggle(): void { root.closeOverlays(softwareUpdate); softwareUpdate.toggleTab("security"); }
+        function run(): void {
+            root.closeOverlays(softwareUpdate);
+            if (!softwareUpdate.shown || softwareUpdate.tab !== "security") softwareUpdate.toggleTab("security");
+            securityAudit.run();
+        }
+        function start(): void { securityAudit.run(); }   // in the background, like the quick settings button
+    }
+    IpcHandler {
+        target: "auth"
+        function cancel(): void { authPrompt.cancel(); }
+    }
+    IpcHandler {
+        target: "update"
+        function toggle(): void { root.modalToggle(softwareUpdate); }
+        function start(): void { softwareUpdate.start(false); }   // in the background, like the quick settings button
+        function pause(): void { softwareUpdate.pause(); }
+    }
+    IpcHandler {
+        target: "weather"
+        function toggle(): void { root.modalToggle(weatherPanel, "center"); }
+    }
+    IpcHandler {
+        target: "capture"
+        function toggle(): void { root.modalToggle(capturePanel, "capture"); }
+    }
+    IpcHandler {
+        target: "passwords"
+        function toggle(): void { root.modalToggle(passwordsPanel, "capture"); }
+        function search(q: string): void { passwordsPanel.setQuery(q); }   // debug
+    }
+    IpcHandler {
+        target: "media"
+        function toggle(): void { root.modalToggle(mediaPanel, "center"); }
+    }
+    IpcHandler {
+        target: "notifications"
+        function toggle(): void { root.modalToggle(notifCenter, "center"); }
+        function dnd(): void { notifStore.dnd = !notifStore.dnd; }
+        function closeLatest(): void { notifStore.closeLatest(); }
+        function closeAll(): void { notifStore.closeAll(); }
+    }
+    IpcHandler {
+        target: "ai"
+        function toggle(): void { Quickshell.execDetached([root.aiPanel]); }
+        function ask(prompt: string): void { Quickshell.execDetached([root.aiPanel, prompt]); }
+    }
+}

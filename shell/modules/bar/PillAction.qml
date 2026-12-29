@@ -1,0 +1,75 @@
+// =============================================================================
+// The state of a pill that is a button too: an icon with an optional number.
+// While the pill is hovered the icon turns into that of the action; under the
+// pointer both sit in an accent capsule as tall as the pill, the shape the
+// bar marks a workspace with. At the start of the pill the capsule is its cap
+// (`leftPad` reaches the edge). It lies around the content, so nothing moves.
+// =============================================================================
+import QtQuick
+import "../../theme"
+
+Item {
+    id: btn
+
+    property string icon: ""
+    property string label: ""
+    property string actionIcon: ""      // "" = no action right now, just the state
+    property color fg: Theme.text
+    property bool hinted: false         // the pill around it is hovered
+    property real pillHeight: 44
+    property real leftPad: 17
+    property real rightPad: 17
+    readonly property bool over: area.containsMouse
+    readonly property bool hot: actionIcon !== "" && over
+    readonly property bool offered: actionIcon !== "" && (hinted || over)
+    readonly property color ink: hot ? Theme.accentFg : fg
+    signal clicked()
+
+    // Room for a capsule instead of a circle around a lone icon
+    readonly property real side: label === "" && actionIcon !== "" ? 7 : 0
+    implicitWidth: row.implicitWidth + 2 * side
+    implicitHeight: row.implicitHeight
+
+    Rectangle {
+        id: capsule
+        anchors.verticalCenter: parent.verticalCenter
+        x: -btn.leftPad
+        width: btn.width + btn.leftPad + btn.rightPad
+        height: btn.pillHeight
+        radius: 999
+        color: Theme.accent
+        opacity: btn.hot ? 1 : 0
+        visible: opacity > 0
+        Behavior on opacity { NumberAnimation { duration: Theme.animBase; easing.type: Easing.OutCubic } }
+        scale: area.pressed ? 0.94 : 1
+        Behavior on scale { Spring { kind: "press" } }
+    }
+    component Label: Text {
+        color: btn.ink
+        Behavior on color { ColorAnimation { duration: Theme.animBase; easing.type: Easing.OutCubic } }
+        Behavior on opacity { NumberAnimation { duration: Theme.animFast; easing.type: Easing.OutCubic } }
+        font { family: Theme.font; pixelSize: Theme.fontSize + 1; bold: true }
+    }
+    Row {
+        id: row
+        x: btn.side
+        spacing: 11
+        // Both icons crossfade in place
+        Item {
+            implicitWidth: glyph.implicitWidth
+            implicitHeight: glyph.implicitHeight
+            Label { id: glyph; text: btn.icon; opacity: btn.offered ? 0 : 1 }
+            Label { anchors.centerIn: parent; text: btn.actionIcon; opacity: btn.offered ? 1 : 0 }
+        }
+        Label { text: btn.label; visible: text !== "" }
+    }
+    MouseArea {
+        id: area
+        anchors.fill: capsule
+        hoverEnabled: true
+        enabled: btn.actionIcon !== ""      // else the pill below takes the click
+        // A disabled MouseArea still sets its cursor
+        cursorShape: enabled ? Qt.PointingHandCursor : Qt.ArrowCursor
+        onClicked: btn.clicked()
+    }
+}

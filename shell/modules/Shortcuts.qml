@@ -1,0 +1,337 @@
+// =============================================================================
+// Keyboard shortcut sheet (SUPER+K, keyboard icon in the bar):
+// a fullscreen modal (ModalSheet) with every active Hyprland bind laid
+// out as an Apple-style cheat sheet - grouped cards in three columns,
+// keycaps right-aligned, one search field that filters the whole sheet
+// while you type. The data comes from keybindings-list.py, which reads
+// the bind lines of the Hyprland config.
+// Esc, a click on the scrim, or the IPC toggle closes it.
+// =============================================================================
+import QtQuick
+import QtQuick.Layouts
+import Quickshell
+import Quickshell.Io
+import Quickshell.Wayland
+import "../theme"
+
+Scope {
+    id: sc
+
+    property bool shown: false
+    property var sections: []       // [{title, rows: [{label, combos: [[key...]]}]}]
+    property string query: ""
+    readonly property int columnCount: 3
+
+    function toggle() { if (shown) close(); else open(); }
+    function open() {
+        query = "";
+        loader.running = true;      // re-read: the config may have changed
+        shown = true;
+    }
+    function close() { shown = false; }
+
+    Process {
+        id: loader
+        property string last: ""
+        running: true               // once at startup, so the first opening has it
+        command: ["python3", Theme.scripts + "/keybindings-list.py"]
+        stdout: StdioCollector {
+            onStreamFinished: {
+                // Unchanged: keep the cards, rebuilding them would make the
+                // sheet collapse for a moment while it opens
+                if (text === loader.last) return;
+                try { sc.sections = JSON.parse(text); loader.last = text; }
+                catch (e) { console.log("Shortcuts: could not parse bind list"); }
+            }
+        }
+    }
+
+    readonly property int total: sections.reduce((n, s) => n + s.rows.length, 0)
+
+    // Every query word has to appear somewhere in the row (label, keys or
+    // group title) - so "super shift screen" narrows down as expected
+    readonly property var filtered: {
+        const words = query.toLowerCase().split(/\s+/).filter(w => w !== "");
+        const out = [];
+        for (const s of sections) {
+            const rows = words.length === 0 ? s.rows : s.rows.filter(r => {
+                const hay = (s.title + " " + r.label + " "
+                    + r.combos.map(c => c.join(" ")).join(" ")).toLowerCase();
+                return words.every(w => hay.indexOf(w) !== -1);
+            });
+            if (rows.length > 0) out.push({ title: s.title, rows: rows });
+        }
+        return out;
+    }
+    readonly property int matching: filtered.reduce((n, s) => n + s.rows.length, 0)
+
+    // Greedy masonry: each group lands in the currently shortest column
+    readonly property var columns: {
+        const cols = [];
+        const heights = [];
+        for (let i = 0; i < columnCount; i++) { cols.push([]); heights.push(0); }
+        for (const s of filtered) {
+            let best = 0;
+            for (let i = 1; i < columnCount; i++)
+                if (heights[i] < heights[best]) best = i;
+            cols[best].push(s);
+            heights[best] += 3 + s.rows.length;   // header ≈ 3 rows
+        }
+        return cols;
+    }
+
+    LazyLoader {
+        active: sc.shown
+
+        ModalSheet {
+            id: win
+            WlrLayershell.namespace: "shortcuts"
+
+            readonly property color capBg: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.10)
+            readonly property color cardBg: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.05)
+            readonly property int pad: 44
+            readonly property int gap: 22
+            readonly property int colW: (sheetWidth - 2 * pad - (sc.columnCount - 1) * gap) / sc.columnCount
+
+            sheetWidth: Math.min(2000, width - 220)
+            sheetHeight: Math.min(height - 160,
+                header.implicitHeight + body.contentHeight + pad * 2 + 28)
+            onDismissed: sc.close()
+            onFocusRequested: search.takeFocus()
+
+            // ---- Header: eyebrow + title left, search pill right ----
+            RowLayout {
+                id: header
+                anchors { left: parent.left; right: parent.right; top: parent.top }
+                anchors.margins: win.pad
+                anchors.bottomMargin: 0
+                spacing: 24
+
+                ColumnLayout {
+                    spacing: 4
+                    Eyebrow { text: "KEYBOARD"; accent: true }
+                    Text {
+                        text: "Shortcuts"
+                        color: Theme.text
+                        font { family: Theme.font; pixelSize: Theme.fontDisplay; bold: true }
+                    }
+                    Text {
+                        text: sc.query === ""
+                            ? sc.total + " shortcuts"
+                            : (sc.matching === 0 ? "No match"
+                                : sc.matching + " of " + sc.total + " shortcuts")
+                        color: Theme.textDim
+                        font { family: Theme.font; pixelSize: Theme.islandFontSize - 3 }
+                    }
+                }
+
+                Item { Layout.fillWidth: true }
+
+                SearchPill {
+                    id: search
+                    Layout.alignment: Qt.AlignVCenter
+                    placeholder: "Search shortcuts…"
+                    onTextChanged: sc.query = text
+                    onKeyPressed: ev => {
+                        if (ev.key === Qt.Key_Escape) {
+                            if (sc.query !== "") search.clear();
+                            else sc.close();
+                            ev.accepted = true;
+                        }
+                    }
+                }
+            }
+
+            // ---- Body: three masonry columns of group cards ----
+            EdgeFade {
+                flickable: body
+                z: 1
+                anchors { left: body.left; right: body.right; bottom: body.bottom }
+            }
+            Flickable {
+                id: body
+                anchors {
+                    left: parent.left; right: parent.right
+                    top: header.bottom; bottom: parent.bottom
+                    leftMargin: win.pad; rightMargin: win.pad
+                    topMargin: 28; bottomMargin: win.pad
+                }
+                contentWidth: width
+                contentHeight: sc.matching === 0 ? 240 : cols.implicitHeight
+                clip: true
+                boundsBehavior: Flickable.StopAtBounds
+                flickableDirection: Flickable.VerticalFlick
+
+                // Top fade hint once the sheet is scrolled
+                Rectangle {
+                    parent: body
+                    anchors { left: parent.left; right: parent.right; top: parent.top }
+                    height: 36
+                    z: 10
+                    opacity: body.contentY > 4 ? 1 : 0
+                    Behavior on opacity { NumberAnimation { duration: Theme.animFast; easing.type: Easing.OutCubic } }
+                    gradient: Gradient {
+                        GradientStop { position: 0.0; color: Qt.rgba(Theme.base.r, Theme.base.g, Theme.base.b, 0.9) }
+                        GradientStop { position: 1.0; color: "transparent" }
+                    }
+                }
+
+                RowLayout {
+                    id: cols
+                    width: body.width
+                    spacing: win.gap
+
+                    Repeater {
+                        model: sc.columns
+                        delegate: ColumnLayout {
+                            id: column
+                            required property var modelData
+                            Layout.preferredWidth: win.colW
+                            Layout.maximumWidth: win.colW
+                            Layout.alignment: Qt.AlignTop
+                            spacing: win.gap
+
+                            Repeater {
+                                model: column.modelData
+                                delegate: Rectangle {
+                                    id: card
+                                    required property var modelData
+                                    Layout.fillWidth: true
+                                    implicitHeight: cardCol.implicitHeight + 40
+                                    radius: 22
+                                    color: win.cardBg
+
+                                    ColumnLayout {
+                                        id: cardCol
+                                        anchors {
+                                            left: parent.left; right: parent.right
+                                            top: parent.top
+                                            leftMargin: 22; rightMargin: 22; topMargin: 20
+                                        }
+                                        spacing: 2
+
+                                        Eyebrow {
+                                            text: card.modelData.title.toUpperCase()
+                                            accent: true
+                                            Layout.bottomMargin: 8
+                                        }
+
+                                        Repeater {
+                                            model: card.modelData.rows
+                                            delegate: Item {
+                                                id: row
+                                                required property var modelData
+                                                Layout.fillWidth: true
+                                                implicitHeight: Math.max(40, combosRow.implicitHeight + 8)
+
+                                                HoverField { anchors.leftMargin: -10; anchors.rightMargin: -10; radius: 12 }
+
+                                                RowLayout {
+                                                    anchors.fill: parent
+                                                    spacing: 14
+
+                                                    Text {
+                                                        Layout.fillWidth: true
+                                                        text: row.modelData.label
+                                                        color: Theme.text
+                                                        font { family: Theme.font; pixelSize: Theme.islandFontSize - 2 }
+                                                        elide: Text.ElideRight
+                                                    }
+
+                                                    // Alternatives sit on one row, divided by a dim slash
+                                                    Row {
+                                                        id: combosRow
+                                                        spacing: 8
+                                                        Layout.alignment: Qt.AlignVCenter
+
+                                                        Repeater {
+                                                            model: row.modelData.combos
+                                                            delegate: Row {
+                                                                id: combo
+                                                                required property var modelData
+                                                                required property int index
+                                                                spacing: 8
+
+                                                                Text {
+                                                                    visible: combo.index > 0
+                                                                    anchors.verticalCenter: parent.verticalCenter
+                                                                    text: "/"
+                                                                    color: Theme.textDim
+                                                                    font { family: Theme.font; pixelSize: 14 }
+                                                                }
+                                                                Row {
+                                                                    spacing: 4
+                                                                    Repeater {
+                                                                        model: combo.modelData
+                                                                        delegate: Rectangle {
+                                                                            id: cap
+                                                                            required property string modelData
+                                                                            required property int index
+                                                                            readonly property bool isKey: index === combo.modelData.length - 1
+                                                                            width: capText.implicitWidth + 18
+                                                                            height: 30
+                                                                            radius: 8
+                                                                            color: win.capBg
+
+                                                                            // Keycap lip
+                                                                            Rectangle {
+                                                                                anchors { left: parent.left; right: parent.right; bottom: parent.bottom }
+                                                                                anchors.leftMargin: 1; anchors.rightMargin: 1
+                                                                                height: 2
+                                                                                radius: 2
+                                                                                color: win.capBg
+                                                                            }
+                                                                            Text {
+                                                                                id: capText
+                                                                                anchors.centerIn: parent
+                                                                                anchors.verticalCenterOffset: -1
+                                                                                text: cap.modelData
+                                                                                color: cap.isKey ? Theme.text : Theme.textDim
+                                                                                font {
+                                                                                    family: Theme.font
+                                                                                    pixelSize: 13
+                                                                                    bold: cap.isKey
+                                                                                    letterSpacing: 0.5
+                                                                                }
+                                                                            }
+                                                                        }
+                                                                    }
+                                                                }
+                                                            }
+                                                        }
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+
+                // Empty state
+                Item {
+                    anchors.fill: parent
+                    visible: sc.matching === 0
+                    Column {
+                        anchors.centerIn: parent
+                        spacing: 10
+                        Text {
+                            anchors.horizontalCenter: parent.horizontalCenter
+                            text: "󰌌"
+                            color: Theme.textDim
+                            font { family: Theme.font; pixelSize: 56 }
+                        }
+                        Text {
+                            anchors.horizontalCenter: parent.horizontalCenter
+                            text: "Nothing matches “" + sc.query + "”"
+                            color: Theme.textDim
+                            font { family: Theme.font; pixelSize: Theme.fontBody }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

@@ -1,0 +1,72 @@
+# vulnix whitelist for security-audit.py (Audit sheet). vulnix matches CVE
+# entries by package name and version only, so it cannot tell bolt (the
+# Thunderbolt daemon) from Bolt CMS, nor see the CVE patches nixpkgs applies
+# without bumping a version.
+#
+# Rules for this file, so that it cannot hide a real vulnerability later:
+#   1. Every entry lists the exact CVE ids it covers (`cve = [...]`). vulnix
+#      applies an entry only to those ids - any NEW CVE for the same package
+#      shows up in the audit again, even if it is another name collision.
+#      Never add an entry without a `cve` list.
+#   2. Every entry expires (`until`). After that date it is ignored and the
+#      finding returns, which forces a re-check instead of silent decay.
+#   3. Every entry says why (`comment`), so the re-check is quick.
+#   4. Only packages that are actually installed are listed; the audit scans
+#      the runtime closure, build-time inputs never appear.
+
+# ---- Name collisions: the CVE belongs to a different project ----
+["bolt"]
+cve = ["CVE-2021-27367", "CVE-2022-31321", "CVE-2023-5214", "CVE-2025-34086"]
+until = "2027-03-31"
+comment = "Thunderbolt daemon bolt; these are Bolt CMS and Puppet Bolt"
+["git"]
+cve = ["CVE-2021-21684", "CVE-2022-30947", "CVE-2022-36882", "CVE-2022-36883", "CVE-2022-36884", "CVE-2022-38663"]
+until = "2027-03-31"
+comment = "all six are the Jenkins Git plugin"
+["kitty"]
+cve = ["CVE-2023-48795", "CVE-2024-23749", "CVE-2024-25003", "CVE-2024-25004"]
+until = "2027-03-31"
+comment = "kitty terminal; these are KiTTY, the PuTTY fork for Windows (incl. its Terrapin SSH entry)"
+["orc"]
+cve = ["CVE-2025-47436"]
+until = "2027-03-31"
+comment = "GStreamer's orc; the CVE is Apache ORC"
+["snappy"]
+cve = ["CVE-2023-28115", "CVE-2023-41330"]
+until = "2027-03-31"
+comment = "Google snappy compression; these are the PHP knp-snappy library"
+["zlib"]
+cve = ["CVE-2023-6992", "CVE-2026-27820"]
+until = "2027-03-31"
+comment = "Cloudflare's zlib fork and the Ruby zlib binding, not madler/zlib"
+
+# ---- Distribution-specific ----
+["avahi"]
+cve = ["CVE-2021-26720"]
+until = "2027-03-31"
+comment = "a Debian if-up.d script that nixpkgs does not ship"
+
+# ---- Patched in nixpkgs without a version bump ----
+["libssh2-1.11.1"]
+cve = ["CVE-2025-15661", "CVE-2026-55199", "CVE-2026-55200", "CVE-2026-58050", "CVE-2026-58051",
+       "CVE-2026-66032", "CVE-2026-66033", "CVE-2026-66034", "CVE-2026-66035", "CVE-2026-7598"]
+until = "2026-12-31"
+comment = "nixpkgs applies the ten upstream CVE patches to 1.11.1"
+["gzip-1.14"]
+cve = ["CVE-2026-41991", "CVE-2026-41992"]
+until = "2026-12-31"
+comment = "nixpkgs applies both upstream patches to 1.14"
+
+# ---- NVD version ranges that contradict the advisory ----
+["perl-5.42.3"]
+cve = ["CVE-2026-8376", "CVE-2026-13221", "CVE-2026-57432", "CVE-2026-4176"]
+until = "2027-03-31"
+comment = "the advisories name 5.42.3 as the fixed release of the 5.42 line"
+["perl-5.42.3-env"]
+cve = ["CVE-2026-8376", "CVE-2026-13221", "CVE-2026-57432", "CVE-2026-4176"]
+until = "2027-03-31"
+comment = "see perl-5.42.3"
+["libmicrohttpd-1.0.6"]
+cve = ["CVE-2025-59777", "CVE-2025-62689"]
+until = "2027-03-31"
+comment = "both CVEs affect 1.0.2 and earlier"

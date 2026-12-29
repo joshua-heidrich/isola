@@ -1,0 +1,53 @@
+// =============================================================================
+// Icon-grid cell of the launcher: app icon over its name, on a
+// lit field while it is the current cell (pointer or arrow keys). Shared by the plain icon grid and
+// the grid by category. The owner sizes it and supplies the DesktopEntry.
+// =============================================================================
+import QtQuick
+import QtQuick.Layouts
+import Quickshell
+import "../../theme"
+import ".."
+
+Item {
+    id: cell
+
+    property var entry: null       // DesktopEntry
+    property bool current: false
+    signal hoverEntered()
+    signal activated()
+
+    HoverField { selection: true; active: cell.current; anchors.margins: 5; radius: 16; reach: 110 }
+
+    HoverHandler { onHoveredChanged: if (hovered) cell.hoverEntered() }
+    TapHandler { onTapped: cell.activated() }
+
+    ColumnLayout {
+        anchors.centerIn: parent
+        width: parent.width - 20
+        spacing: 8
+
+        Image {
+            Layout.alignment: Qt.AlignHCenter
+            Layout.preferredWidth: 52
+            Layout.preferredHeight: 52
+            sourceSize.width: 104
+            sourceSize.height: 104
+            fillMode: Image.PreserveAspectFit
+            asynchronous: true
+            source: cell.entry?.icon
+                ? Quickshell.iconPath(cell.entry.icon, "application-x-executable")
+                : ""
+        }
+        Text {
+            Layout.fillWidth: true
+            text: cell.entry?.name ?? ""
+            color: cell.current ? Theme.text : Theme.textDim
+            Behavior on color { ColorAnimation { duration: Theme.animFast; easing.type: Easing.OutCubic } }
+            font { family: Theme.font; pixelSize: Theme.islandFontSize - 5 }
+            elide: Text.ElideRight
+            horizontalAlignment: Text.AlignHCenter
+            maximumLineCount: 1
+        }
+    }
+}

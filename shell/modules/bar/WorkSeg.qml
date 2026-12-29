@@ -1,0 +1,195 @@
+// =============================================================================
+// Content of the health pill: a state icon with an optional number, and a
+// second icon with a value behind it. No words - the icons and their colors
+// carry the state. While `busy` the activity slides in before them, with an
+// icon and a word for what is going on; the state stays readable next to it.
+// The progress itself fills the whole pill behind (ProgressFill.qml). With
+// `waiting` (password dialog) the activity's icon pulses. The first state icon
+// is a button (PillAction.qml): one action, the one for what is under way. A
+// click beside it opens something.
+// =============================================================================
+import QtQuick
+import "../../theme"
+
+Rectangle {
+    id: seg
+
+    property string icon: ""
+    property string label: ""
+    // What is going on right now, only shown while busy
+    property string activityIcon: ""
+    property string activity: ""
+    property string count: ""         // "2/5" behind it
+    // Position in the whole process, as dots: there from the first step to
+    // the last, also while it rests (paused, waiting for a restart)
+    property int steps: 0
+    property int step: 0
+    property color stepColor: Theme.accent
+    // A second value behind the label, in its own color
+    property string tailIcon: ""
+    property string tail: ""
+    property color tailFg: Theme.text
+    property color fg: Theme.text
+    property bool busy: false
+    property bool waiting: false
+    // What the first icon turns into under the pointer; "" = not clickable now
+    property string actionIcon: ""
+    property real edge: 8     // room between this and the pill's outline (GroupPill)
+    signal clicked()          // on the text
+    signal acted()
+    signal tailClicked()
+
+    radius: 999
+    color: "transparent"
+    anchors.verticalCenter: parent.verticalCenter
+    implicitHeight: row.implicitHeight + 20
+    implicitWidth: row.implicitWidth + 32
+    Behavior on implicitWidth { NumberAnimation { duration: Theme.animFast; easing.type: Easing.OutCubic } }
+
+    // Below the button: a click on the rest
+    MouseArea {
+        id: area
+        anchors.fill: parent
+        hoverEnabled: true
+        onClicked: ev => seg.tail !== "" && ev.x > row.x + tailGlyph.x ? seg.tailClicked() : seg.clicked()
+    }
+    // The button has an area of its own on top
+    readonly property bool hovered: area.containsMouse || button.over
+
+    Row {
+        id: row
+        anchors.centerIn: parent
+        spacing: 11
+
+        Item {
+            id: act
+            // Keeps the last words while it slides out
+            property string icon: ""
+            property string text: ""
+            property string count: ""
+            function take() { if (seg.busy) { icon = seg.activityIcon; text = seg.activity; count = seg.count; } }
+            Connections {
+                target: seg
+                function onBusyChanged() { act.take(); }
+                function onActivityChanged() { act.take(); }
+                function onCountChanged() { act.take(); }
+                function onActivityIconChanged() { act.take(); }
+            }
+            Component.onCompleted: take()
+
+            anchors.verticalCenter: parent.verticalCenter
+            implicitWidth: seg.busy ? actRow.implicitWidth : 0
+            implicitHeight: actRow.implicitHeight
+            width: implicitWidth
+            clip: true
+            opacity: seg.busy ? 1 : 0
+            visible: width > 0.5
+            Behavior on implicitWidth { NumberAnimation { duration: Theme.animSheet; easing.type: Easing.OutCubic } }
+            Behavior on opacity { NumberAnimation { duration: Theme.animSheet; easing.type: Easing.OutCubic } }
+
+            Row {
+                id: actRow
+                spacing: 10
+                Text {
+                    id: actGlyph
+                    anchors.verticalCenter: parent.verticalCenter
+                    text: act.icon
+                    color: Theme.accent
+                    font { family: Theme.font; pixelSize: Theme.fontSize + 1 }
+                    SequentialAnimation on opacity {
+                        running: seg.waiting
+                        loops: Animation.Infinite
+                        onStopped: actGlyph.opacity = 1
+                        NumberAnimation { to: 0.35; duration: 800; easing.type: Easing.InOutQuad }
+                        NumberAnimation { to: 1; duration: 800; easing.type: Easing.InOutQuad }
+                    }
+                }
+                Text {
+                    anchors.verticalCenter: parent.verticalCenter
+                    text: act.text
+                    color: Theme.text
+                    font { family: Theme.font; pixelSize: Theme.fontSize + 1; bold: true }
+                }
+                Text {
+                    anchors.verticalCenter: parent.verticalCenter
+                    visible: text !== ""
+                    text: act.count
+                    color: Theme.text
+                    font { family: Theme.font; pixelSize: Theme.fontSize; bold: true }
+                }
+            }
+        }
+        Item {
+            id: dots
+            property int n: 0                // stays while it slides out
+            readonly property int want: seg.steps
+            onWantChanged: if (want > 0) n = want
+            Component.onCompleted: n = want
+            anchors.verticalCenter: parent.verticalCenter
+            implicitWidth: seg.steps > 0 ? dotRow.implicitWidth + 12 : 0     // clear of the capsule around the button
+            implicitHeight: 6
+            width: implicitWidth
+            clip: true
+            opacity: seg.steps > 0 ? 1 : 0
+            visible: width > 0.5
+            Behavior on implicitWidth { NumberAnimation { duration: Theme.animSheet; easing.type: Easing.OutCubic } }
+            Behavior on opacity { NumberAnimation { duration: Theme.animSheet; easing.type: Easing.OutCubic } }
+            Row {
+                id: dotRow
+                spacing: 5
+                Repeater {
+                    model: dots.n
+                    Rectangle {
+                        required property int index
+                        width: index === seg.step ? 16 : 6
+                        height: 6
+                        radius: 3
+                        color: index === seg.step ? seg.stepColor : index < seg.step ? Theme.accent
+                            : Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.28)
+                        Behavior on width { Spring { kind: "snappy" } }
+                        Behavior on color { ColorAnimation { duration: Theme.animSheet } }
+                    }
+                }
+            }
+        }
+        PillAction {
+            id: button
+            icon: seg.icon
+            label: seg.label
+            actionIcon: seg.actionIcon
+            fg: seg.fg
+            hinted: seg.hovered
+            pillHeight: seg.height
+            // First in the pill: up to the pill's own edge
+            leftPad: act.visible || dots.visible ? 17 : row.x + seg.edge
+            onClicked: seg.acted()
+        }
+        // The process and what it is about on one side, the second value on
+        // the other
+        Rectangle {
+            anchors.verticalCenter: parent.verticalCenter
+            visible: seg.tail !== ""
+            opacity: button.hot ? 0 : 1      // the capsule reaches over it
+            Behavior on opacity { NumberAnimation { duration: Theme.animFast; easing.type: Easing.OutCubic } }
+            width: 1.5
+            height: 18
+            radius: 1
+            color: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.25)
+        }
+        Text {
+            id: tailGlyph
+            visible: seg.tail !== ""
+            text: seg.tailIcon
+            color: seg.tailFg
+            Behavior on color { ColorAnimation { duration: Theme.animBase; easing.type: Easing.OutCubic } }
+            font { family: Theme.font; pixelSize: Theme.fontSize + 1; bold: true }
+        }
+        Text {
+            text: seg.tail
+            visible: text !== ""
+            color: seg.tailFg
+            Behavior on color { ColorAnimation { duration: Theme.animBase; easing.type: Easing.OutCubic } }
+            font { family: Theme.font; pixelSize: Theme.fontSize + 1; bold: true }
+        }
+    }
+}

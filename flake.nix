@@ -1,0 +1,61 @@
+{
+  description = "Isola - a NixOS desktop of dynamic islands";
+
+  inputs = {
+    nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
+    home-manager.url = "github:nix-community/home-manager";
+    home-manager.inputs.nixpkgs.follows = "nixpkgs";
+    # Signs the boot images (isola.secureBoot.enable)
+    lanzaboote.url = "github:nix-community/lanzaboote/v1.1.0";
+    lanzaboote.inputs.nixpkgs.follows = "nixpkgs";
+  };
+
+  outputs = { self, nixpkgs, home-manager, lanzaboote }:
+  let
+    system = "x86_64-linux";
+    pkgs = nixpkgs.legacyPackages.${system};
+    desktop = part: import ./tests/desktop.nix { inherit pkgs part; isola = self.nixosModules.default; };
+    greeter = scenario: import ./tests/greeter.nix { inherit pkgs scenario; };
+  in {
+    # The desktop. Options: modules/default.nix
+    nixosModules.default = {
+      imports = [
+        home-manager.nixosModules.home-manager
+        lanzaboote.nixosModules.lanzaboote
+        (import ./modules/secure-boot.nix { inherit lanzaboote; })
+        ./modules
+      ];
+    };
+
+    # nix flake init -t github:joshua-heidrich/isola
+    templates.default = {
+      path = ./template;
+      description = "A NixOS system with the Isola desktop";
+    };
+
+    # nix run .#demo: the desktop in a window, user and password "demo"
+    nixosConfigurations.demo = nixpkgs.lib.nixosSystem {
+      inherit system;
+      modules = [ self.nixosModules.default ./tests/demo.nix ];
+    };
+    apps.${system}.demo = {
+      type = "app";
+      program = "${self.nixosConfigurations.demo.config.system.build.vm}/bin/run-isola-vm";
+    };
+
+    checks.${system} = {
+      desktop-islands = desktop "islands";
+      desktop-sheets = desktop "sheets";
+      # What the options turn into, without a VM
+      options = import ./tests/options.nix { inherit nixpkgs pkgs; isola = self.nixosModules.default; };
+      # The rules by which vulnerabilities count, without network or VM
+      security-audit = pkgs.runCommand "security-audit-test" { } ''
+        HOME=$TMPDIR ${pkgs.python3}/bin/python3 ${./tests/security-audit.py} ${./scripts} && touch $out
+      '';
+      udp-counter = import ./tests/udp-counter.nix { inherit pkgs; };
+      greeter = greeter "login";
+      greeter-fallback = greeter "fallback";
+      greeter-gnome = greeter "gnome";
+    };
+  };
+}

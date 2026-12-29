@@ -1,0 +1,63 @@
+#!/usr/bin/env bash
+# Surface look for windows and the shell (Quick Settings > Appearance):
+#   surface-set.sh glass|blur|solid|flat   switch
+#   surface-set.sh apply                   re-apply the saved mode (login,
+#                                          contrast toggle, after a reload)
+# State: ~/.local/state/quickshell/surface-mode (Theme.qml watches it).
+#   glass  clear liquid glass, kitty background_opacity 0.36 on pure base
+#   blur   frosted glass, kitty background_opacity 0.55 on pure base
+#   solid  opaque, 4px accent frame on active windows and open islands
+#   flat   opaque, frameless
+# The Hyprland side (hyprglass values, border, dimming) lives in
+# config/hypr/surfaces.lua; kitty picks its opacity up live via SIGUSR1
+# (dynamic_background_opacity).
+set -euo pipefail
+. "$HOME/.config/isola/scripts/lib.sh"
+
+MODE_CONF="$HOME/.local/state/theme/kitty-mode.conf"
+SURFACES="$HOME/.config/hypr/surfaces.lua"
+mkdir -p "$(dirname "$MODE_CONF")"
+
+arg=${1:-apply}
+case "$arg" in
+  apply) mode=$(state_get surface-mode blur) ;;
+  glass|blur|solid|flat) mode=$arg ;;
+  *) echo "usage: surface-set.sh glass|blur|solid|flat|apply" >&2; exit 2 ;;
+esac
+case "$mode" in glass|blur|solid|flat) ;; *) mode=blur ;; esac
+state_set surface-mode "$mode"
+
+hl_eval "dofile('$SURFACES') surface_apply('$mode')"
+
+case "$mode" in
+  glass)
+    # Clear glass shows more of what is behind; the glass dims bright
+    # spots itself (adaptive_dim in surfaces.lua). Pure base underneath
+    # (scheme_base, lib.sh): black stays black behind the terminal
+    printf 'background_opacity 0.36\nbackground #%s\n' "$(scheme_base)" > "$MODE_CONF"
+    ;;
+  blur)
+    printf 'background_opacity 0.55\nbackground #%s\n' "$(scheme_base)" > "$MODE_CONF"
+    ;;
+  *)
+    if [ "$(state_get contrast-mode high)" = "normal" ]; then
+      # Normal contrast: the wallpaper theme bg from kitty-colors.conf stays
+      printf 'background_opacity 1.0\n' > "$MODE_CONF"
+    else
+      # High contrast: pure black in dark mode, pure white in light (matches
+      # the shell base in Theme.qml). kitty-mode.conf is included after
+      # kitty-colors.conf, so this wins over the wallpaper bg.
+      [ "$(state_get color-scheme dark)" = "light" ] && SOLID_BG="#ffffff" || SOLID_BG="#000000"
+      printf 'background_opacity 1.0\nbackground %s\n' "$SOLID_BG" > "$MODE_CONF"
+    fi
+    ;;
+esac
+
+reload_kitty
+
+# On a real switch: regenerate the GTK palette (its translucency
+# follows the surface; theme-apply's own surface-set call is the
+# idempotent apply path)
+if [ "$arg" != "apply" ]; then
+  "$HOME/.config/isola/scripts/theme-apply.sh" >/dev/null 2>&1 || true
+fi

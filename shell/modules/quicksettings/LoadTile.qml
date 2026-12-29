@@ -1,0 +1,86 @@
+// CPU, RAM or GPU load as a ring with its icon in the middle - what the
+// system pill shows as numbers, grown up. Same colors as there (Theme.level).
+// The ring sweeps up from empty when the island opens. A click opens the
+// Activity sheet on this value.
+import QtQuick
+import QtQuick.Layouts
+import QtQuick.Shapes
+import "../../theme"
+import ".."
+
+Rectangle {
+    id: tile
+
+    property string icon: ""
+    property string label: ""
+    property int load: 0
+    property bool live: true            // false: island closed, ring empty
+    signal clicked()
+
+    readonly property color tone: Theme.level((load - 40) / 55)
+    property real shown: live ? load / 100 : 0
+    Behavior on shown { NumberAnimation { duration: tile.live ? 650 : 0; easing.type: Easing.OutCubic } }
+
+    Layout.fillWidth: true
+    Layout.preferredWidth: 1
+    implicitHeight: 80
+    radius: Theme.cardRadius
+    color: Theme.card
+    scale: area.pressed ? 0.96 : 1
+    Behavior on scale { Spring { kind: "press" } }
+    HoverGlow { reach: 130 }
+
+    RowLayout {
+        anchors.fill: parent
+        anchors.leftMargin: 14
+        anchors.rightMargin: 12
+        spacing: 13
+
+        Item {
+            id: ring
+            implicitWidth: 52
+            implicitHeight: 52
+            Shape {
+                anchors.fill: parent
+                preferredRendererType: Shape.CurveRenderer
+                ShapePath {
+                    strokeWidth: 5
+                    strokeColor: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.12)
+                    fillColor: "transparent"
+                    PathAngleArc { centerX: 26; centerY: 26; radiusX: 23; radiusY: 23; startAngle: 0; sweepAngle: 360 }
+                }
+                ShapePath {
+                    strokeWidth: 5
+                    strokeColor: tile.tone
+                    Behavior on strokeColor { ColorAnimation { duration: 400; easing.type: Easing.OutCubic } }
+                    fillColor: "transparent"
+                    capStyle: ShapePath.RoundCap
+                    PathAngleArc { centerX: 26; centerY: 26; radiusX: 23; radiusY: 23; startAngle: -90; sweepAngle: Math.max(1, 360 * tile.shown) }
+                }
+            }
+            Text {
+                anchors.centerIn: parent
+                text: tile.icon
+                color: Theme.text
+                font { family: Theme.font; pixelSize: 20 }
+            }
+        }
+        ColumnLayout {
+            Layout.fillWidth: true
+            spacing: 0
+            Text {
+                Layout.fillWidth: true
+                text: tile.load + "%"
+                color: Theme.text
+                font { family: Theme.font; pixelSize: Theme.fontTitle; bold: true }
+            }
+            Text {
+                Layout.fillWidth: true
+                text: tile.label
+                color: Theme.textDim
+                font { family: Theme.font; pixelSize: Theme.fontEyebrow }
+            }
+        }
+    }
+    MouseArea { id: area; anchors.fill: parent; hoverEnabled: true; onClicked: tile.clicked() }
+}

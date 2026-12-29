@@ -1,0 +1,224 @@
+pragma Singleton
+import QtQuick
+import Quickshell
+import Quickshell.Io
+
+// =============================================================================
+// Central theme for the whole shell: colors, type scale, animation tokens and
+// the script directory. Defaults: dark + neon blue. Once a wallpaper is set,
+// matugen overrides the colors via ~/.local/state/quickshell/colors.json
+// (live reload). Surface / contrast / color-scheme state files are watched too.
+// =============================================================================
+Singleton {
+    id: root
+
+    // ---- Paths ----
+    readonly property string scripts: Quickshell.env("HOME") + "/.config/isola/scripts"
+    // The login screen (greeter.nix) has no home and reads a copy
+    readonly property string stateDir: Quickshell.env("QS_STATE_DIR") || Quickshell.env("HOME") + "/.local/state/quickshell"
+
+    // ---- Colors (defaults) ----
+    // bg is pinned to a pure base: black for dark palettes, white for light
+    // ones - bar pills and islands never take the wallpaper-tinted bg
+    // (accents/surfaces still follow it). Under glass/blur the base turns
+    // translucent so the hyprglass layer effect shines through (the qs-bar
+    // layer rule in hyprland.lua, the looks in hypr/surfaces.lua).
+    property bool lightBase: false
+    // Surface look (surface-set.sh writes the state file):
+    //   glass  clear liquid glass   blur  frosted glass
+    //   solid  opaque + accent frame   flat  opaque, frameless
+    property string surfaceMode: "blur"
+    readonly property bool translucent: surfaceMode === "glass" || surfaceMode === "blur"
+    // Accent frame around open islands (and active windows in Hyprland)
+    readonly property bool framed: surfaceMode === "solid"
+    // High contrast (solid/flat only): pure base instead of the wallpaper
+    // theme bg - toggle-contrast.sh writes the state file
+    property bool highContrast: true
+    // The user's chosen color scheme (toggle-theme.sh state file). lightBase
+    // follows the generated palette a moment later; these flip instantly.
+    property string colorScheme: "dark"
+    readonly property bool lightScheme: colorScheme === "light"
+    // CRT screen filter over everything (toggle-crt.sh state file)
+    property bool crtFilter: false
+    // Rounded screen corners (toggle-corners.sh state file, ScreenCorners.qml)
+    property bool screenCorners: false
+    // Until there is a palette (first login): the one of the default wallpaper
+    property color themeBg: "#181115"   // matugen bg, kept for normal contrast
+    // Pure base of the current scheme
+    readonly property color base: lightBase ? "#ffffff" : "#000000"
+    readonly property color bg: {
+        // Clear glass: a light veil, so the lens rim and what is behind it
+        // read as glass; frosted blur carries a denser one
+        if (surfaceMode === "glass") return Qt.rgba(base.r, base.g, base.b, 0.26);
+        if (surfaceMode === "blur") return Qt.rgba(base.r, base.g, base.b, 0.55);
+        return highContrast ? base : themeBg;
+    }
+    // Sheet background of the fullscreen modals (shortcuts, activity)
+    readonly property color sheetBg: Qt.rgba(base.r, base.g, base.b, lightBase ? 0.96 : 0.93)
+    property color surface: "#251d21"
+    property color surfaceAlt: "#30282b"
+    property color text: "#eedfe3"
+    property color textDim: "#d4c2c8"
+    property color accent: "#fcb0d6"
+    property color accentFg: "#521d3c"
+    property color danger: "#ffb4ab"
+    property color dangerFg: "#690005"
+
+    // Status scale of the bar pills, independent of the wallpaper: 0 = green
+    // (all well), over yellow and orange to 1 = red. Blends in between.
+    readonly property var levelStops: (lightBase
+        ? [[0, "#1f8a4c"], [0.35, "#947000"], [0.65, "#b85a00"], [1, "#c8281e"]]
+        : [[0, "#6fdc8c"], [0.35, "#f2d45c"], [0.65, "#ff9f4a"], [1, "#ff5d52"]])
+        .map(([at, c]) => [at, Qt.color(c)])
+    function level(t) {
+        const s = levelStops, v = Math.min(1, Math.max(0, t));
+        const i = Math.max(1, s.findIndex(p => v <= p[0]));
+        const [a, ca] = s[i - 1], [b, cb] = s[i], f = (v - a) / (b - a);
+        return Qt.rgba(ca.r + (cb.r - ca.r) * f, ca.g + (cb.g - ca.g) * f, ca.b + (cb.b - ca.b) * f, 1);
+    }
+
+    // Surface of the cards and quiet buttons in the quick settings: a deeper
+    // shade of the accent, laid on thinly. A light gray (textDim) over the
+    // dark base turns the hue of the theme into gray.
+    readonly property color cardInk: Qt.hsla(Math.max(0, accent.hslHue), 0.8 * accent.hslSaturation, lightBase ? 0.45 : 0.64, 1)
+    readonly property color card: Qt.rgba(cardInk.r, cardInk.g, cardInk.b, 0.19)
+    readonly property color cardTrack: Qt.rgba(cardInk.r, cardInk.g, cardInk.b, 0.27)   // sliders
+
+    readonly property color hoverBg: Qt.rgba(accent.r, accent.g, accent.b, 0.16)
+
+    // Fullscreen modal scrim and the fixed light-on-dark ink used on it
+    // (independent of the color scheme)
+    readonly property color scrim: Qt.rgba(0, 0, 0, 0.7)
+    readonly property color scrimInk: "#ffffff"
+    readonly property color scrimInkDim: Qt.rgba(1, 1, 1, 0.6)
+
+    // ---- Typography & metrics ----
+    readonly property string font: "JetBrainsMono Nerd Font"
+    readonly property int fontSize: 17
+    // Islands render larger type than the bar
+    readonly property int islandFontSize: 20
+    // Type scale for island/modal content
+    readonly property int fontEyebrow: islandFontSize - 6
+    readonly property int fontCaption: islandFontSize - 4
+    readonly property int fontBody: islandFontSize
+    readonly property int fontTitle: islandFontSize + 4
+    readonly property int fontDisplay: 40
+    // Corners: islands and the cards inside them (concentric with the 18px
+    // margin between the two); pills and discs are always 999
+    readonly property int islandRadius: 32
+    readonly property int cardRadius: 20
+    // Shared width of the wide center islands (calendar, weather, media):
+    // a little more than the center pill at its widest, so they look the
+    // same whether music plays or not
+    readonly property int islandWide: 880
+    // 16px air above and below the 44px pills (half the 32px window gaps)
+    readonly property int barHeight: 76
+
+    // ---- Animation tokens (ms) ----
+    readonly property int animFast: 80      // hover cues, small fades
+    readonly property int animBase: 130     // state changes, crossfades
+    // Fullscreen modals (sheets, picker, power confirm) take a calmer
+    // pace than the islands: they cover the whole screen
+    readonly property int animSheet: 180
+
+    // ---- Motion: springs ----
+    // Anything that moves or scales is a spring, specified like Apple's
+    // (response in s, damping fraction) and shared with the compositor
+    // (hyprland.lua). QML can't run Hyprland's physics, so each spring is
+    // sampled into a bezier spline with its settle time as duration
+    // (`spring-curve.py <response> <damping>`). Use them through Spring.qml:
+    //   Behavior on scale { Spring { kind: "press" } }
+    // Tuned to feel instant: ~100ms to 90 % of the way, still by ~160ms.
+    // pop    0.22 / 0.85  small things appearing (~1 % overshoot)
+    // snappy 0.18 / 0.92  moving: the workspace capsule, sliders
+    // smooth 0.16 / 1.00  islands opening and closing: no overshoot
+    // press  0.14 / 0.75  hover and press feedback: quick, a little lively
+    // sheet  0.24 / 1.00  fullscreen modals arriving: calmer than islands, no overshoot
+    readonly property var springs: ({
+        pop: { ms: 295, curve: [0.0333, 0, 0.0667, 0.1083, 0.1, 0.2202, 0.15, 0.3879, 0.2, 0.565, 0.25, 0.6846, 0.3333, 0.8838, 0.4167, 0.9514, 0.5, 0.981, 0.6667, 1.0402, 0.8333, 1, 1, 1] },
+        snappy: { ms: 205, curve: [0.0333, 0, 0.0667, 0.0789, 0.1, 0.1661, 0.15, 0.297, 0.2, 0.447, 0.25, 0.5606, 0.3333, 0.7499, 0.4167, 0.8519, 0.5, 0.9077, 0.6667, 1.0193, 0.8333, 1, 1, 1] },
+        smooth: { ms: 231, curve: [0.0333, 0, 0.0667, 0.1194, 0.1, 0.2301, 0.15, 0.3962, 0.2, 0.5552, 0.25, 0.6617, 0.3333, 0.8392, 0.4167, 0.9039, 0.5, 0.9407, 0.6667, 1, 0.8333, 1, 1, 1] },
+        sheet: { ms: 330, curve: [0.0333, 0, 0.0667, 0.1095, 0.1, 0.2144, 0.15, 0.3717, 0.2, 0.5279, 0.25, 0.6355, 0.3333, 0.8149, 0.4167, 0.8879, 0.5, 0.9292, 0.6667, 1, 0.8333, 1, 1, 1] },
+        press: { ms: 196, curve: [0.0267, 0, 0.0533, 0.0787, 0.08, 0.1726, 0.12, 0.3135, 0.16, 0.4853, 0.2, 0.6159, 0.2533, 0.79, 0.3067, 0.8981, 0.36, 0.9552, 0.4233, 1.023, 0.4867, 1.0296, 0.55, 1.0283, 0.7, 1.0252, 0.85, 1, 1, 1] }
+    })
+
+    function _apply(json) {
+        try {
+            const c = JSON.parse(json);
+            // c.bg only decides dark vs light - the shell base snaps to
+            // pure black or pure white instead of the tinted matugen bg
+            if (c.bg) {
+                root.themeBg = c.bg;
+                const col = Qt.color(c.bg);
+                const luma = 0.299 * col.r + 0.587 * col.g + 0.114 * col.b;
+                root.lightBase = luma > 0.5;
+            }
+            if (c.surface) root.surface = c.surface;
+            if (c.surfaceAlt) root.surfaceAlt = c.surfaceAlt;
+            if (c.text) root.text = c.text;
+            if (c.textDim) root.textDim = c.textDim;
+            if (c.accent) root.accent = c.accent;
+            if (c.onAccent) root.accentFg = c.onAccent;
+            if (c.danger) root.danger = c.danger;
+            if (c.onDanger) root.dangerFg = c.onDanger;
+        } catch (e) {
+            console.log("Theme: colors.json unreadable, using defaults");
+        }
+    }
+
+    FileView {
+        path: root.stateDir + "/colors.json"
+        watchChanges: true
+        onFileChanged: reload()
+        onLoaded: root._apply(text())
+        // File does not exist yet -> defaults, no error
+        onLoadFailed: {}
+    }
+
+    // Surface look (surface-set.sh): drives the base and the island frame
+    FileView {
+        path: root.stateDir + "/surface-mode"
+        watchChanges: true
+        onFileChanged: reload()
+        onLoaded: {
+            const mode = text().trim();
+            root.surfaceMode = ["glass", "blur", "solid", "flat"].includes(mode) ? mode : "blur";
+        }
+        onLoadFailed: {}
+    }
+
+    // High-contrast mode (toggle-contrast.sh)
+    FileView {
+        path: root.stateDir + "/contrast-mode"
+        watchChanges: true
+        onFileChanged: reload()
+        onLoaded: root.highContrast = text().trim() !== "normal"
+        onLoadFailed: {}
+    }
+
+    // Dark/light scheme choice (toggle-theme.sh)
+    FileView {
+        path: root.stateDir + "/color-scheme"
+        watchChanges: true
+        onFileChanged: reload()
+        onLoaded: root.colorScheme = text().trim() === "light" ? "light" : "dark"
+        onLoadFailed: {}
+    }
+
+    // CRT filter (toggle-crt.sh)
+    FileView {
+        path: root.stateDir + "/crt-filter"
+        watchChanges: true
+        onFileChanged: reload()
+        onLoaded: root.crtFilter = text().trim() === "on"
+        onLoadFailed: {}
+    }
+    // Rounded screen corners (toggle-corners.sh)
+    FileView {
+        path: root.stateDir + "/screen-corners"
+        watchChanges: true
+        onFileChanged: reload()
+        onLoaded: root.screenCorners = text().trim() === "on"
+        onLoadFailed: {}
+    }
+}

@@ -1,0 +1,40 @@
+// The round icon at the head of a quick settings card. It alone carries the
+// on state in the accent, the card around it stays quiet. With `clickable`
+// it is a button of its own (Bluetooth: power on and off).
+import QtQuick
+import "../../theme"
+import ".."
+
+Rectangle {
+    id: disc
+
+    property string icon: ""
+    property bool on: false
+    property bool clickable: false
+    signal clicked()
+
+    implicitWidth: 46
+    implicitHeight: 46
+    radius: 999
+    color: on ? Theme.accent : Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.10)
+    Behavior on color { ColorAnimation { duration: Theme.animBase; easing.type: Easing.OutCubic } }
+    scale: area.pressed ? 0.88 : 1
+    Behavior on scale { Spring { kind: "press" } }
+    HoverGlow { active: disc.clickable; onAccent: disc.on; reach: 60 }
+
+    Text {
+        anchors.centerIn: parent
+        text: disc.icon
+        color: disc.on ? Theme.accentFg : Theme.text
+        Behavior on color { ColorAnimation { duration: Theme.animBase; easing.type: Easing.OutCubic } }
+        font { family: Theme.font; pixelSize: 22 }
+    }
+    MouseArea {
+        id: area
+        anchors.fill: parent
+        anchors.margins: -5
+        enabled: disc.clickable
+        hoverEnabled: true
+        onClicked: disc.clicked()
+    }
+}

@@ -1,0 +1,73 @@
+// Quick settings card that leads somewhere: icon disc, title, a line of
+// state, an arrow. The disc can be a switch of its own (`switchable`); a
+// click anywhere else opens the page behind the card.
+import QtQuick
+import QtQuick.Layouts
+import "../../theme"
+import ".."
+
+Rectangle {
+    id: card
+
+    property string icon: ""
+    property string title: ""
+    property string subtitle: ""
+    property bool on: false
+    property bool switchable: false
+    // Extra content before the arrow
+    default property alias trailing: extra.data
+    signal clicked()
+    signal switched()
+
+    Layout.fillWidth: true
+    implicitHeight: 74
+    radius: Theme.cardRadius
+    color: Theme.card
+    scale: area.pressed ? 0.98 : 1
+    Behavior on scale { Spring { kind: "press" } }
+    HoverGlow { reach: 170 }
+
+    MouseArea { id: area; anchors.fill: parent; hoverEnabled: true; onClicked: card.clicked() }
+
+    RowLayout {
+        anchors.fill: parent
+        anchors.leftMargin: 14
+        anchors.rightMargin: 14
+        spacing: 12
+
+        IconDisc {
+            icon: card.icon
+            on: card.on
+            clickable: card.switchable
+            onClicked: card.switched()
+        }
+        ColumnLayout {
+            Layout.fillWidth: true
+            spacing: 1
+            Text {
+                Layout.fillWidth: true
+                text: card.title
+                color: Theme.text
+                elide: Text.ElideRight
+                font { family: Theme.font; pixelSize: Theme.islandFontSize - 2; bold: true }
+            }
+            Text {
+                Layout.fillWidth: true
+                text: card.subtitle
+                color: Theme.textDim
+                elide: Text.ElideRight
+                font { family: Theme.font; pixelSize: Theme.fontCaption - 1 }
+            }
+        }
+        Row { id: extra; visible: children.length > 0 }
+        Text {
+            text: "󰅂"
+            color: Theme.textDim
+            font { family: Theme.font; pixelSize: Theme.fontBody }
+            transform: Translate {
+                x: area.containsMouse ? 3 : 0
+                Behavior on x { Spring { kind: "press" } }
+            }
+        }
+    }
+}
