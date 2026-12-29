@@ -1,7 +1,7 @@
 // =============================================================================
 // Glass look: a part of a scene. It appears when the light from the scene's
-// origin reaches it: first only the light in it, then the body, while it glides
-// the last bit into place. It leaves with all the others at once.
+// origin reaches it, small first, and grows while it glides the last bit into
+// place. It leaves with all the others at once.
 // Takes the size of what is in it, or the one it is given.
 // =============================================================================
 import QtQuick
@@ -25,7 +25,7 @@ Item {
     opacity: body
     visible: body > 0.004
     transform: [
-        Scale { origin { x: rise.width / 2; y: rise.height / 2 } xScale: 0.90 + 0.10 * rise.way; yScale: xScale },
+        Scale { origin { x: rise.width / 2; y: rise.height / 2 } xScale: 0.76 + 0.24 * rise.way; yScale: xScale },
         Translate {
             x: rise.dx * (1 - rise.way) - (rise.scene?.px ?? 0) * 9 * rise.depth
             y: rise.dy * (1 - rise.way) - (rise.scene?.py ?? 0) * 6 * rise.depth
@@ -37,7 +37,7 @@ Item {
         const at = rise.mapToItem(scene.stage, width / 2, height / 2);
         const x = at.x - scene.origin.x, y = at.y - scene.origin.y, far = Math.max(1, Math.hypot(x, y));
         dx = -x / far * 70; dy = -y / far * 70;
-        hold.duration = wait >= 0 ? wait : scene.settled ? 0 : Math.max(150 + Math.min(150, far / 16), passed(at));
+        hold.duration = wait >= 0 ? wait : scene.settled ? 0 : Math.max((Date.now() - Scenes.closed < 300 ? 0 : 150) + Math.min(150, far / 16), passed(at));
         come.start();
     }
     // ms until the main figure has flown by, if its way leads over this place
@@ -58,13 +58,13 @@ Item {
         id: come
         PauseAnimation { id: hold }
         ParallelAnimation {
-            NumberAnimation { target: rise; property: "body"; to: 1; duration: 240; easing.type: Easing.OutQuad }
+            NumberAnimation { target: rise; property: "body"; to: 1; duration: 130; easing.type: Easing.OutQuad }
             Spring { target: rise; property: "way"; to: 1; kind: "glide" }
         }
     }
     ParallelAnimation {
         id: leave
-        NumberAnimation { target: rise; property: "body"; to: 0; duration: 130; easing.type: Easing.OutQuad }
-        NumberAnimation { target: rise; property: "way"; to: 0.6; duration: 170; easing.type: Easing.InQuad }
+        NumberAnimation { target: rise; property: "body"; to: 0; duration: 190; easing.type: Easing.InQuad }
+        NumberAnimation { target: rise; property: "way"; to: 0.5; duration: 200; easing.type: Easing.InQuad }
     }
 }

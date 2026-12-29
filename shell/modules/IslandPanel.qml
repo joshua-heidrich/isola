@@ -81,7 +81,7 @@ Scope {
     // open would visibly fly in from wherever the box last sat.
     property bool animEnabled: false
     property bool wanted: false         // from the click on, before it is there
-    onWantedChanged: Scenes.open += wanted ? 1 : -1
+    onWantedChanged: { Scenes.open += wanted ? 1 : -1; if (!wanted) Scenes.closed = Date.now(); }
 
     function openFrom(r) {
         animEnabled = false;

@@ -20,6 +20,7 @@ uniform sampler2D deepTex;    // blurred until only the light is left
 uniform sampler2D drawnTex;   // what the shell drew
 uniform sampler2D heightTex;  // r: height squared, px
 uniform sampler2D bulkTex;    // r / g: how stout the glass around is (field.frag, mode 5)
+uniform sampler2D middleTex;  // the way to the middle of the figure, px
 uniform sampler2D colorTex;   // color and amount of the glass, blurred a little
 uniform sampler2D castTex;    // and blurred further: shadow and light on the ground
 uniform sampler2D hazeTex;
@@ -258,7 +259,7 @@ void main() {
         // One volume, not a plate with a rim: it curves over the better part of
         // the stroke and comes to rest in a nearly flat middle. A slender stroke
         // is a single soft dome
-        float bevel = mix(R, clamp(0.64 * R, 8.0 * scale, 30.0 * scale), mass);
+        float bevel = mix(R, clamp(mix(0.64, 0.46, haze) * R, 8.0 * scale, 26.0 * scale), mass);
         float t     = clamp(d / max(bevel, 1.0), 0.0, 1.0);
         float tilt  = clamp(pow(1.0 - t, mix(1.0, 1.35, mass)) * mix(0.80, 0.96, mass) + 0.06 * x / R * mass, 0.0, 0.975);
         vec3  n     = vec3(out2 * tilt, sqrt(1.0 - tilt * tilt));
@@ -303,49 +304,54 @@ void main() {
         vec2  go   = into.xy / max(-into.z, 0.3) * gap * bend;
         // A large figure is a lens as a whole as well: it draws what is behind it
         // towards its middle, so the picture breaks from one to the next
-        if (mass > 0.0) {
+        if (mass > 0.0 && haze < 1.0) {
             float e = 46.0 * scale;
             vec2  mid = vec2(texture(castTex, workUV(vec2(e, 0.0))).a - texture(castTex, workUV(vec2(-e, 0.0))).a,
                              texture(castTex, workUV(vec2(0.0, e))).a - texture(castTex, workUV(vec2(0.0, -e))).a);
-            go += mid * 46.0 * scale * mass * bend;
+            go += mid * 46.0 * scale * mass * bend * (1.0 - haze);
         }
-        // Whatever is as large as a word holds a whole picture: seen much smaller
-        // than it is, and from where the light is, not the bit of sky behind it
+        // In a scene whatever is as large as a word holds a whole picture: seen much
+        // smaller than it is, and from where the light is, not the bit of sky behind
+        // it. It is one picture for the whole figure, only its edges bend it
         float shown = max(mass, head) * haze;
+        vec2  turn  = go;
         if (shown > 0.0) {
-            float sum = 1e-3, mid = 0.0;
-            for (int i = -8; i <= 8; i++) {
-                float y = float(i) * 62.0 * scale, w = texture(castTex, workUV(vec2(0.0, y))).a * exp(-float(i * i) * 0.03);
-                sum += w; mid += w * y;
-            }
-            mid /= sum;                      // from here to the middle of the figure
-            float to = px.y + mid - mid * mix(3.4, 2.1, mass);
+            float mid = texture(middleTex, workUV(vec2(0.0))).g;
+            float to  = px.y + mid - mid * mix(3.4, 2.1, mass);
             to += (source.y - (px.y + mid)) * 0.86 * bright;
             float low = 0.03 * sizePx.y, high = 0.97 * sizePx.y;
             to = low + abs(to - low); to = high - abs(high - to);
             go.y += (to - px.y) * shown;
         }
         vec3  seen;
-        float split = 0.10 * dispersion * mass;
-        vec2  bent = go * mix(1.0, min(1.0, 70.0 * scale / max(length(go), 1.0)), shown);
-        if (split * length(bent) > 0.4) {
-            seen = vec3(backdrop(go - bent * split, blur).r, backdrop(go, blur).g, backdrop(go + bent * split, blur).b);
-            seen = mix(seen, backdrop(go + bent * 0.5 * split, blur), 0.35);
-        } else
+        vec2  split = turn * min(0.10, 1.3 * scale / max(length(turn), 1.0)) * dispersion * mass;
+        if (length(split) > 0.3)
+            seen = vec3(backdrop(go - split, blur).r, backdrop(go, blur).g, backdrop(go + split, blur).b);
+        else
             seen = backdrop(go, blur);
         // Type is lit as a whole: a letter must not look chosen because something
-        // bright happens to be behind it
+        // bright happens to be behind it. A headline holds the picture from top to
+        // bottom, but the same for the whole line
         if (mass < 1.0) {
             vec3 around2 = vec3(0.0);
             for (int i = 0; i < 9; i++) around2 += glow((vec2(float(i % 3), float(i / 3)) - 1.0) * vec2(190.0, 110.0) * scale) / 9.0;
             around2 = min(decode(around2), 1.0);
+            float share = 0.22;
+            vec3  line  = seen;
             if (haze > 0.0) {
                 float lum = dot(around2, LUMA);
-                around2 = mix(around2, desk, 0.86 * haze);
-                around2 *= mix(lum, scene, 0.86 * haze) / max(dot(around2, LUMA), 0.02);
+                around2 = mix(around2, desk, 0.93 * haze);
+                around2 *= mix(lum, scene, 0.93 * haze) / max(dot(around2, LUMA), 0.02);
+                if (head > 0.0) {
+                    line = vec3(0.0);
+                    for (int i = 0; i < 11; i++) line += backdrop(vec2(source.x - px.x + (float(i) - 5.0) * 0.09 * sizePx.x, go.y), 0.7) / 11.0;
+                }
+                share = mix(0.22 * (1.0 - haze), 0.85, head * haze);
             }
-            seen = mix(mix(around2, seen, mix(0.22, 0.80, head * haze)), seen, mass);
+            seen = mix(mix(around2, line, share), seen, mass);
         }
+        // what is off shows no picture, it is the same calm glass everywhere
+        seen = mix(seen, desk * dot(seen, LUMA) / max(scene, 0.02), 0.85 * (1.0 - full) * mass * haze * (1.0 - smoothstep(13.0, 24.0, sqrt(deep) / scale)));
         float rich = dot(seen, LUMA);
 
         // ---- the body ----
@@ -353,7 +359,8 @@ void main() {
         float gather = smoothstep(-0.2, 1.0, -face) * smoothstep(0.0, 0.5, tilt) * (1.0 - smoothstep(0.80, 0.98, tilt));
         // (what is dark in the picture glows in the color of the light, not in gray)
         vec3  air    = mix(mix(vec3(1.0), deskHue(desk * vec3(1.0, 0.86, 1.0)), 0.80), mix(vec3(1.0), deskHue(seen), 0.45), haze > 0.0 ? smoothstep(0.02, 0.34, rich) : 1.0);
-        vec3  lucid = mix(vec3(rich), seen, 1.18) * (1.22 + 0.75 * gather) + mix(air, ray, 0.6 * gather) * (0.19 + 0.26 * gather);
+        // (nor do dark places keep a color of their own: a hill at dusk would be olive)
+        vec3  lucid = mix(vec3(rich), seen, mix(1.18, mix(0.35, 1.18, smoothstep(0.08, 0.32, rich)), haze)) * (1.22 + 0.75 * gather) + mix(air, ray, 0.6 * gather) * (0.19 + 0.26 * gather);
         // By day it holds the picture itself, darkened the way colored glass does:
         // it swallows light, so what is white in it stays the brightest and takes
         // the color of the sky
@@ -371,17 +378,18 @@ void main() {
         float value = dot(tint, LUMA);
         float other = mix(1.0 - smoothstep(0.12, 0.62, value), smoothstep(0.35, 0.85, value), day);
         c = mix(c, mix(seen * 0.16 + tint * 0.5, mix(seen, vec3(1.0), 0.72), day), other);
-        c = mix(c, filtered, dyed);
+        // (a large body lets the picture through beside its color)
+        c = mix(c, filtered, dyed * (1.0 - 0.30 * mass * (1.0 - smoothstep(0.52, 0.55, most))));
         // Slender type carries more of its own color, or it would not read. The
         // light lies over the line as a whole, no letter has one of its own: from
         // the glass around it follows where in the line this is
         vec2  far2  = sun * 26.0 * scale;
         float upper = texture(castTex, workUV(-far2)).a - texture(castTex, workUV(far2)).a;
         float dense = mix(mix(0.80, 0.56, head), 0.10 + 0.06 * dyed, mass) + 0.16 * upper * (1.0 - mass);
-        dense *= mix(mix(0.70, 0.55, mass), 1.0, full);
+        dense *= mix(mix(mix(0.70, 0.94, day), 0.55, mass), 1.0, full);
         c = mix(c, tint, dense);
         // Thin glass: most of what lies behind comes straight through
-        c = mix(c, mix(seen, ground, haze), (1.0 - full) * (mix(0.24, 0.32, day) + 0.44 * mass + 0.29 * (1.0 - haze)) * (1.0 - smoothstep(0.52, 0.55, most)));
+        c = mix(c, mix(seen, ground, haze), (1.0 - full) * (mix(0.24, mix(0.16, 0.32, mass), day) + 0.44 * mass + 0.29 * (1.0 - haze)) * (1.0 - smoothstep(0.52, 0.55, most)));
         // On a dark picture full glass still has to glow, or on would look like off
         float floor2 = dot(ground, LUMA) + 0.30 - dot(c, LUMA);
         if (haze > 0.0 && floor2 > 0.0) c += floor2 * mix(air, vec3(1.0), 0.35) * full * mass * (1.0 - day) * (1.0 - dyed) * haze;
@@ -389,13 +397,13 @@ void main() {
         // falls through it, softened, whatever color it has
         float object = smoothstep(0.52, 0.56, most);
         if (object > 0.0) {
-            vec3  soft = backdrop(bent * 0.6, 0.62);
+            vec3  soft = backdrop(turn * 0.6, 0.62);
             float glows = dot(soft, LUMA);
             vec3  stained = own * mix(0.72 + 0.42 * gather + 0.55 * glows, 0.80 + 0.30 * gather, day) + soft * mix(vec3(0.10) + 0.20 * own, 0.16 * own, day);
             c = mix(c, mix(stained, mix(soft * 1.2 + 0.05, soft, day), 0.13), object);
         }
 
-        if (clear > 0.0) c = mix(c, mix(mix(backdrop(bent, 0.35), mix(ground * 1.04, seen, 0.24), haze), c, 0.10), clear);
+        if (clear > 0.0) c = mix(c, mix(mix(backdrop(turn, 0.35), mix(ground * 1.04, seen, 0.24), haze), c, 0.10), clear);
 
         // ---- the edge ----
         // Nothing is painted on, no line, window, spot or stripe. What the glass

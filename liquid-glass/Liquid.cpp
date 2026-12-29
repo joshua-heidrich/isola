@@ -325,6 +325,7 @@ struct SWork {
     std::array<FB, 2>                     hazeUp;
     std::array<FB, 3>                     bulk;    // 1/8 .. 1/32
     std::array<FB, 2>                     bulkUp;
+    FB                                    middle;  // 1/16
 
     CBox        box; // framebuffer px
     CRegion     parts;
@@ -394,6 +395,7 @@ bool solve(Render::CRenderContext& ctx, const SMatterDraw& data, float scale, fl
         level(g_work.bulk[l], l + 3);
     for (int l = 0; l < 2; l++)
         level(g_work.bulkUp[l], l + 3);
+    level(g_work.middle, 4);
     if (!ok)
         return false;
 
@@ -481,6 +483,8 @@ bool solve(Render::CRenderContext& ctx, const SMatterDraw& data, float scale, fl
         pass(1, g_work.bulk[l - 1], g_work.bulk[l]);
     pass(4, g_work.bulk[2], g_work.bulkUp[1]);
     pass(4, g_work.bulkUp[1], g_work.bulkUp[0]);
+    glUniform1f(at("cell"), 16.0f);
+    pass(6, g_work.bulkUp[1], g_work.middle);
 
     glBindVertexArray(0);
     g_pHyprRenderer->blend(true);
@@ -557,6 +561,7 @@ bool drawMatter(Render::CRenderContext& ctx, const SMatterDraw& data, const Glas
     bind("drawnTex", data.drawn);
     bind("heightTex", g_work.height[0][1]);
     bind("bulkTex", g_work.bulkUp[0]);
+    bind("middleTex", g_work.middle);
     bind("colorTex", g_work.blurred[2]);
     bind("castTex", g_work.blurred[3]);
     bind("hazeTex", g_work.hazeUp[0]);

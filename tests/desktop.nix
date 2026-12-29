@@ -190,8 +190,10 @@ pkgs.testers.runNixOSTest {
         user("qs ipc call shortcuts toggle")
         machine.sleep(3)
         machine.screenshot("2-glass-sheet")
-        # The sheets are glass too, under a name of their own (hyprland.lua)
-        assert "glass-sheet" in user("hyprctl layers"), "the sheet is not on the glass layer"
+        # In glass the sheets are scenes on the layer of the bar, not windows of their own
+        assert "true" in user("qs ipc call shortcuts scene"), "the sheet did not open as a scene"
+        layers = user("hyprctl layers")
+        assert "shortcuts" not in layers and "glass-sheet" not in layers, layers
         user("qs ipc call shortcuts toggle")
         machine.sleep(1)
         user("qs ipc call quicksettings toggle")
@@ -201,6 +203,9 @@ pkgs.testers.runNixOSTest {
         # Without a shader that compiles the plugin falls back to its own glass
         log = machine.succeed("cat /run/user/$(id -u alice)/hypr/*/hyprland.log; journalctl _UID=$(id -u alice) --no-pager")
         assert "liquid glass shader failed" not in log, "the glass shader does not compile"
+        broken = [l for l in log.splitlines() if ("scenes/" in l or "liquid/" in l)
+                  and any(w in l for w in ("Error", "Unable to assign", "Cannot", "Binding loop"))]
+        assert not broken, "\n".join(broken)
         user("qs ipc call quicksettings toggle")
         user("~/.config/isola/scripts/bar-style.sh glyphs")
         machine.sleep(3)

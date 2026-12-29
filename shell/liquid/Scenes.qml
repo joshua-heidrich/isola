@@ -8,4 +8,5 @@ import QtQuick
 QtObject {
     property int open: 0
     property real left: 0       // when the last one made room for another
+    property real closed: 0     // when the last one closed, for whatever reason
 }

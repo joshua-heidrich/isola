@@ -144,9 +144,9 @@ Scene {
                     property real up: 0
                     SequentialAnimation {
                         id: dawn
-                        PauseAnimation { duration: 90 + Math.min(250, Math.hypot(cell.index % field.cols, 1.2 * Math.floor(cell.index / field.cols)) * 26) }
+                        PauseAnimation { duration: 150 + Math.min(250, Math.hypot(cell.index % field.cols, 1.2 * Math.floor(cell.index / field.cols)) * 26) }
                         ParallelAnimation {
-                            NumberAnimation { target: cell; property: "lit"; to: 1; duration: 240; easing.type: Easing.OutQuad }
+                            NumberAnimation { target: cell; property: "lit"; to: 1; duration: 100; easing.type: Easing.OutQuad }
                             Spring { target: cell; property: "up"; to: 1; kind: "glide" }
                         }
                     }
@@ -159,7 +159,7 @@ Scene {
                     x: gx + push * fx / 280
                     y: gy + push * fy / 280 + 50 * (1 - up)
                     width: field.cw; height: field.ch
-                    scale: (0.72 + 0.28 * up) * (1 + (field.touched ? 0.46 : 0.34) * close)
+                    scale: (0.55 + 0.45 * up) * (1 + (field.touched ? 0.46 : 0.34) * close)
                     Behavior on scale { enabled: !field.touched && s.settled; Spring { kind: "touch" } }
                     z: close
                     opacity: lit * Math.max(0, Math.min(1, (place + 60) / 130, (field.height - place - 20) / 200))

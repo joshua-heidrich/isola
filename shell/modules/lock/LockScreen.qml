@@ -131,7 +131,8 @@ Item {
     Text {
         id: date
         anchors.horizontalCenter: parent.horizontalCenter
-        y: scr.digitBaseline - scr.digitInk - scr.gapDate - dateFm.ascent
+        y: scr.digitBaseline - scr.digitInk - scr.gapDate - dateFm.ascent - padding
+        padding: scr.glass ? 44 : 0         // for the shadow
         text: scr.glass ? Qt.formatDateTime(clock.date, "dddd d MMMM") : Qt.formatDateTime(clock.date, "dddd · d. MMMM").toUpperCase()
         font: scr.dateFont
         color: scr.glass ? Theme.clear : Theme.accent

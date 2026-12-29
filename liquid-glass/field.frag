@@ -18,6 +18,8 @@ precision highp float;
 //        5  how massive the glass is: the height, and the height weighted with
 //           itself. Blurred, the one divided by the other is the stoutness of a
 //           whole letter, whatever its corners and joints are like
+//        6  the way to the middle of the figure around, px: the same for all of it,
+//           so that a figure is one lens and a line is one, too
 
 uniform sampler2D tex;
 uniform sampler2D coverTex;
@@ -79,6 +81,16 @@ void main() {
                 sum += vec4(clamp(decode(drawn.rgb / max(drawn.a, 1e-4)), 0.0, 1.0) * h * (1.0 - smoothstep(0.07, 0.10, a)), h);
             }
         fragColor = sum / 16.0;
+    } else if (mode == 6) {
+        vec2  way = vec2(0.0);
+        float sum = 1e-5;
+        for (int y = -9; y <= 9; y++)
+            for (int x = -4; x <= 4; x++) {
+                vec2  at = vec2(float(x) * 2.2, float(y) * 2.6) * spread;
+                float w  = texture(tex, v_texcoord + at / cell * texel).g * exp(-0.014 * float(y * y) - 0.06 * float(x * x));
+                way += w * at; sum += w;
+            }
+        fragColor = vec4(way / sum, 0.0, 1.0);
     } else if (mode == 5) {
         vec2 sum = vec2(0.0);
         for (int i = 0; i < 4; i++) {

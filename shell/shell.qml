@@ -287,6 +287,7 @@ ShellRoot {
     IpcHandler {
         target: "shortcuts"
         function toggle(): void { root.modalToggle(shortcuts); }
+        function scene(): bool { return shortcutStage.expanded; }          // debug: is it open as a scene (glass)
     }
     IpcHandler {
         target: "activity"

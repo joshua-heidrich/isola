@@ -157,7 +157,7 @@ Item {
 
     Item {
         id: drops
-        anchors { fill: parent; leftMargin: -room; rightMargin: -room }
+        anchors { fill: parent; margins: -room }     // (for the shadow)
         readonly property real room: pill.bare ? 180 : 0
         // Glass has no capsule: a thread, until there is something typed
         Rectangle {
@@ -167,7 +167,7 @@ Item {
             width: 0.6 * pill.width * (1 - Math.min(1, pill.glideCount))
             height: 6
             radius: 3
-            y: (pill.height - height) / 2
+            y: drops.room + (pill.height - height) / 2
             color: Theme.blend(Theme.text, Theme.level(1), pill.flush)
         }
         Repeater {
@@ -183,7 +183,7 @@ Item {
                 height: width
                 radius: width / 2
                 x: drops.room + (pill.width - width) / 2 + (index - (pill.glideCount - 1) / 2) * pill.step
-                y: (pill.height - height) / 2
+                y: drops.room + (pill.height - height) / 2
                 scale: 0.4 + 0.6 * presence
                 color: pill.st.phase === "unlocking" ? Theme.accent : Theme.text
                 Behavior on color { ColorAnimation { duration: 200; easing.type: Easing.OutCubic } }
