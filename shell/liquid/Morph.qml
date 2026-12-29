@@ -22,24 +22,24 @@ Item {
     readonly property real come: Math.max(0, (t - 0.18) / 0.82)
     readonly property real eased: 1 - Math.pow(1 - come, 3)
     readonly property real step: Theme.liquid ? 0.20 * font.pixelSize * way : 0
+    readonly property int fine: font.pixelSize >= 60 ? Text.VeryHighRenderTypeQuality : Text.DefaultRenderTypeQuality
 
     implicitWidth: now.implicitWidth
     implicitHeight: now.implicitHeight
 
-    component Face: Text {
-        font: morph.font
-        color: morph.color
-        renderTypeQuality: morph.font.pixelSize >= 60 ? Text.VeryHighRenderTypeQuality : Text.DefaultRenderTypeQuality
-    }
-    Face {
+    Text {
+        font: morph.font; color: morph.color
+        renderTypeQuality: morph.fine
         visible: morph.moving
         text: morph._old
         opacity: (1 - morph.leave) * (1 - morph.leave)
         y: -morph.step * 0.7 * morph.leave
         scale: 1 - 0.10 * morph.leave
     }
-    Face {
+    Text {
         id: now
+        font: morph.font; color: morph.color
+        renderTypeQuality: morph.fine
         text: morph.text
         opacity: morph.eased
         y: morph.step * (1 - morph.eased)

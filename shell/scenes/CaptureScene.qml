@@ -30,14 +30,13 @@ Scene {
         Item {
             id: lens
             anchors.fill: parent
-            Rectangle { anchors.fill: parent; radius: width / 2; color: "transparent"; border { width: 58; color: Theme.text } }
-            Rectangle {
+            Hoop { anchors.fill: parent; rim: 58 }
+            Hoop {
                 anchors.centerIn: parent
                 width: s.film ? 330 : 500; height: width
-                radius: width / 2
-                color: s.film ? Theme.danger : Theme.text
+                tone: s.film ? Theme.danger : Theme.text
                 Behavior on width { Spring { kind: "glide" } }
-                Behavior on color { ColorAnimation { duration: 320 } }
+                Behavior on tone { ColorAnimation { duration: 320 } }
             }
         }
         Touch { of: lens; near: 1.035; room: 0; onClicked: s.d.start() }

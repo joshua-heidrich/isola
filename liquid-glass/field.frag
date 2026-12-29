@@ -15,6 +15,9 @@ precision highp float;
 //           a stroke turns into a round rod, a large shape into a cushion
 //        3  the light, straight from the drawing to 1/8
 //        4  tent blur on the way up the pyramid, on top of what is there
+//        5  how massive the glass is: the height, and the height weighted with
+//           itself. Blurred, the one divided by the other is the stoutness of a
+//           whole letter, whatever its corners and joints are like
 
 uniform sampler2D tex;
 uniform sampler2D coverTex;
@@ -76,6 +79,13 @@ void main() {
                 sum += vec4(clamp(decode(drawn.rgb / max(drawn.a, 1e-4)), 0.0, 1.0) * h * (1.0 - smoothstep(0.07, 0.10, a)), h);
             }
         fragColor = sum / 16.0;
+    } else if (mode == 5) {
+        vec2 sum = vec2(0.0);
+        for (int i = 0; i < 4; i++) {
+            float h = 0.01 * texture(tex, v_texcoord + texel * vec2(i < 2 ? -0.5 : 0.5, (i & 1) == 0 ? -0.5 : 0.5)).r;
+            sum += 0.25 * vec2(h * h, h);
+        }
+        fragColor = vec4(sum, 0.0, 1.0);
     } else {
         vec4 sum = texture(tex, v_texcoord + vec2(-2.0 * texel.x, 0.0)) + texture(tex, v_texcoord + vec2(2.0 * texel.x, 0.0));
         sum += texture(tex, v_texcoord + vec2(0.0, -2.0 * texel.y)) + texture(tex, v_texcoord + vec2(0.0, 2.0 * texel.y));

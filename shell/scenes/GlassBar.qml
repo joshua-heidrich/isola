@@ -52,7 +52,7 @@ Item {
             Item {
                 id: logoBody
                 anchors.fill: parent
-                opacity: gb.shell.hiddenPart === "launcher" ? 0 : 1
+                opacity: gb.shell.hiddenParts.includes("launcher") ? 0 : 1
                 LogoMark { size: 38; color: Theme.text; raised: logoTouch.over }
             }
             Touch { id: logoTouch; of: logoBody; onClicked: gb.shell.launcherRequested() }
@@ -103,7 +103,7 @@ Item {
         Item { width: 14; height: 1 }
 
         // Nothing plays: a bare note
-        Bit { id: note; visible: !song.shown; glyph: Settings.playerApp?.icon ?? "󰝚"; opacity: gb.shell.hiddenPart === "media" ? 0 : 1; onClicked: gb.shell.mediaRequested() }
+        Bit { id: note; visible: !song.shown; glyph: Settings.playerApp?.icon ?? "󰝚"; opacity: gb.shell.hiddenParts.includes("media") ? 0 : 1; onClicked: gb.shell.mediaRequested() }
         Item {
             id: song
             readonly property var player: SystemState.player
@@ -122,7 +122,7 @@ Item {
                     id: disc
                     width: 46; height: 46
                     anchors.verticalCenter: parent.verticalCenter
-                    opacity: gb.shell.hiddenPart === "media" ? 0 : song.playing ? 1 : 0.62
+                    opacity: gb.shell.hiddenParts.includes("media") ? 0 : song.playing ? 1 : 0.62
                     ClippingRectangle {
                         anchors { fill: parent; margins: 4 }
                         radius: 99
@@ -180,7 +180,7 @@ Item {
             anchors.centerIn: parent
             size: 46
             text: Qt.formatDateTime(time.date, "HH:mm")
-            opacity: gb.shell.hiddenPart === "calendar" ? 0 : 1
+            opacity: gb.shell.hiddenParts.includes("calendar") ? 0 : 1
         }
         Morph {
             anchors { right: clock.left; rightMargin: 34; verticalCenter: parent.verticalCenter }
@@ -199,7 +199,7 @@ Item {
             visible: Settings.weather !== null
             anchors { left: clock.right; leftMargin: 34; verticalCenter: parent.verticalCenter }
             spacing: 10
-            opacity: gb.shell.hiddenPart === "weather" ? 0 : SystemState.weatherText === "" || SystemState.weatherStale ? 0.6 : 1
+            opacity: gb.shell.hiddenParts.includes("weather") ? 0 : SystemState.weatherText === "" || SystemState.weatherStale ? 0.6 : 1
             Morph { anchors.verticalCenter: parent.verticalCenter; text: SystemState.weatherText.split(" ")[0] || "󰖐"; color: Theme.text; font { family: Theme.font; pixelSize: 34; weight: Font.Bold } }
             Morph { anchors.verticalCenter: parent.verticalCenter; text: SystemState.weatherTemp + (SystemState.weatherText === "" ? "°" : ""); color: Theme.textDim; font { family: Theme.font; pixelSize: 24; weight: Font.Bold } }
         }
@@ -252,7 +252,7 @@ Item {
                 Sign {
                     id: bellMark
                     size: gb.sign; live: false
-                    opacity: gb.shell.hiddenPart === "notifications" ? 0 : 1
+                    opacity: gb.shell.hiddenParts.includes("notifications") ? 0 : 1
                     on: bell.fresh || bellTouch.over
                     tone: bell.fresh ? Theme.accent : Theme.text
                     glyph: bell.store?.dnd ? "󰂛" : "󰂚"
@@ -278,8 +278,8 @@ Item {
         }
         Item { width: 10; height: 1 }
 
-        Bit { id: board; opacity: gb.shell.hiddenPart === "shortcuts" ? 0 : 1; glyph: "󰌌"; onClicked: gb.shell.shortcutsRequested() }
-        Bit { id: keys; visible: Settings.passwords; opacity: gb.shell.hiddenPart === "passwords" ? 0 : 1; glyph: "󰌆"; onClicked: gb.shell.passwordsRequested() }
+        Bit { id: board; opacity: gb.shell.hiddenParts.includes("shortcuts") ? 0 : 1; glyph: "󰌌"; onClicked: gb.shell.shortcutsRequested() }
+        Bit { id: keys; visible: Settings.passwords; opacity: gb.shell.hiddenParts.includes("passwords") ? 0 : 1; glyph: "󰌆"; onClicked: gb.shell.passwordsRequested() }
         Bit {
             glyph: SystemState.caffeineOn ? "󰅶" : "󰒲"
             on: SystemState.caffeineOn
@@ -291,7 +291,7 @@ Item {
         }
         Bit {
             id: capture
-            opacity: gb.shell.hiddenPart === "capture" ? 0 : 1
+            opacity: gb.shell.hiddenParts.includes("capture") ? 0 : 1
             on: SystemState.recOn || SystemState.recPending
             tone: on ? Theme.danger : Theme.text
             glyph: SystemState.recOn ? (over ? "󰓛" : "󰑊") : SystemState.recPending ? "󰑊" : "󰹑"
@@ -314,7 +314,7 @@ Item {
                 readonly property int value: SystemState[modelData[1]]
                 property color tone: Theme.level((value - 40) / 55)
                 width: loadRow.width; height: parent.height
-                opacity: gb.shell.hiddenPart === modelData[1] ? 0 : 1
+                opacity: gb.shell.hiddenParts.includes(modelData[1]) ? 0 : 1
                 Row {
                     id: loadRow
                     anchors.verticalCenter: parent.verticalCenter
@@ -354,7 +354,7 @@ Item {
                 : busy ? "" : ({ paused: "󰐊", available: "󰇚", failed: "󰑐" })[mode] ?? ""
             Bit {
                 id: workMark
-                opacity: gb.shell.hiddenPart === "system" ? 0 : 1
+                opacity: gb.shell.hiddenParts.includes("system") ? 0 : 1
                 on: work.mode !== "unknown"
                 tone: work.tone
                 glyph: over && work.action !== "" ? work.action
@@ -380,7 +380,7 @@ Item {
             readonly property bool exploited: (latest?.cves?.exploited ?? 0) > 0
             readonly property color tone: exploited ? Theme.level(1) : latest ? gb.auditor.scoreColor(latest.score) : Theme.text
             width: scoreRow.width; height: parent.height
-            opacity: gb.shell.hiddenPart === "security" ? 0 : 1
+            opacity: gb.shell.hiddenParts.includes("security") ? 0 : 1
             Row {
                 id: scoreRow
                 anchors.verticalCenter: parent.verticalCenter
@@ -394,21 +394,37 @@ Item {
 
         Bit {
             id: link
-            opacity: gb.shell.hiddenPart === "net" ? 0 : 1
+            opacity: gb.shell.hiddenParts.includes("net") ? 0 : 1
             on: SystemState.netKind !== "none"
             tone: SystemState.netKind === "none" ? Theme.level(1) : SystemState.netLimited ? Theme.level(0.65) : Theme.text
             glyph: SystemState.netKind === "ethernet" ? "󰈀" : SystemState.netKind === "wifi" ? "󰤨" : "󰤮"
             onClicked: gb.shell.settingsRequested("net")
         }
-        Bit { id: blue; visible: SystemState.btOn; opacity: gb.shell.hiddenPart === "bt" ? 0 : 1; glyph: "󰂯"; on: SystemState.btConnected > 0; onClicked: gb.shell.settingsRequested("bt") }
+        Bit { id: blue; visible: SystemState.btOn; opacity: gb.shell.hiddenParts.includes("bt") ? 0 : 1; glyph: "󰂯"; on: SystemState.btConnected > 0; onClicked: gb.shell.settingsRequested("bt") }
         Bit {
             id: gear
-            opacity: gb.shell.hiddenPart === "settings" ? 0 : 1
+            opacity: gb.shell.hiddenParts.includes("settings") ? 0 : 1
             glyph: "󰒓"
             on: true
             turn: over ? 45 : 0
             Behavior on turn { Spring { kind: "glide" } }
             onClicked: gb.shell.settingsRequested("")
+        }
+    }
+
+    // The launcher's icons are ready before it opens: they rise with the light,
+    // not in the order they were read in
+    Item {
+        visible: false
+        Repeater {
+            model: DesktopEntries.applications
+            Image {
+                required property var modelData
+                sourceSize: Qt.size(320, 320)
+                fillMode: Image.PreserveAspectFit
+                asynchronous: true; mipmap: true
+                source: modelData.icon ? Quickshell.iconPath(modelData.icon, "application-x-executable") : ""
+            }
         }
     }
 }

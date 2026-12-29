@@ -119,6 +119,9 @@ Scene {
                         readonly property var entry: mod ? null : s.here[modelData] ?? null
                         readonly property bool on: mod ? s.active.includes(modelData) : entry !== null
                         readonly property bool wide: modelData.length > 1
+                        // the same all along the row (the workspaces): said once
+                        readonly property bool same: index > 0 && entry !== null && s.here[line.modelData[index - 1]]?.label === entry.label
+                        readonly property bool long2: entry !== null && s.here[line.modelData[index + 1]]?.label === entry.label
                         present: !s.searching
                         depth: on ? 1.4 : 0.7
                         Behavior on depth { Spring { kind: "glide" } }
@@ -137,9 +140,9 @@ Scene {
                                 tone: key.mod && key.on ? Theme.accent : Theme.text
                             }
                             Word {
-                                y: 128; width: key.width - 22
-                                text: key.entry?.label ?? ""
-                                size: 21; dim: true
+                                y: 124; width: key.long2 ? 4 * key.width : key.width - 16
+                                text: key.same ? "" : key.entry?.label ?? ""
+                                size: 26; dim: true
                                 wrapMode: Text.WordWrap; maximumLineCount: 2
                             }
                         }

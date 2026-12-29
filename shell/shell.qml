@@ -136,10 +136,10 @@ ShellRoot {
             : (powerMenu.expanded || quickSettings.expanded) ? "right"
             : notifCenter.expanded ? "center"
             : ""
-        hiddenPart: calendarPanel.shown ? "calendar" : weatherPanel.shown ? "weather" : mediaPanel.shown ? "media"
-            : notifCenter.shown ? "notifications" : launcher.shown ? "launcher" : capturePanel.shown ? "capture" : passwordsPanel.shown ? "passwords"
-            : quickSettings.shown ? quickSettings.startPage === "net" || quickSettings.startPage === "bt" ? quickSettings.startPage : "settings" : powerMenu.shown ? "settings"
-            : root.stages.find(x => x.shown)?.part ?? ""
+        hiddenParts: [[calendarPanel, "calendar"], [weatherPanel, "weather"], [mediaPanel, "media"], [notifCenter, "notifications"], [launcher, "launcher"],
+            [capturePanel, "capture"], [passwordsPanel, "passwords"], [powerMenu, "settings"],
+            [quickSettings, ["net", "bt"].includes(quickSettings.startPage) ? quickSettings.startPage : "settings"], ...root.stages.map(x => [x, x.part])]
+            .filter(x => x[0].shown).map(x => x[1])
         // The pills left of an open right island slide out of its way
         rightIslandWidth: quickSettings.expanded ? quickSettings.panelWidth
             : powerMenu.expanded ? powerMenu.panelWidth : 0

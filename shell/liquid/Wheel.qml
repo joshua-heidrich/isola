@@ -50,6 +50,7 @@ ListView {
             ClippingRectangle {
                 id: pic
                 visible: wheel.icon !== null
+                x: (1.25 * wheel.size / row.near - width) / 2
                 anchors.verticalCenter: parent.verticalCenter
                 width: visible ? 1.25 * wheel.size : 0; height: width
                 radius: wheel.round ? width / 2 : 0
@@ -65,7 +66,7 @@ ListView {
             }
             Word {
                 id: name
-                x: pic.visible ? pic.width + 44 : 0
+                x: pic.visible ? (pic.width + 44) / row.near : 0
                 anchors.verticalCenter: parent.verticalCenter
                 width: Math.min(implicitWidth, (parent.width - x) / row.near - (more.visible ? 200 : 0))
                 text: wheel.title(row.modelData)

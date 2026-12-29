@@ -323,6 +323,8 @@ struct SWork {
     std::array<FB, 6>                     blurred; // [2] 1/4, [3], [4]
     std::array<FB, 3>                     haze;    // 1/8 .. 1/32
     std::array<FB, 2>                     hazeUp;
+    std::array<FB, 3>                     bulk;    // 1/8 .. 1/32
+    std::array<FB, 2>                     bulkUp;
 
     CBox        box; // framebuffer px
     CRegion     parts;
@@ -388,6 +390,10 @@ bool solve(Render::CRenderContext& ctx, const SMatterDraw& data, float scale, fl
         level(g_work.haze[l], l + 3);
     for (int l = 0; l < 2; l++)
         level(g_work.hazeUp[l], l + 3);
+    for (int l = 0; l < 3; l++)
+        level(g_work.bulk[l], l + 3);
+    for (int l = 0; l < 2; l++)
+        level(g_work.bulkUp[l], l + 3);
     if (!ok)
         return false;
 
@@ -470,6 +476,12 @@ bool solve(Render::CRenderContext& ctx, const SMatterDraw& data, float scale, fl
     pass(4, g_work.haze[2], g_work.hazeUp[1]);
     pass(4, g_work.hazeUp[1], g_work.hazeUp[0]);
 
+    pass(5, g_work.height[2][1], g_work.bulk[0]);
+    for (int l = 1; l < 3; l++)
+        pass(1, g_work.bulk[l - 1], g_work.bulk[l]);
+    pass(4, g_work.bulk[2], g_work.bulkUp[1]);
+    pass(4, g_work.bulkUp[1], g_work.bulkUp[0]);
+
     glBindVertexArray(0);
     g_pHyprRenderer->blend(true);
     g_work.box   = box;
@@ -544,7 +556,7 @@ bool drawMatter(Render::CRenderContext& ctx, const SMatterDraw& data, const Glas
     bind("deepTex", data.pyramid->steps[2]);
     bind("drawnTex", data.drawn);
     bind("heightTex", g_work.height[0][1]);
-    bind("bulkTex", g_work.height[3][1]);
+    bind("bulkTex", g_work.bulkUp[0]);
     bind("colorTex", g_work.blurred[2]);
     bind("castTex", g_work.blurred[3]);
     bind("hazeTex", g_work.hazeUp[0]);

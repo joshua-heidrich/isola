@@ -28,7 +28,7 @@ Item {
         id: stir
         NumberAnimation { target: vessel; property: "phase"; from: 0; to: 16; duration: 1700 }
         SequentialAnimation {
-            NumberAnimation { target: vessel; property: "slosh"; to: 0.055 * label.font.pixelSize; duration: 180; easing.type: Easing.OutCubic }
+            NumberAnimation { target: vessel; property: "slosh"; to: Math.min(8, 0.03 * label.font.pixelSize); duration: 180; easing.type: Easing.OutCubic }
             NumberAnimation { target: vessel; property: "slosh"; to: 0; duration: 1500; easing.type: Easing.OutCubic }
         }
     }

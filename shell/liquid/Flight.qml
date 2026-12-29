@@ -34,9 +34,9 @@ Item {
     onOpenChanged: move()
     Component.onCompleted: { if (scene && !scene.hero) scene.hero = flight; move(); }
     function move() {
-        away.stop(); back.stop(); melt.stop();
-        if (open) { opacity = 1; lag.duration = Date.now() - Scenes.left < 250 ? 110 : 0; away.start(); }
-        else Qt.callLater(() => { if (open) return; if (Scenes.open > 0) { Scenes.left = Date.now(); melt.start(); } else back.start(); });
+        away.stop(); back.stop();
+        if (open) { lag.duration = Date.now() - Scenes.left < 250 ? 90 : 0; away.start(); }
+        else Qt.callLater(() => { if (open) return; ms = Scenes.open > 0 ? 230 : 330; if (Scenes.open > 0) Scenes.left = Date.now(); back.start(); });
     }
     // (what was there before is given the time to go)
     SequentialAnimation {
@@ -48,16 +48,12 @@ Item {
             Spring { target: flight; property: "grown"; to: 1; kind: "glide" }
         }
     }
-    // Another scene takes the desk: it goes where it is, like everything around it
-    ParallelAnimation {
-        id: melt
-        NumberAnimation { target: flight; property: "opacity"; to: 0; duration: 170; easing.type: Easing.OutQuad }
-        NumberAnimation { target: flight; property: "grown"; to: 0.93; duration: 210; easing.type: Easing.InQuad }
-    }
+    // Home: over its place first, then up into it, so it passes no neighbor
+    property int ms: 330                // less when another scene takes over
     ParallelAnimation {
         id: back
-        NumberAnimation { target: flight; property: "across"; to: 0; duration: 330; easing.type: Easing.InOutCubic }
-        NumberAnimation { target: flight; property: "down"; to: 0; duration: 330; easing.type: Easing.InOutQuad }
-        NumberAnimation { target: flight; property: "grown"; to: 0; duration: 330; easing.type: Easing.InOutCubic }
+        NumberAnimation { target: flight; property: "across"; to: 0; duration: 0.86 * flight.ms; easing.type: Easing.InOutQuad }
+        NumberAnimation { target: flight; property: "down"; to: 0; duration: flight.ms; easing.type: Easing.InOutCubic }
+        NumberAnimation { target: flight; property: "grown"; to: 0; duration: flight.ms; easing.type: Easing.OutCubic }
     }
 }

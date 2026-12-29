@@ -37,7 +37,7 @@ Item {
         const at = rise.mapToItem(scene.stage, width / 2, height / 2);
         const x = at.x - scene.origin.x, y = at.y - scene.origin.y, far = Math.max(1, Math.hypot(x, y));
         dx = -x / far * 70; dy = -y / far * 70;
-        hold.duration = wait >= 0 ? wait : scene.settled ? 0 : Math.max(Math.min(230, far / 11), passed(at));
+        hold.duration = wait >= 0 ? wait : scene.settled ? 0 : Math.max(105 + Math.min(170, far / 14), passed(at));
         come.start();
     }
     // ms until the main figure has flown by, if its way leads over this place
@@ -64,7 +64,7 @@ Item {
     }
     ParallelAnimation {
         id: leave
-        NumberAnimation { target: rise; property: "body"; to: 0; duration: 170; easing.type: Easing.OutQuad }
-        NumberAnimation { target: rise; property: "way"; to: 0.55; duration: 210; easing.type: Easing.InQuad }
+        NumberAnimation { target: rise; property: "body"; to: 0; duration: 130; easing.type: Easing.OutQuad }
+        NumberAnimation { target: rise; property: "way"; to: 0.6; duration: 170; easing.type: Easing.InQuad }
     }
 }

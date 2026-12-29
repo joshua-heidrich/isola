@@ -331,14 +331,14 @@ Scope {
         if (s.updated) parts.push(plural(s.updated, "package") + " updated");
         for (const h of (s.highlights || [])) parts.push(h);
         if (s.flatpaks) parts.push(plural(s.flatpaks, "app"));
-        if (s.fixed) parts.push(s.fixed + (s.fixed === 1 ? " vulnerability fixed" : " vulnerabilities fixed"));
+        if (s.fixed) parts.push(s.fixed + (s.fixed === 1 ? "\u00a0vulnerability fixed" : "\u00a0vulnerabilities fixed"));
         return parts.join("  ·  ");
     }
 
     readonly property string gainLine: {
         if (!gain) return "";
         const parts = [gain.updated ? plural(gain.updated, "package") + " updated" : "Only settings change"];
-        if (gain.fixed) parts.push(gain.fixed + (gain.fixed === 1 ? " vulnerability fixed" : " vulnerabilities fixed"));
+        if (gain.fixed) parts.push(gain.fixed + (gain.fixed === 1 ? "\u00a0vulnerability fixed" : "\u00a0vulnerabilities fixed"));
         if (gain.after !== null) parts.push("security score " + (gain.after === gain.before ? "stays " + gain.after : gain.before + " → " + gain.after));
         return parts.join("  ·  ");
     }

@@ -74,7 +74,7 @@ Scene {
                     id: body
                     anchors.fill: parent
                     ClippingRectangle {
-                        anchors { fill: parent; margins: 34 }
+                        anchors.fill: parent
                         radius: width / 2
                         color: "transparent"
                         opacity: Theme.objectA
@@ -94,7 +94,6 @@ Scene {
                             }
                         }
                     }
-                    Rectangle { anchors.fill: parent; radius: width / 2; color: "transparent"; border { width: 24; color: s.d.isCurrent(lens.modelData) ? Theme.accent : Theme.text } }
                 }
                 Touch { of: body; room: 0; near: lens.chosen ? 1.02 : 1.06; onClicked: s.pick(lens.index) }
             }

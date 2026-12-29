@@ -44,7 +44,7 @@ Scope {
     // because the island box IS the pill during the morph)
     property string hiddenPill: ""
     // Glass: only what was clicked is gone, until its scene has closed
-    property string hiddenPart: ""
+    property var hiddenParts: []        // glass: what is flying through its scene
     // Bound by the shell: true while any island overlay is open. Drives the
     // window's layer, keyboard focus and input mask.
     property bool overlayOpen: false
@@ -203,8 +203,10 @@ Scope {
         // Glass: what is open has no panel, the whole desk goes out of focus
         Focus {
             id: focus
-            amount: islandHost.children.some(c => c.focused) ? 1 : 0
-            Behavior on amount { NumberAnimation { duration: 320; easing.type: Easing.OutCubic } }
+            readonly property real goal: islandHost.children.some(c => c.focused) ? 1 : 0
+            amount: goal
+            // (closing, what stood in front goes before the desk is back)
+            Behavior on amount { SequentialAnimation { PauseAnimation { duration: focus.goal === 0 ? 80 : 0 } NumberAnimation { duration: focus.goal === 0 ? 250 : 320; easing.type: focus.goal === 0 ? Easing.InOutQuad : Easing.OutCubic } } }
         }
 
         // Glass has a bar of its own, without any pills

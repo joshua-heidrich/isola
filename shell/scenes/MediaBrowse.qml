@@ -98,15 +98,14 @@ FocusScope {
                     x: 0; y: 14
                     width: field.cw - 56; height: width
                     ClippingRectangle {
-                        anchors { fill: parent; margins: 14 }
+                        anchors.fill: parent
                         radius: width / 2
                         color: "transparent"
                         opacity: Theme.objectA
                         visible: art.status === Image.Ready
                         Image { id: art; anchors.fill: parent; source: list.modelData.art ?? ""; sourceSize: Qt.size(400, 400); fillMode: Image.PreserveAspectCrop; asynchronous: true; mipmap: true }
                     }
-                    Rectangle { anchors.fill: parent; radius: width / 2; color: "transparent"; border { width: list.here ? 12 : 8; color: Theme.text } }
-                    Word { anchors.centerIn: parent; visible: art.status !== Image.Ready; text: list.modelData.liked ? "󰋑" : "󰲸"; size: 92 }
+                    Word { anchors.centerIn: parent; visible: art.status !== Image.Ready; text: list.modelData.liked ? "󰋑" : "󰲸"; size: 150 }
                 }
                 Word {
                     y: disc.y + disc.height + 14

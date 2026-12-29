@@ -2,7 +2,6 @@ singleton Scenes 1.0 Scenes.qml
 Focus 1.0 Focus.qml
 Lens 1.0 Lens.qml
 Cut 1.0 Cut.qml
-Melt 1.0 Melt.qml
 Morph 1.0 Morph.qml
 Thread 1.0 Thread.qml
 Underline 1.0 Underline.qml
@@ -19,3 +18,4 @@ Wheel 1.0 Wheel.qml
 Ring 1.0 Ring.qml
 Linger 1.0 Linger.qml
 Beads 1.0 Beads.qml
+Hoop 1.0 Hoop.qml

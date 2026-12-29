@@ -42,7 +42,7 @@ Scene {
             scale: rest
             Behavior on scale { Spring { kind: "float" } }
             ClippingRectangle {
-                anchors { fill: parent; margins: 50 }
+                anchors { fill: parent; margins: 37 }
                 radius: width / 2
                 color: "transparent"
                 opacity: Theme.objectA      // the cover is glass as well: a lens with the picture in it
@@ -134,9 +134,9 @@ Scene {
         Rise {
             width: parent.width; height: 60
             Row {
-                spacing: 30
-                Word { text: s.d.fmt(ring.time); size: 52; dim: ring.held < 0 }
-                Word { text: s.d.fmt(ring.length); size: 52; dim: true; opacity: 0.7 }
+                spacing: 26
+                Word { text: s.d.fmt(ring.time); size: 52 }
+                Word { text: "of " + s.d.fmt(ring.length); size: 52; dim: true }
             }
         }
         Rise {

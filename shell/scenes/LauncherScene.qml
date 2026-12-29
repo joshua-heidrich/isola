@@ -36,7 +36,7 @@ Scene {
             anchors.fill: parent
             size: 112
             // What the pointer or the keys are on is named here, so the field needs no names
-            hint: s.clip ? "Clipboard" : (field.touched && s.d.gridApps || s.d.catApps) && s.chosen ? s.chosen.name : "Open"
+            hint: s.clip ? "Clipboard" : s.chosen && !s.d.aiActive ? "Open " + s.chosen.name : "Open"
             ghost: s.clip || s.d.aiActive ? "" : s.chosen?.name ?? ""
             text: s.d.query
             onEdited: t => { field.touched = t !== ""; s.d.setQuery(t); field.at = 0; s.d.catIndex = 0; list.currentIndex = 0; ai.currentIndex = 0; }
@@ -70,7 +70,7 @@ Scene {
         Image {
             anchors { horizontalCenter: parent.horizontalCenter; verticalCenter: parent.verticalCenter; verticalCenterOffset: app.named ? -24 : 0 }
             width: app.size; height: app.size
-            sourceSize: Qt.size(384, 384)
+            sourceSize: Qt.size(320, 320)
             fillMode: Image.PreserveAspectFit
             asynchronous: true; mipmap: true
             opacity: Theme.objectA
@@ -94,9 +94,9 @@ Scene {
         depth: 0.8
         Flickable {
             id: field
-            readonly property int cols: Math.max(4, Math.floor(width / 262))
+            readonly property int cols: Math.max(4, Math.floor(width / 316))
             readonly property real cw: width / cols
-            readonly property real ch: 250
+            readonly property real ch: 296
             property bool touched: false
             property int at: 0
             readonly property var now: { const e = s.found[Math.min(at, s.found.length - 1)]; return e ? { e: e } : null; }
@@ -153,18 +153,18 @@ Scene {
                     onLitChanged: if (lit === 1 && !dawn.running) up = 1
                     readonly property real fx: homeX + width / 2 - field.mx
                     readonly property real fy: homeY + height / 2 - field.my
-                    readonly property real far: Math.hypot(fx, fy) / 235
+                    readonly property real far: Math.hypot(fx, fy) / 280
                     readonly property real close: far > 3 ? 0 : Math.exp(-far * far)
-                    readonly property real push: far > 4 || !field.touched ? 0 : 62 * Math.exp(-0.42 * far * far)
-                    x: gx + push * fx / 235
-                    y: gy + push * fy / 235 + 50 * (1 - up)
+                    readonly property real push: far > 4 ? 0 : (field.touched ? 58 : 34) * Math.exp(-0.42 * far * far)
+                    x: gx + push * fx / 280
+                    y: gy + push * fy / 280 + 50 * (1 - up)
                     width: field.cw; height: field.ch
-                    scale: (0.72 + 0.28 * up) * (1 + (field.touched ? 0.62 : 0) * close)
+                    scale: (0.72 + 0.28 * up) * (1 + (field.touched ? 0.46 : 0.34) * close)
                     Behavior on scale { enabled: !field.touched; Spring { kind: "touch" } }
                     z: close
                     opacity: lit * Math.max(0, Math.min(1, (place + 60) / 130, (field.height - place - 20) / 200))
                     visible: opacity > 0.01
-                    App { anchors.fill: parent; entry: cell.modelData; size: 148; named: false }
+                    App { anchors.fill: parent; entry: cell.modelData; size: 184; named: false }
                 }
             }
             MouseArea {
