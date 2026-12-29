@@ -107,6 +107,7 @@ GroupPill {
         Hotspot { onClicked: sys.clicked(glyph.page) }
     }
     Glyph {
+        id: link
         page: "net"
         text: SystemState.netKind === "ethernet" ? "󰈀"
             : SystemState.netKind === "wifi" ? "󰤨" : "󰤮"
@@ -128,7 +129,7 @@ GroupPill {
     Item {
         implicitWidth: 40
         implicitHeight: 1
-        height: sys.height
+        height: link.implicitHeight     // not that of the pill, which takes its own from here
         Hotspot {
             id: gearArea
             lights: false        // the gear's outline is the cue

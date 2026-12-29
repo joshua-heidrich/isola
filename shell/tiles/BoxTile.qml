@@ -58,15 +58,20 @@ Tile {
     }
     Layer {
         depth: 0.5
-        Rectangle { x: 10; y: 14; width: 48; height: 8; color: tile.t.deep }
-        Vec { d: "M9 18H59V50a4 4 0 0 1 -4 4H13a4 4 0 0 1 -4 -4Z"; a: tile.t.mid; b: tile.t.lo; y0: 18; y1: 52 }
-        Rectangle { x: 29; y: 18; width: 10; height: 36; color: tile.t.hi; opacity: 0.35 }
-        Rectangle { x: 9; y: 18; width: 50; height: 1.2; color: tile.t.hi }
-        // Flaps, hinged at the outer edges
-        Vec { d: "M7.5 10.5H33.4V18.6H9Z"; a: tile.t.glow; b: tile.t.hi; y0: 9; y1: 19
-            transform: Rotation { origin.x: 9; origin.y: 18; angle: -112 * tile.open } }
-        Vec { d: "M60.5 10.5H34.6V18.6H59Z"; a: tile.t.glow; b: tile.t.hi; y0: 9; y1: 19
-            transform: Rotation { origin.x: 59; origin.y: 18; angle: 112 * tile.open } }
+        // A design can bring a crate of its own; it gets `tile` and follows `open`
+        Loader { active: !!tile.dress.box; sourceComponent: tile.dress.box ?? null; onLoaded: item.tile = tile }
+        Item {
+            visible: !tile.dress.box
+            Rectangle { x: 10; y: 14; width: 48; height: 8; color: tile.t.deep }
+            Vec { d: "M9 18H59V50a4 4 0 0 1 -4 4H13a4 4 0 0 1 -4 -4Z"; a: tile.t.mid; b: tile.t.lo; y0: 18; y1: 52 }
+            Rectangle { x: 29; y: 18; width: 10; height: 36; color: tile.t.hi; opacity: 0.35 }
+            Rectangle { x: 9; y: 18; width: 50; height: 1.2; color: tile.t.hi }
+            // Flaps, hinged at the outer edges
+            Vec { d: "M7.5 10.5H33.4V18.6H9Z"; a: tile.t.glow; b: tile.t.hi; y0: 9; y1: 19
+                transform: Rotation { origin.x: 9; origin.y: 18; angle: -112 * tile.open } }
+            Vec { d: "M60.5 10.5H34.6V18.6H59Z"; a: tile.t.glow; b: tile.t.hi; y0: 9; y1: 19
+                transform: Rotation { origin.x: 59; origin.y: 18; angle: 112 * tile.open } }
+        }
     }
     // On the front: the number, or the sign of the state. An action other than
     // the arrow takes its place under the pointer

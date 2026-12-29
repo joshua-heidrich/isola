@@ -38,7 +38,7 @@ Item {
     // the others sit on a quiet one
     Rectangle {
         anchors.fill: parent
-        radius: 18
+        radius: Theme.corner(18)
         color: lt.on ? Theme.hoverBg : Theme.card
         border.width: lt.on ? 2 : 0
         border.color: Theme.accent

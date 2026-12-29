@@ -41,9 +41,9 @@ QtObject {
             Row {
                 anchors.centerIn: parent
                 spacing: 7; scale: 0.82
-                IsolaTile { clickable: false }
-                ShieldTile { clickable: false; score: "97"; hue: Theme.level(0) }
-                GearTile { clickable: false }
+                IsolaTile { plain: true; clickable: false }
+                ShieldTile { plain: true; clickable: false; score: "97"; hue: Theme.level(0) }
+                GearTile { plain: true; clickable: false }
             }
         }
     }

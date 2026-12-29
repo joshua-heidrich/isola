@@ -22,5 +22,7 @@ Item {
     scale: present ? 1 : 0.94
     Behavior on opacity { NumberAnimation { duration: Theme.animBase; easing.type: Easing.OutCubic } }
     Behavior on scale { Spring { kind: "smooth" } }
+    // What the tiles of another look are mounted on (skin.beam)
+    Loader { width: row.width; height: group.tall; active: !!Theme.skin.beam && row.width > 0; sourceComponent: Theme.skin.beam ?? null }
     Row { id: row; spacing: group.gap; height: group.tall }
 }

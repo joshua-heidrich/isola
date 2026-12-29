@@ -11,7 +11,7 @@ Tile {
     readonly property bool aside: clear || sky === "storm"     // the number makes room for the sun or the bolt
     readonly property bool wet: sky === "rain" || sky === "pour" || sky === "storm"
     readonly property bool clear: sky === "sunny" || sky === "partly"
-    readonly property bool lit: Theme.lightBase && day      // night stays night, also in a light theme
+    readonly property bool lit: tile.light && day      // night stays night, also in a light theme
     skyTop: !day ? Tones.rgb(0.30, 0.06, 4.8) : clear ? Tones.rgb(lit ? 0.80 : 0.55, 0.115, 4.35) : Tones.rgb(lit ? 0.80 : sky === "storm" ? 0.34 : 0.46, 0.055, 4.42)
     skyBottom: !day ? Tones.rgb(0.20, 0.05, 4.9) : clear ? Tones.rgb(lit ? 0.93 : 0.40, 0.09, 4.3) : Tones.rgb(lit ? 0.92 : sky === "storm" ? 0.21 : 0.29, 0.045, 4.42)
     property real drift: 0

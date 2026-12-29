@@ -23,7 +23,9 @@ Singleton {
     // (accents/surfaces still follow it). Under glass/blur the base turns
     // translucent so the hyprglass layer effect shines through (the qs-bar
     // layer rule in hyprland.lua, the looks in hypr/surfaces.lua).
-    property bool lightBase: false
+    readonly property bool lightBase: lightPalette && !night
+    property bool lightPalette: false
+    property bool night: false           // a look that only exists in the dark (Looks.qml)
     // Surface look (surface-set.sh writes the state file):
     //   glass  clear liquid glass   blur  frosted glass
     //   solid  opaque + accent frame   flat  opaque, frameless
@@ -176,7 +178,7 @@ Singleton {
                 root.themeBg = c.bg;
                 const col = Qt.color(c.bg);
                 const luma = 0.299 * col.r + 0.587 * col.g + 0.114 * col.b;
-                root.lightBase = luma > 0.5;
+                root.lightPalette = luma > 0.5;
             }
             if (c.surface) root.palette.surface = c.surface;
             if (c.surfaceAlt) root.palette.surfaceAlt = c.surfaceAlt;

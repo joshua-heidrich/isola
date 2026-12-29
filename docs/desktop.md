@@ -193,6 +193,9 @@ folder with a `Look.qml` that `services/Looks.qml` loads:
 | `ground` | a surface of its own behind the bar, if it needs one |
 | `skin` | overrides for `Theme`: any color, `font`, `headFont`, `islandRadius`, `corner` (the largest radius of a card), `pill`, `ground` (what lists fade into) |
 | `skin.shade`, `skin.trim` | how a surface in an island is filled, `(color, plate) => [top, bottom]`, and what is drawn on it. All cards, buttons and tracks are a `Plate.qml` |
+| `skin.tile` | how `tiles/Tile.qml` is dressed in a design of your own: `radius`, `margin`, `font`, `hue`, `dark` (stays dark in the light theme), and the components `back`, `front` (below and above the scene), `disc` (the record of the song), `box` (the parcel of the updates). They get the `tile` |
+| `skin.beam` | a component behind a group of tiles |
+| `night` | `true` keeps the shell dark in the light theme |
 
 What a design leaves out stays as in the pills. Designs of your own go to
 `~/.config/isola/looks/<name>/Look.qml` and show up in the settings after a
