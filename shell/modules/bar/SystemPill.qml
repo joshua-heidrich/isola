@@ -3,11 +3,12 @@
 // offline) opens them on the internet page, Bluetooth (while powered) on its
 // page, both green when all is well; the gear opens the main page. The gear is
 // a large, muted watermark behind the right end, clipped by the capsule itself
-// (GroupPill.backdrop, so it reaches the pill's edge). Under the pointer it
-// lights up in the accent and turns a little, and it keeps turning slowly while
+// (GroupPill.backdrop, so it reaches the pill's edge). Under the pointer its
+// outline lights up in the accent and it turns a little, and it keeps turning slowly while
 // a software update or a security audit runs (SystemState.systemBusy).
 // =============================================================================
 import QtQuick
+import QtQuick.Shapes
 import Quickshell.Widgets
 import "../../theme"
 import "../../services"
@@ -25,24 +26,42 @@ GroupPill {
         radius: 999
         color: "transparent"
 
-        Text {
+        // The cog of the icon font as a shape, so its outline can light up
+        Shape {
             id: gear
-            text: "󰒓"
-            color: Theme.accent
-            opacity: gearArea.containsMouse ? 0.75 : SystemState.systemBusy ? 0.28 : 0.16
-            font { family: Theme.font; pixelSize: Math.round(sys.height * 1.9) }
-            anchors.right: parent.right
-            anchors.rightMargin: -Math.round(sys.height * 0.55)
-            anchors.verticalCenter: parent.verticalCenter
-            anchors.verticalCenterOffset: Math.round(sys.height * 0.18)
-            Behavior on opacity { NumberAnimation { duration: Theme.animBase; easing.type: Easing.OutCubic } }
+            property real line: gearArea.pressed ? 3.2 : 2
+            property real lit: gearArea.containsMouse ? 1 : 0
+            property real body: SystemState.systemBusy ? 0.28 : 0.16
+            Behavior on lit { NumberAnimation { duration: Theme.animBase; easing.type: Easing.OutCubic } }
+            Behavior on body { NumberAnimation { duration: Theme.animBase; easing.type: Easing.OutCubic } }
+            Behavior on line { Spring { kind: "press" } }
+            // The hub is the origin of the path
+            x: Math.round(parent.width - sys.height * 0.245)
+            y: Math.round(sys.height * 0.68)
+            preferredRendererType: Shape.CurveRenderer
+            ShapePath {
+                scale: Qt.size(sys.height * 0.0019, sys.height * 0.0019)
+                fillColor: Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, gear.body)
+                strokeColor: Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, gear.lit)
+                strokeWidth: gear.line
+                joinStyle: ShapePath.RoundJoin
+                PathSvg { path: "M0 146Q-61 146 -104 104Q-146 61 -146 0Q-146 -61 -104 -104Q-61 -146 0 -146Q61 -146 104 -104Q1"
+                    + "46 -61 146 0Q146 61 104 104Q61 146 0 146ZM311 41Q313 18 312 0Q312 -18 311 -41L398 -109Q404 -"
+                    + "115 405 -122Q406 -129 402 -137L318 -281Q316 -287 308 -290Q301 -293 293 -289L189 -248Q154 -27"
+                    + "5 119 -289L104 -398Q104 -406 98 -411Q92 -416 84 -416L-84 -416Q-92 -416 -98 -411Q-104 -406 -1"
+                    + "04 -398L-119 -289Q-154 -275 -189 -248L-293 -289Q-301 -293 -308 -290Q-316 -287 -318 -281L-402"
+                    + " -137Q-406 -129 -405 -122Q-404 -115 -398 -109L-311 -41Q-313 -18 -312 0Q-312 18 -311 41L-398 "
+                    + "109Q-404 115 -405 122Q-406 129 -402 137L-318 281Q-316 287 -308 290Q-301 293 -293 289L-189 24"
+                    + "8Q-154 275 -119 289L-104 398Q-104 406 -98 411Q-92 416 -84 416L84 416Q92 416 98 411Q104 406 1"
+                    + "04 398L119 289Q156 273 189 248L293 289Q301 293 308 290Q316 287 318 281L402 137Q406 129 405 1"
+                    + "22Q404 115 398 109Z" }
+            }
             // Hover tilt on a transform of its own, so it composes with the spin
             transform: Rotation {
-                origin.x: gear.width / 2
-                origin.y: gear.height / 2
                 angle: gearArea.containsMouse ? 22 : 0
                 Behavior on angle { Spring { kind: "pop" } }
             }
+            transformOrigin: Item.TopLeft
             // Work spin (update / audit): one turn per 8 s; on stop it glides on to the
             // next tooth (the cog has 8, so every 45 degrees looks the same)
             RotationAnimation on rotation {
@@ -112,6 +131,7 @@ GroupPill {
         height: sys.height
         Hotspot {
             id: gearArea
+            lights: false        // the gear's outline is the cue
             onClicked: sys.clicked("")
         }
     }

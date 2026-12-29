@@ -10,6 +10,7 @@ import QtQuick
 MouseArea {
     id: spot
 
+    property bool lights: true      // false: what is here shows the hover itself
     // The light ends this much earlier: something with a cue of its own lies
     // over the rest
     property real cut: 0

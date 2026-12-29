@@ -7,7 +7,7 @@
 // The hover light lies on what a click would hit, not on the whole pill: the
 // Hotspot under the pointer reports itself in `spot`, and the light takes its
 // place and springs from one to the next. Where the pill goes on it ends in a
-// straight line, where the pill ends it has the pill's own round cap.
+// straight line that sheds a little light (EdgeSpill), where the pill ends it has the pill's own round cap.
 // With `glide`, the selection is one accent capsule that springs from
 // segment to segment (like an iOS segmented control) instead of each
 // selected segment painting its own fill: point `selected` at the selected
@@ -142,14 +142,16 @@ Rectangle {
         bottomRightRadius: topRightRadius
         watch: grp
         offset: x
-        aimed: grp.spot !== null && !grp.onThumb
+        aimed: grp.spot !== null && grp.spot.lights && !grp.onThumb
         rest: 0.17
+        EdgeSpill { side: -1; strength: 0.6 * light.level(0); room: light.x - grp.height / 2 }
+        EdgeSpill { side: 1; strength: 0.6 * light.level(light.width); room: grp.width - light.x - light.width - grp.height / 2 }
         Behavior on x { enabled: light.gliding; Spring { kind: "snappy" } }
         Behavior on width { enabled: light.gliding; Spring { kind: "snappy" } }
         Timer { id: lightGlide; interval: Theme.springs.snappy.ms; onTriggered: light.gliding = false }
     }
     onSpotChanged: {
-        if (!spot || spot === light.target) return;
+        if (!spot || !spot.lights || spot === light.target) return;
         light.gliding = light.target !== null && light.opacity > 0.3;
         if (light.gliding) lightGlide.restart();
         light.target = spot;

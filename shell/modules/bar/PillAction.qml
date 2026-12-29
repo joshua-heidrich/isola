@@ -7,6 +7,7 @@
 // =============================================================================
 import QtQuick
 import "../../theme"
+import ".."
 
 Item {
     id: btn
@@ -41,6 +42,8 @@ Item {
         bottomLeftRadius: topLeftRadius
         Behavior on topLeftRadius { NumberAnimation { duration: Theme.animSheet; easing.type: Easing.OutCubic } }
         color: Theme.accent
+        EdgeSpill { side: -1; visible: !btn.first }
+        EdgeSpill { side: 1 }
         opacity: btn.hot ? 1 : 0
         visible: opacity > 0
         Behavior on opacity { NumberAnimation { duration: Theme.animBase; easing.type: Easing.OutCubic } }

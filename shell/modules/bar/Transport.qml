@@ -5,6 +5,7 @@
 // =============================================================================
 import QtQuick
 import "../../theme"
+import ".."
 
 Item {
     id: ctl
@@ -30,6 +31,8 @@ Item {
         topRightRadius: Math.max(0, height / 2 - Math.max(0, ctl.width - x - width))
         bottomRightRadius: topRightRadius
         color: Theme.accent
+        EdgeSpill { side: -1 }
+        EdgeSpill { side: 1; room: ctl.width - capsule.x - capsule.width - capsule.height / 2 }
         opacity: ctl.over ? 1 : 0
         visible: opacity > 0
         Behavior on x { enabled: capsule.opacity > 0.3; Spring { kind: "snappy" } }

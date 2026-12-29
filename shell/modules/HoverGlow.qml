@@ -47,10 +47,10 @@ Rectangle {
     // A bell curve around the pointer; what lies outside the surface is cut
     // off at its edge, so the stops move with the light
     function pos(k) { return Math.max(0, Math.min(1, (spot + k * reach) / Math.max(1, width))); }
-    function shade(k) {
-        const d = Math.min(1, Math.abs(pos(k) * width - spot) / reach);
-        return Qt.rgba(tint.r, tint.g, tint.b, rest + (strength - rest) * (0.5 + 0.5 * Math.cos(Math.PI * d)));
+    function level(x) {
+        return rest + (strength - rest) * (0.5 + 0.5 * Math.cos(Math.PI * Math.min(1, Math.abs(x - spot) / reach)));
     }
+    function shade(k) { return Qt.rgba(tint.r, tint.g, tint.b, level(pos(k) * width)); }
     gradient: Gradient {
         orientation: Gradient.Horizontal
         GradientStop { position: glow.pos(-1); color: glow.shade(-1) }

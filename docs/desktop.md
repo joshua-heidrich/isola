@@ -139,7 +139,8 @@ A press makes it flare, letting go puts it out until the pointer moves on
 `HoverCard.qml` for tall cards. In the bar the light covers what a click would
 hit, not the whole pill: every target is a `bar/Hotspot.qml`, which takes the
 click and gives the light its shape, and the light springs from one to the
-next. It ends in a straight line where the pill goes on and in the pill's own
+next. It ends in a straight line where the pill goes on, past
+which it runs out over a few pixels (`EdgeSpill.qml`), and in the pill's own
 round cap where the pill ends; the accent fields (song controls, the
 health pill's button) are cut the same way. The active workspace stays a whole
 capsule. List rows, app icons and
@@ -333,8 +334,8 @@ at the lower edge (`EdgeFade.qml`).
   (`Super+Ctrl+,`, persisted in `notifications-dnd`) keeps it quiet. There
   are no popups.
 - System pill (link, Bluetooth, gear) — quick settings island. The link opens
-  it on the internet page, Bluetooth on its page, the gear (which lights up
-  under the pointer) on the main page, a control center: CPU, memory and GPU as rings (a click opens the Activity sheet on
+  it on the internet page, Bluetooth on its page, the gear (its outline
+  lights up under the pointer) on the main page, a control center: CPU, memory and GPU as rings (a click opens the Activity sheet on
   that value), then Internet and Bluetooth, tiles for night
   light, caffeine, do not disturb and the theme, volume and microphone, the
   SYSTEM row, the AI provider, the current look, and a footer with the Google
