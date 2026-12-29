@@ -39,7 +39,7 @@ struct SWall {
     uint64_t   frame    = 0, wanted = 0;
 };
 std::unordered_map<MONITORID, SWall> g_walls;
-SP<Render::IFramebuffer>             g_between; // of soften(), of no use after it
+std::array<SP<Render::IFramebuffer>, 2> g_between; // of soften(), of no use after it
 
 bool                                      compileAll() {
     return compile(g_milk, MILK_FRAG, nullptr) && compile(g_film, MILK_FRAG, "FILM") && compile(g_light, LIGHT_FRAG, nullptr);
@@ -253,7 +253,8 @@ void soften(Render::CRenderContext& ctx, const SPyramid& pyramid, SP<Render::IFr
     if (!from || !from->getTexture() || !compileAll())
         return;
     const int width = static_cast<int>(from->m_size.x), height = static_cast<int>(from->m_size.y);
-    if (!allocate(g_between, width, height, DRM_FORMAT_ABGR16161616F) || !allocate(deep, width, height, DRM_FORMAT_ABGR16161616F))
+    if (!allocate(g_between[0], width, height, DRM_FORMAT_ABGR16161616F) || !allocate(g_between[1], width, height, DRM_FORMAT_ABGR16161616F) ||
+        !allocate(deep, width * 4, height * 4, DRM_FORMAT_ABGR16161616F))
         return;
 
     Diagnostics::CScopedStageTimer stageTimer(ctx, Diagnostics::EStage::BlurBackground);
@@ -262,15 +263,18 @@ void soften(Render::CRenderContext& ctx, const SPyramid& pyramid, SP<Render::IFr
     auto shader = g_pHyprOpenGL->useShader(g_film.shader);
     shader->setUniformMatrix3fv(SHADER_PROJ, 1, GL_FALSE, FULLSCREEN);
     glBindVertexArray(shader->getUniformLocation(SHADER_SHADER_VAO));
-    g_pHyprOpenGL->setViewport(0, 0, width, height);
     glUniform1i(g_film.at("tex"), 0);
-    glUniform1i(g_film.at("mode"), 5);
-    for (int i = 0; i < 2; i++) {
-        g_pHyprOpenGL->bindFramebuffer(GL_FRAMEBUFFER, fbId(i == 0 ? g_between : deep));
-        bindTexture(0, (i == 0 ? from : g_between)->getTexture());
-        glUniform2f(g_film.at("texel"), i == 0 ? 1.0f / width : 0.0f, i == 0 ? 0.0f : 1.0f / height);
+    const auto pass = [&](int mode, const SP<Render::IFramebuffer>& source, const SP<Render::IFramebuffer>& to, float x, float y) {
+        g_pHyprOpenGL->setViewport(0, 0, static_cast<int>(to->m_size.x), static_cast<int>(to->m_size.y));
+        g_pHyprOpenGL->bindFramebuffer(GL_FRAMEBUFFER, fbId(to));
+        bindTexture(0, source->getTexture());
+        glUniform1i(g_film.at("mode"), mode);
+        glUniform2f(g_film.at("texel"), x, y);
         glDrawArrays(GL_TRIANGLE_STRIP, 0, 4);
-    }
+    };
+    pass(5, from, g_between[0], 1.0f / width, 0.0f);
+    pass(5, g_between[0], g_between[1], 0.0f, 1.0f / height);
+    pass(6, g_between[1], deep, 0.0f, 0.0f);
     glBindVertexArray(0);
     g_pHyprRenderer->blend(true);
     g_pHyprOpenGL->bindFramebuffer(GL_FRAMEBUFFER, fbId(caller));
@@ -385,7 +389,7 @@ void destroy() {
         *program = {};
     }
     g_walls.clear();
-    g_between.reset();
+    g_between = {};
 }
 
 } // namespace Liquid::Milk

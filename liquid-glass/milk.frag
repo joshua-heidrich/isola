@@ -44,7 +44,7 @@ float peak(vec3 c) { return max(c.r, max(c.g, c.b)); }
 
 // Premultiplied and in gamma, as the shell blended it
 vec4 painted(vec2 uv) {
-    vec4 d = texture(drawnTex, uv);
+    vec4 d = textureLod(drawnTex, uv, 0.0);
     if (white > 0.0) d.rgb = decode(d.rgb / max(d.a, 1e-4)) * d.a;
     return min(d / fade, 1.0);
 }
@@ -56,8 +56,9 @@ Code read(vec4 d) {
     Code c;
     c.picture = smoothstep(0.9945, 0.9985, a);
     float ground = clamp(1.0 - (1.0 - a) / max(1.0 - m, 0.004), 0.0, 1.0);
-    c.pane = clamp(ground / PANE, 0.0, 1.0);
-    c.chip = clamp((ground - PANE) / (CHIP - PANE), 0.0, 1.0);
+    // (eight bits: 0.30 may come as 0.298)
+    c.pane = clamp(ground / (PANE - 0.004), 0.0, 1.0);
+    c.chip = clamp((ground - PANE - 0.004) / (CHIP - PANE - 0.008), 0.0, 1.0);
     c.dyed = clamp((ground - CHIP) / (DYED - CHIP), 0.0, 1.0);
     float k = DYE * c.dyed;
     c.type = clamp((m - k) / (TYPE * (1.0 - k)), 0.0, 1.0);
@@ -75,6 +76,17 @@ uniform int  mode;
 uniform vec2 texel;     // of the source
 uniform vec2 uvOffset, uvScale;   // target -> drawing (mode 0)
 uniform float reach;    // mode 4: px of the 1/16 level
+
+// Cubic: the blur is far smaller than the screen, and linear filtering would show its grid
+vec3 smoothly(sampler2D tex, vec2 uv) {
+    vec2 size = vec2(textureSize(tex, 0)), p = uv * size - 0.5, f = fract(p), i = floor(p);
+    vec2 w0 = (1.0 - f) * (1.0 - f) * (1.0 - f) / 6.0, w3 = f * f * f / 6.0;
+    vec2 w1 = 2.0 / 3.0 - 0.5 * f * f * (2.0 - f), w2 = 1.0 - w0 - w1 - w3;
+    vec2 a = w0 + w1, b = w2 + w3;
+    vec2 at0 = (i - 0.5 + w1 / a) / size, at1 = (i + 1.5 + w3 / b) / size;
+    return a.y * (a.x * texture(tex, at0).rgb + b.x * texture(tex, vec2(at1.x, at0.y)).rgb)
+         + b.y * (a.x * texture(tex, vec2(at0.x, at1.y)).rgb + b.x * texture(tex, at1).rgb);
+}
 
 void main() {
     if (mode == 0) {            // 1/4: type, pane, chip
@@ -105,6 +117,8 @@ void main() {
             sum += w * texture(tex, v_texcoord + texel * x).rgb; weight += w;
         }
         fragColor = vec4(sum / weight, 1.0);
+    } else if (mode == 6) {     // and larger again, so that a pixel of the pane takes a single read
+        fragColor = vec4(smoothly(tex, v_texcoord), 1.0);
     } else {                    // the way to the middle of the figure around, px
         vec2  way = vec2(0.0);
         float sum = 1e-4;
@@ -142,17 +156,6 @@ float hash(vec2 p) {
     return fract((q.x + q.y) * q.z);
 }
 
-// Cubic: the blur is far smaller than the screen, and linear filtering would show its grid
-vec3 smoothly(sampler2D tex, vec2 uv) {
-    vec2 size = vec2(textureSize(tex, 0)), p = uv * size - 0.5, f = fract(p), i = floor(p);
-    vec2 w0 = (1.0 - f) * (1.0 - f) * (1.0 - f) / 6.0, w3 = f * f * f / 6.0;
-    vec2 w1 = 2.0 / 3.0 - 0.5 * f * f * (2.0 - f), w2 = 1.0 - w0 - w1 - w3;
-    vec2 a = w0 + w1, b = w2 + w3;
-    vec2 at0 = (i - 0.5 + w1 / a) / size, at1 = (i + 1.5 + w3 / b) / size;
-    return a.y * (a.x * texture(tex, at0).rgb + b.x * texture(tex, vec2(at1.x, at0.y)).rgb)
-         + b.y * (a.x * texture(tex, vec2(at0.x, at1.y)).rgb + b.x * texture(tex, at1).rgb);
-}
-
 // Back into the cube along its own gray, so a color never clips to another hue
 vec3 fit(vec3 c) {
     float y = clamp(dot(c, LUMA), 0.0, 1.0);
@@ -185,8 +188,10 @@ void main() {
     vec2 px = v_texcoord * sizePx, at = px + origin, uv = at / frame;
     vec4 d  = painted(uv);
     vec4 film = texture(filmTex, v_texcoord);
-    vec2 fall = vec2(0.0, 6.0 * scale / sizePx.y);
-    float fallen = texture(farTex, v_texcoord - fall).g;
+    float thick  = peak(d.rgb);
+    // Most of a pane is just that
+    bool  plain  = thick < 0.004 && (abs(d.a - PANE) < 0.008 || abs(d.a - CHIP) < 0.008);
+    float fallen = plain ? 0.0 : texture(farTex, v_texcoord - vec2(0.0, 6.0 * scale / sizePx.y)).g;
     if (d.a < 0.004 && fallen < 0.004) { fragColor = fragCopy = vec4(0.0); return; }
 
     Code  c = read(d);
@@ -202,8 +207,7 @@ void main() {
     Code  under = c;
     float beside = 1.0;    // alpha of the ground next to a picture
     bool  framed = false;
-    float thick = peak(d.rgb);
-    if (c.picture < 1.0 && (thick > 0.004 || abs(d.a - PANE) > 0.008 && abs(d.a - CHIP) > 0.008)) {
+    if (!plain && c.picture < 1.0) {
         vec4 stained = vec4(0.0);
         for (int i = 0; i < 8; i++) {
             float turn = float(i) * 0.7854 + 0.39;
@@ -238,11 +242,11 @@ void main() {
     float solid = max(c.pane, c.picture);
     if (solid > 0.0 || c.type > 0.0) {
         // ---- milk ----
-        vec3  behind = decode(smoothly(wallDeep, at * wallMap.zw + wallMap.xy));
+        vec3  behind = decode(texture(wallDeep, at * wallMap.zw + wallMap.xy).rgb);
         float to     = 0.0;
         if (live.x >= 0.0) {
             to = smoothstep(live.x, live.x + live.y, px.y);
-            if (to > 0.0) behind = mix(behind, decode(smoothly(liveDeep, at * liveMap.zw + liveMap.xy)), to);
+            if (to > 0.0) behind = mix(behind, decode(texture(liveDeep, at * liveMap.zw + liveMap.xy).rgb), to);
         }
         behind = min(mix(behind, mean, 0.14), 1.0);
         float y = dot(behind, LUMA);
@@ -269,7 +273,7 @@ void main() {
 
         // ---- the edge ----
         // One hairline, bright where it faces the brightest place of the wallpaper
-        bool rimmed = film.g > 0.01 && film.g < 0.995 || film.b > 0.01 && film.b < 0.995;
+        bool rimmed = film.g < 0.985 || film.b > 0.015 && film.b < 0.985;
         if (rimmed && c.type < 0.9) {
             float low = 1.0, lowChip = 1.0, chip = max(c.chip, c.dyed);
             vec2  slope = vec2(0.0), slopeChip = vec2(0.0);
