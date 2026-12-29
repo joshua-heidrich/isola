@@ -7,6 +7,7 @@ import QtQuick
 import QtQuick.Shapes
 import "../theme"
 import "../liquid"
+import "../liquid/curve.js" as Curve
 import "../modules/monitor/Format.js" as Fmt
 
 Scene {
@@ -130,15 +131,10 @@ Scene {
             if (n < 2) return "M 0 200 L " + width + " 200";
             const p = pts.map((x, i) => ({ x: width + 40 - (n - 1 - i) * step, y: 220 - 200 * Math.min(1, x / top0) }));
             p.unshift({ x: Math.min(-40, p[0].x - step), y: p[0].y });
-            let t = "M " + p[0].x + " " + p[0].y;
-            for (let i = 0; i < p.length - 1; i++) {
-                const a = p[Math.max(0, i - 1)], b = p[i], c = p[i + 1], e = p[Math.min(p.length - 1, i + 2)];
-                t += " C " + (b.x + (c.x - a.x) / 6) + " " + (b.y + (c.y - a.y) / 6) + " " + (c.x - (e.x - b.x) / 6) + " " + (c.y - (e.y - b.y) / 6) + " " + c.x + " " + c.y;
-            }
-            return t;
+            return Curve.through(p);
         }
         property real spun: s.open ? 1 : 0
-        Behavior on spun { NumberAnimation { duration: s.open ? 900 : 180; easing.type: Easing.OutCubic } }
+        Behavior on spun { NumberAnimation { duration: s.open ? 560 : 120; easing.type: Easing.OutCubic } }
         Item {
             width: strip.width * strip.spun; height: strip.height
             clip: true
@@ -146,7 +142,7 @@ Scene {
             Shape {
                 width: strip.width; height: strip.height
                 preferredRendererType: Shape.CurveRenderer
-                ShapePath { strokeColor: s.tone; strokeWidth: 12; fillColor: "transparent"; capStyle: ShapePath.RoundCap; joinStyle: ShapePath.RoundJoin; PathSvg { path: strip.line } }
+                ShapePath { strokeColor: s.tone; strokeWidth: 8; fillColor: "transparent"; capStyle: ShapePath.RoundCap; joinStyle: ShapePath.RoundJoin; PathSvg { path: strip.line } }
             }
         }
     }

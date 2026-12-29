@@ -7,6 +7,7 @@ import QtQuick
 import QtQuick.Shapes
 import "../theme"
 import "../liquid"
+import "../liquid/curve.js" as Curve
 
 Scene {
     id: s
@@ -67,12 +68,7 @@ Scene {
         readonly property string line: {
             const p = pts.map((v, i) => ({ x: px(i), y: py(v) }));
             if (p.length < 2) return "M 0 210 L 1 210";
-            let t = "M " + p[0].x + " " + p[0].y;
-            for (let i = 0; i < p.length - 1; i++) {
-                const a = p[Math.max(0, i - 1)], b = p[i], c = p[i + 1], e = p[Math.min(p.length - 1, i + 2)];
-                t += " C " + (b.x + (c.x - a.x) / 6) + " " + (b.y + (c.y - a.y) / 6) + " " + (c.x - (e.x - b.x) / 6) + " " + (c.y - (e.y - b.y) / 6) + " " + c.x + " " + c.y;
-            }
-            return t;
+            return Curve.through(p);
         }
         height: 420
         Item {

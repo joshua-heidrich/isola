@@ -369,6 +369,9 @@ void main() {
         c = mix(c, tint, dense);
         // Thin glass: most of what lies behind comes straight through
         c = mix(c, mix(seen, ground, haze), (1.0 - full) * (mix(0.24, 0.32, day) + 0.44 * mass + 0.20 * (1.0 - haze)) * (1.0 - smoothstep(0.52, 0.55, most)));
+        // On a dark picture full glass still has to glow, or on would look like off
+        float floor2 = dot(ground, LUMA) + 0.30 - dot(c, LUMA);
+        if (haze > 0.0 && floor2 > 0.0) c += floor2 * mix(air, vec3(1.0), 0.35) * full * mass * (1.0 - day) * (1.0 - dyed) * haze;
         // An object is colored glass all through: its picture, and a third of what
         // falls through it, softened, whatever color it has
         float object = smoothstep(0.52, 0.56, most);

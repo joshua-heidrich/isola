@@ -310,7 +310,22 @@ Scene {
                 onContentHeightChanged: contentY = Math.max(0, contentHeight - height + bottomMargin)
                 opacity: s.d.previewLoading ? 0 : 1
                 Behavior on opacity { NumberAnimation { duration: 220 } }
-                Word { id: words; width: said.width; text: s.d.chatPreview; textFormat: Text.MarkdownText; elide: Text.ElideNone; wrapMode: Text.Wrap; size: 30; lineHeight: 1.25 }
+                Column {
+                    id: words
+                    width: Math.min(said.width, 1300)
+                    spacing: 52
+                    Repeater {
+                        // "**You**", "**AI**" on a line of its own (ai-transcript.sh)
+                        model: s.d.chatPreview.split(/^\*\*(You|AI)\*\*\s*$/m).slice(1).reduce((all, x, i) => { if (i % 2 === 0) all.push([x, ""]); else all[all.length - 1][1] = x.trim(); return all; }, [])
+                        Column {
+                            required property var modelData
+                            width: words.width
+                            spacing: 12
+                            Word { text: parent.modelData[0] === "You" ? "You asked" : "The answer"; size: 28; dim: true }
+                            Word { width: parent.width; text: parent.modelData[1]; textFormat: Text.MarkdownText; elide: Text.ElideNone; wrapMode: Text.Wrap; size: parent.modelData[0] === "You" ? 46 : 32; lineHeight: 1.25 }
+                        }
+                    }
+                }
             }
         }
     }

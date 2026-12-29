@@ -1,7 +1,7 @@
 // =============================================================================
 // Glass without the compositor (lock and login screen): takes the place of the
 // item `of` and draws it cut from glass (cut.frag), over `desk`, a texture of
-// what lies behind in `field`. Goes next to `of`, which needs a margin for the
+// what lies behind in `field`, with mipmaps. Goes next to `of`, which needs a margin for the
 // shadow:
 //   Cut { of: row; desk: wallpaperTexture; field: screen; body: 14 }
 // =============================================================================
@@ -15,7 +15,7 @@ ShaderEffect {
     property Item field
     property color tone: "white"
     property real body: 10              // half a stroke, px
-    property bool dark: false           // dark glass, for bright wallpapers
+    property bool dark: false           // the light scheme: dark glass from a less bright picture on
     property point shift: Qt.point(0, 0)     // where the parent lies in `field`
 
     x: of.x; y: of.y; width: of.width; height: of.height

@@ -28,12 +28,14 @@ Item {
         opacity: 0
         font: digit.font
         color: digit.color
+        renderType: Text.CurveRendering     // exact at any size
     }
     Text {
         id: incoming
         text: digit.text
         font: digit.font
         color: digit.color
+        renderType: Text.CurveRendering     // exact at any size
     }
 
     onTextChanged: {

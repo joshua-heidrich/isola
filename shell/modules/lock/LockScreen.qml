@@ -79,9 +79,9 @@ Item {
         scale: 1 + 0.05 * (1 - scr.shown)
         blurEnabled: true
         blurMax: 64
-        blur: 0.6 * scr.frost
-        brightness: -0.12 * scr.frost
-        saturation: 0.1 * scr.frost
+        blur: (scr.glass ? 1 : 0.6) * scr.frost
+        brightness: (scr.glass ? 0 : -0.12) * scr.frost
+        saturation: (scr.glass ? 0 : 0.1) * scr.frost
     }
 
     readonly property bool glass: Theme.surfaceMode === "glass"
@@ -94,14 +94,17 @@ Item {
         sourceRect: Qt.rect(0, 0, scr.width, scr.height)
         textureSize: Qt.size(Math.round(scr.width / 2), Math.round(scr.height / 2))
         smooth: true
+        mipmap: true
     }
 
     // ---- Geometry, from the font's ink (not its line box) ----
     SystemClock { id: clock; precision: SystemClock.Minutes }
     readonly property string timeText: Qt.formatDateTime(clock.date, "HH:mm")
 
-    readonly property font clockFont: Qt.font({ family: Theme.font, pixelSize: glass ? 250 : 150, weight: glass ? Font.DemiBold : Font.Light, letterSpacing: glass ? -14 : -6 })
-    readonly property font dateFont: Qt.font({ family: Theme.font, pixelSize: glass ? 24 : 15, bold: true, letterSpacing: glass ? 5 : 3 })
+    readonly property font clockFont: Qt.font({ family: Theme.font, pixelSize: glass ? figure : 150, weight: glass ? Font.Bold : Font.Light, letterSpacing: glass ? -0.05 * figure : -6 })
+    readonly property font dateFont: Qt.font({ family: Theme.font, pixelSize: glass ? Math.max(1, 0.078 * figure) : 15, bold: true, letterSpacing: glass ? 0 : 3 })
+    // Glass: the clock is the picture's lens, as large as the screen can take
+    readonly property int figure: Math.max(1, Math.round(Math.min(height * 0.36, width * 0.22)))
     FontMetrics { id: clockFm; font: scr.clockFont }
     FontMetrics { id: dateFm; font: scr.dateFont }
     // Ink heights above the baseline: digits, and the date's capitals
@@ -112,8 +115,8 @@ Item {
     // The stack, top to bottom: date, 44 px, digits, 56 px, pill. Centered
     // a little above the middle (the optical center) - without the pill
     // while it is hidden, with it while it is up
-    readonly property real gapDate: 44
-    readonly property real gapPill: 56
+    readonly property real gapDate: glass ? 0.16 * figure : 44
+    readonly property real gapPill: glass ? 0.17 * figure : 56
     readonly property real optical: 30
     readonly property real stackIdle: capInk + gapDate + digitInk
     readonly property real stackUp: stackIdle + gapPill + pill.implicitHeight
@@ -129,9 +132,9 @@ Item {
         id: date
         anchors.horizontalCenter: parent.horizontalCenter
         y: scr.digitBaseline - scr.digitInk - scr.gapDate - dateFm.ascent
-        text: Qt.formatDateTime(clock.date, "dddd · d. MMMM").toUpperCase()
+        text: scr.glass ? Qt.formatDateTime(clock.date, "dddd d MMMM") : Qt.formatDateTime(clock.date, "dddd · d. MMMM").toUpperCase()
         font: scr.dateFont
-        color: Theme.accent
+        color: scr.glass ? Theme.clear : Theme.accent
         layer.enabled: !scr.glass
         layer.effect: MultiEffect {
             shadowEnabled: true
@@ -143,15 +146,16 @@ Item {
     }
     Loader {
         active: scr.glass
-        sourceComponent: Cut { of: date; desk: deskView; field: scr; tone: Theme.accent; dark: Theme.lightBase; body: 2 }
+        sourceComponent: Cut { of: date; desk: deskView; field: scr; tone: Theme.clear; dark: Theme.lightBase; body: 4 }
     }
 
     Item {
         id: digits
-        readonly property real room: 64      // for the shadow
+        readonly property real room: 0.2 * scr.figure      // for the shadow
         width: figures.width + 2 * room
         height: figures.height
-        x: (scr.width - width) / 2
+        // (the last figure reaches beyond its slot, by the spacing)
+        x: (scr.width - width) / 2 + (scr.glass ? scr.clockFont.letterSpacing : 0)
         y: scr.digitBaseline - clockFm.ascent
         Row {
             id: figures
@@ -177,7 +181,7 @@ Item {
     }
     Loader {
         active: scr.glass
-        sourceComponent: Cut { of: digits; desk: deskView; field: scr; tone: Theme.clear; dark: Theme.lightBase; body: 15 }
+        sourceComponent: Cut { of: digits; desk: deskView; field: scr; tone: Theme.clear; dark: Theme.lightBase; body: 0.078 * scr.figure }
     }
 
     // ---- Pointer: any movement brings the pill up ----

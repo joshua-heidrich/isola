@@ -140,9 +140,9 @@ Scene {
                                 tone: key.mod && key.on ? Theme.accent : Theme.text
                             }
                             Word {
-                                y: 124; width: key.long2 ? 4 * key.width : key.width - 16
+                                y: 124; width: key.long2 ? 4 * key.width : key.width - 14
                                 text: key.same ? "" : key.entry?.label ?? ""
-                                size: 26; dim: true
+                                size: 22.5; dim: true
                                 wrapMode: Text.WordWrap; maximumLineCount: 2
                             }
                         }
@@ -174,7 +174,7 @@ Scene {
                     id: otherRow
                     spacing: 18
                     Word { text: other.modelData.key.charAt(0) + other.modelData.key.slice(1).toLowerCase(); size: 36 }
-                    Word { anchors.verticalCenter: parent.verticalCenter; text: other.modelData.label; size: 26; dim: true }
+                    Word { anchors.verticalCenter: parent.verticalCenter; text: other.modelData.label; size: 22.5; dim: true }
                 }
             }
         }

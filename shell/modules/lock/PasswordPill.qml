@@ -153,19 +153,21 @@ Item {
     readonly property int dotCount: Math.min(st.password.length, 10)
     property real glideCount: dotCount
     Behavior on glideCount { NumberAnimation { duration: 260; easing.type: Easing.OutCubic } }
-    readonly property real step: 22
+    readonly property real step: bare ? 40 : 22
 
     Item {
         id: drops
         anchors { fill: parent; leftMargin: -room; rightMargin: -room }
-        readonly property real room: pill.bare ? 20 : 0
-        // Glass has no capsule: a thread to type on
+        readonly property real room: pill.bare ? 80 : 0
+        // Glass has no capsule: a thread, until there is something typed
         Rectangle {
             visible: pill.bare
-            anchors { horizontalCenter: parent.horizontalCenter; bottom: parent.bottom }
-            width: 0.5 * pill.width + Math.min(0.4 * pill.width, pill.glideCount * 14)
-            height: 5
-            radius: 2.5
+            anchors.horizontalCenter: parent.horizontalCenter
+            // (it draws together into the drops)
+            width: 0.6 * pill.width * (1 - Math.min(1, pill.glideCount))
+            height: 6
+            radius: 3
+            y: (pill.height - height) / 2
             color: Theme.blend(Theme.text, Theme.level(1), pill.flush)
         }
         Repeater {
@@ -177,7 +179,7 @@ Item {
                 property real presence: lit ? 1 : 0
                 Behavior on presence { NumberAnimation { duration: dot.lit ? 240 : 200; easing.type: Easing.OutCubic } }
 
-                width: pill.bare ? 15 : 10
+                width: pill.bare ? 26 : 10
                 height: width
                 radius: width / 2
                 x: drops.room + (pill.width - width) / 2 + (index - (pill.glideCount - 1) / 2) * pill.step
@@ -194,7 +196,7 @@ Item {
     Loader {
         active: pill.bare && pill.desk !== null
         sourceComponent: Cut {
-            of: drops; desk: pill.desk; field: pill.field; dark: Theme.lightBase; body: 6
+            of: drops; desk: pill.desk; field: pill.field; dark: Theme.lightBase; body: 12
             shift: Qt.point(pill.x, pill.y)
             tone: Theme.blend(Theme.clear, Theme.level(1), pill.flush)
         }

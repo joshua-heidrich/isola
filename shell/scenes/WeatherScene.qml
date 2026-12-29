@@ -8,6 +8,7 @@ import QtQuick
 import QtQuick.Shapes
 import "../theme"
 import "../liquid"
+import "../liquid/curve.js" as Curve
 import "../services"
 
 Scene {
@@ -72,16 +73,11 @@ Scene {
             const p = [{ x: -40, y: py(0) }];
             for (let i = 0; i < n; i++) p.push({ x: px(i), y: py(i) });
             p.push({ x: s.w + 40, y: py(n - 1) });
-            let t = "M " + p[0].x + " " + p[0].y;
-            for (let i = 0; i < p.length - 1; i++) {
-                const a = p[Math.max(0, i - 1)], b = p[i], c = p[i + 1], e = p[Math.min(p.length - 1, i + 2)];
-                t += " C " + (b.x + (c.x - a.x) / 6) + " " + (b.y + (c.y - a.y) / 6) + " " + (c.x - (e.x - b.x) / 6) + " " + (c.y - (e.y - b.y) / 6) + " " + c.x + " " + c.y;
-            }
-            return t;
+            return Curve.through(p);
         }
         // It is spun from the left to the right
         property real spun: s.open ? 1 : 0
-        Behavior on spun { NumberAnimation { duration: s.open ? 1100 : 180; easing.type: Easing.OutCubic } }
+        Behavior on spun { NumberAnimation { duration: s.open ? 560 : 120; easing.type: Easing.OutCubic } }
         Item {
             width: strip.width * strip.spun; height: strip.height
             clip: true
