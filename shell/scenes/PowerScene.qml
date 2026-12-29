@@ -16,7 +16,6 @@ Scene {
         if (ev.key === Qt.Key_Left || ev.key === Qt.Key_H) at = (at + n - 1) % n;
         else if (ev.key === Qt.Key_Right || ev.key === Qt.Key_L) at = (at + 1) % n;
         else if (ev.key === Qt.Key_Return || ev.key === Qt.Key_Enter) d.run(d.actions[at]);
-        else if (ev.key === Qt.Key_Escape) d.close();
         else return;
         ev.accepted = true;
     }

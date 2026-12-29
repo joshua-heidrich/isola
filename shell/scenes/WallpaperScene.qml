@@ -17,8 +17,7 @@ Scene {
     }
 
     Keys.onPressed: ev => {
-        if (ev.key === Qt.Key_Escape) s.panel.close();
-        else if (ev.key === Qt.Key_Left || ev.key === Qt.Key_Up || ev.key === Qt.Key_Backtab) path.decrementCurrentIndex();
+        if (ev.key === Qt.Key_Left || ev.key === Qt.Key_Up || ev.key === Qt.Key_Backtab) path.decrementCurrentIndex();
         else if (ev.key === Qt.Key_Right || ev.key === Qt.Key_Down || ev.key === Qt.Key_Tab) path.incrementCurrentIndex();
         else if (ev.key === Qt.Key_Return || ev.key === Qt.Key_Enter) d.apply(s.wall);
         else if (ev.key === Qt.Key_L || ev.key === Qt.Key_Space) d.wantsLive = !d.wantsLive;

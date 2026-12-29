@@ -19,7 +19,6 @@ Scene {
         if (ev.key === Qt.Key_Left) d.prevMonth();
         else if (ev.key === Qt.Key_Right) d.nextMonth();
         else if (ev.key === Qt.Key_Home) d.goToday();
-        else if (ev.key === Qt.Key_Escape) d.close();
         else return;
         ev.accepted = true;
     }

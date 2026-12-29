@@ -20,9 +20,9 @@ Scene {
     readonly property real textX: hero.x + hero.width + 0.055 * w
     readonly property real textW: w - side - textX
 
+    function back() { if (d.browsing) { d.closeBrowse(); s.forceActiveFocus(); } else d.close(); }
     Keys.onPressed: ev => {
-        if (ev.key === Qt.Key_Escape) { if (d.browsing) { d.closeBrowse(); s.forceActiveFocus(); } else d.close(); }
-        else if (ev.key === Qt.Key_Space && p && !d.browsing) p.togglePlaying();
+        if (ev.key === Qt.Key_Space && p && !d.browsing) p.togglePlaying();
         else if (d.canBrowse && !d.browsing && /^[^\s\x00-\x1f\x7f]$/.test(ev.text) && !(ev.modifiers & (Qt.ControlModifier | Qt.AltModifier | Qt.MetaModifier))) d.openBrowse(ev.text);
         else return;
         ev.accepted = true;

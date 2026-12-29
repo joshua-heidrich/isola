@@ -23,11 +23,8 @@ Scene {
     readonly property real col: span / 6       // everything on the main page stands on these
     readonly property bool main: d.page === ""
 
-    Keys.onPressed: ev => {
-        if (ev.key === Qt.Key_Escape || ev.key === Qt.Key_Backspace) { if (!main) d.page = ""; else if (ev.key === Qt.Key_Escape) d.close(); }
-        else return;
-        ev.accepted = true;
-    }
+    function back() { if (main) d.close(); else d.page = ""; }
+    Keys.onPressed: ev => { if (ev.key === Qt.Key_Backspace && !main) { d.page = ""; ev.accepted = true; } }
 
     // ---- Words of which one is chosen ----
     component Choices: Row {

@@ -18,7 +18,6 @@ Scene {
         else if (ev.key === Qt.Key_Tab) d.mode = film ? "shot" : "record";
         else if (ev.key === Qt.Key_Left || ev.key === Qt.Key_Right) d.scope = d.scope === "full" ? "region" : "full";
         else if (ev.key === Qt.Key_Up || ev.key === Qt.Key_Down) d.quality = d.quality === "source" ? "compressed" : "source";
-        else if (ev.key === Qt.Key_Escape) d.close();
         else return;
         ev.accepted = true;
     }

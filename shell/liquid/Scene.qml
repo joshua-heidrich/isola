@@ -53,5 +53,8 @@ FocusScope {
         transformOrigin: Item.TopLeft
     }
     // (in a FocusScope unhandled keys of what has the focus end up here)
-    Keys.onPressed: ev => { if (ev.key === Qt.Key_Escape) { scene.panel.close(); ev.accepted = true; } }
+    // Escape takes one step back. A scene with something to leave first overrides
+    // this: handling the key there is not enough, for both handlers would run
+    function back() { panel.close(); }
+    Keys.onPressed: ev => { if (ev.key === Qt.Key_Escape) { scene.back(); ev.accepted = true; } }
 }

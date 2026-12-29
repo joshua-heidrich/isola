@@ -11,9 +11,9 @@ Scene {
     readonly property var d: panel.owner
     readonly property var act: d.shownAction
 
+    function back() { d.cancel(); }
     Keys.onPressed: ev => {
         if (ev.key === Qt.Key_Return || ev.key === Qt.Key_Enter) d.confirm();
-        else if (ev.key === Qt.Key_Escape) d.cancel();
         ev.accepted = true;
     }
     Flight {
