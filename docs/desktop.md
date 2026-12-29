@@ -264,6 +264,8 @@ at the lower edge (`EdgeFade.qml`).
   a route to the internet (NetworkManager's view, nothing is pinged) and red
   offline; Bluetooth (shown while powered) is green with a
   device connected, otherwise in the accent.
+- While the quick settings are open, the load pill, the health pill and the
+  caffeine button leave the bar: the island shows all of it.
 - Load pill (between the tools and the health pill): CPU, memory and GPU, green
   to red by how busy they are; a click opens the Activity sheet on the value
   under the pointer. Its GPU figure is busy time weighted by the current clock
@@ -330,7 +332,8 @@ at the lower edge (`EdgeFade.qml`).
   (`Super+Ctrl+,`, persisted in `notifications-dnd`) keeps it quiet. There
   are no popups.
 - System pill (link, Bluetooth, gear) — quick settings island, a control
-  center: Internet and Bluetooth, tiles for night
+  center: CPU, memory and GPU as rings (a click opens the Activity sheet on
+  that value), then Internet and Bluetooth, tiles for night
   light, caffeine, do not disturb and the theme, volume and microphone, the
   SYSTEM row, the AI provider, the current look, and a footer with the Google
   account and the power actions. Whatever needs more room is a detail page

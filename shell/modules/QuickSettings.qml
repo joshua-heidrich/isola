@@ -2,6 +2,7 @@
 // Quick settings island (Dynamic Island from the system pill): a control
 // center in one glance, with everything else one step behind it.
 //   main page (parts under quicksettings/)
+//     load      CPU, RAM, GPU as rings: the load pill, grown up
 //     switches  Internet and Bluetooth lead to their pages; night light,
 //               caffeine, do not disturb and the theme switch right here
 //     sound     output and input level, the arrow leads to the devices
@@ -31,6 +32,7 @@ IslandPanel {
     property var notifStore: null      // NotificationStore (do not disturb)
     signal speedtestRequested()
     signal systemRequested()           // system row: open the System sheet
+    signal activityRequested(string vital)   // a load ring: the Activity sheet
     // Destructive actions confirm via the global PowerConfirm overlay
     signal confirmRequested(string action)
 
@@ -83,6 +85,27 @@ IslandPanel {
             root: true
             current: qsPanel.page === ""
             animated: qsPanel.expanded
+
+            // ---- Load ----
+            RowLayout {
+                Layout.fillWidth: true
+                spacing: 10
+                Repeater {
+                    model: [
+                        { icon: "󰻠", label: "CPU", key: "cpu" },
+                        { icon: "󰍛", label: "Memory", key: "mem" },
+                        { icon: "󰢮", label: "GPU", key: "gpu" }
+                    ]
+                    LoadTile {
+                        required property var modelData
+                        icon: modelData.icon
+                        label: modelData.label
+                        load: SystemState[modelData.key]
+                        live: qsPanel.expanded
+                        onClicked: { qsPanel.close(); qsPanel.activityRequested(modelData.key); }
+                    }
+                }
+            }
 
             // ---- Switches: two wide cards that lead on, four small tiles ----
             RowLayout {

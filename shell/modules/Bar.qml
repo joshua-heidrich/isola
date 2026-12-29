@@ -43,6 +43,9 @@ Scope {
     // Width of the open right island (quick settings / power menu), so the
     // pills left of it can slide out of its way
     property int rightIslandWidth: 0
+    // The quick settings show load, updates, security and caffeine themselves:
+    // the load and the health pill and the caffeine button leave meanwhile
+    property bool quickSettingsOpen: false
     // Same for the islands of the tools pill (capture / passwords): only the
     // center pill is left of them
     property int captureIslandWidth: 0
@@ -100,11 +103,10 @@ Scope {
         property alias islandHost: islandHost
 
         function home(name, r) {
-            const toolsShift = healthPill.Layout.rightMargin;
-            const x = name === "capture" ? r.x + toolsShift
-                : name === "center" ? strip.centerX(strip.rightLimit + strip.captureReach + toolsShift)
-                : r.x;
-            return Qt.rect(x, r.y, r.width, r.height);
+            const toolsX = toolsPill.x + toolsPill.width + states.width - states.natural - toolsPill.restWidth;
+            if (name === "capture") return Qt.rect(pillRow.x + toolsX, r.y, toolsPill.restWidth, r.height);
+            if (name === "center") return Qt.rect(strip.centerX(pillRow.x + toolsX - strip.centerGap), r.y, r.width, r.height);
+            return r;
         }
 
         anchors { top: true; left: true; right: true }
@@ -138,7 +140,7 @@ Scope {
             readonly property int centerGap: 16
             // How far an open capture / passwords island reaches past its pill
             property real captureReach: bar.captureIslandWidth > 0
-                ? Math.max(0, bar.captureIslandWidth - toolsPill.width) : 0
+                ? Math.max(0, bar.captureIslandWidth - toolsPill.restWidth) : 0
             Behavior on captureReach { Spring { kind: "snappy" } }
             readonly property real rightLimit: pillRow.x + toolsPill.x - captureReach - centerGap
             function centerX(limit) {
@@ -169,6 +171,7 @@ Scope {
 
                 ToolsPill {
                     id: toolsPill
+                    stowed: bar.quickSettingsOpen
                     Component.onCompleted: bar.registerPill("capture", toolsPill)
                     opacity: bar.hiddenPill === "capture" ? 0 : 1
                     Behavior on opacity { NumberAnimation { duration: Theme.animFast; easing.type: Easing.OutCubic } }
@@ -177,20 +180,45 @@ Scope {
                     onCaptureRequested: bar.captureRequested()
                 }
 
-                LoadPill { onClicked: vital => bar.activityRequested(vital) }
-
-                // Slides left (and the pills before it) while the right
-                // island (quick settings/power) is open, since the island is
-                // wider than its trigger pill
-                HealthPill {
-                    id: healthPill
-                    auditor: bar.auditor
-                    updater: bar.updater
-                    Layout.rightMargin: bar.rightIslandWidth > 0
+                // Load and health. They slide left (and the pills before them)
+                // while the power menu is open, since the island is wider than
+                // its trigger pill. The quick settings take their place: they
+                // fade under the island and the tools pill moves up to it
+                Item {
+                    id: states
+                    readonly property real natural: loadPill.width + pillRow.spacing + healthPill.width
+                    readonly property bool stowed: bar.quickSettingsOpen
+                    property real slide: bar.rightIslandWidth > 0 && !stowed
                         ? Math.max(0, bar.rightIslandWidth - sysPill.width + 8) : 0
-                    Behavior on Layout.rightMargin { Spring { kind: "snappy" } }
-                    onClicked: bar.systemRequested()
-                    onSecurityClicked: bar.securityRequested()
+                    Behavior on slide { Spring { kind: "snappy" } }
+                    property real stow: stowed ? 1 : 0
+                    Behavior on stow { Spring { kind: "snappy" } }
+                    property real room: 0        // what the island needs, kept while it closes
+                    Binding on room {
+                        when: states.stowed
+                        value: Math.max(0, bar.rightIslandWidth - sysPill.width)
+                        restoreMode: Binding.RestoreNone
+                    }
+                    implicitWidth: (natural + slide) * (1 - stow) + room * stow
+                    implicitHeight: healthPill.height
+
+                    HealthPill {
+                        id: healthPill
+                        present: !states.stowed
+                        enabled: present
+                        anchors { right: parent.right; rightMargin: states.slide; verticalCenter: parent.verticalCenter }
+                        auditor: bar.auditor
+                        updater: bar.updater
+                        onClicked: bar.systemRequested()
+                        onSecurityClicked: bar.securityRequested()
+                    }
+                    LoadPill {
+                        id: loadPill
+                        present: !states.stowed
+                        enabled: present
+                        anchors { right: healthPill.left; rightMargin: pillRow.spacing; verticalCenter: parent.verticalCenter }
+                        onClicked: vital => bar.activityRequested(vital)
+                    }
                 }
 
                 SystemPill {

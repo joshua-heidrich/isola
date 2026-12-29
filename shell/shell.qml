@@ -125,6 +125,7 @@ ShellRoot {
         // The pills left of an open right island slide out of its way
         rightIslandWidth: quickSettings.expanded ? quickSettings.panelWidth
             : powerMenu.expanded ? powerMenu.panelWidth : 0
+        quickSettingsOpen: quickSettings.expanded
         captureIslandWidth: capturePanel.expanded ? capturePanel.panelWidth
             : passwordsPanel.expanded ? passwordsPanel.panelWidth : 0
     }
@@ -152,6 +153,7 @@ ShellRoot {
         auditBackend: securityAudit
         updateBackend: softwareUpdate
         notifStore: notifStore
+        onActivityRequested: vital => bar.activityRequested(vital)
         onSpeedtestRequested: root.modalToggle(speedTest)
         onSystemRequested: root.modalToggle(softwareUpdate)
         onConfirmRequested: action => powerConfirm.open(action)
