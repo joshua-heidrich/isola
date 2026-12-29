@@ -1,0 +1,24 @@
+// A row of tiles that belong together. It stands where a pill stands
+// otherwise (Bar.qml) and answers to the same names.
+import QtQuick
+import "../theme"
+Item {
+    id: group
+    default property alias tiles: row.data
+    property bool present: true
+    readonly property real restWidth: width
+    // The tile an island grows out of
+    function part(name) { return null; }
+    // Where that tile rests, from the left end of the group at rest
+    function restX(tile) { return tile.x; }
+    implicitWidth: row.width
+    implicitHeight: 52
+    width: implicitWidth
+    height: 52
+    visible: present || opacity > 0
+    opacity: present ? 1 : 0
+    scale: present ? 1 : 0.94
+    Behavior on opacity { NumberAnimation { duration: Theme.animBase; easing.type: Easing.OutCubic } }
+    Behavior on scale { Spring { kind: "smooth" } }
+    Row { id: row; spacing: 7; height: 52 }
+}

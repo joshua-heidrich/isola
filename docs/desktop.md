@@ -153,6 +153,30 @@ The cards of the quick settings are `Theme.card` (sliders `Theme.cardTrack`),
 a deeper shade of the accent laid on thinly, so they carry the hue of the
 theme instead of turning gray.
 
+The bar has a second look, tiles instead of pills (`bar-style.sh`, Quick
+Settings › Appearance › Bar, `Theme.tiles`). Every place in the strip is a
+`Slot` in `Bar.qml` that holds a pill (`modules/bar/`) or a group of tiles
+(`shell/tiles/*Tiles.qml`); both answer to the same names, so layout and
+islands are the same for the two. A tile is a drawing of what it stands for,
+with the value printed on it: an open parcel for updates, a fan for the GPU, a
+record in its sleeve for the song. All of them share a few parts:
+
+- `Tones.js` makes one ladder of shades out of one color, in OKLCH, so every
+  hue has the same steps of lightness (yellow bends to amber in the dark).
+  Light and dark themes have a ladder each.
+- `Tile.qml` is the window onto the drawing: light from above, a hairline rim,
+  a soft shadow, a reflection that follows the pointer. `Layer.qml` shifts
+  parts of the drawing by their depth, `Vec.qml` is one piece of it (an SVG
+  path with a gradient or a stroke), `Num.qml` the number with rolling digits.
+- Nothing moves at rest, except the record of a song that plays, the gears
+  while the system works and the parcel while it updates. The pointer wakes a
+  tile (`live`, 0 to 1).
+- Clock and weather show the real sky: `Sun.js` works out where the sun or the
+  moon stands from the date and `isola.weather`.
+- An island grows out of the tile that was clicked and takes the place of the
+  whole group (`IslandPanel.anchorRect`). On a screen too narrow for all tiles
+  the song gets shorter, then the strip smaller.
+
 When an island opens, its content stands still on the screen while the box
 uncovers it, and the parts rise into place one after the other within about
 0.3 s (`Cascade.qml`, `cascade: <layout>` on the `IslandPanel`). One choice out
@@ -369,6 +393,7 @@ at the lower edge (`EdgeFade.qml`).
     - *Solid*: opaque, 4px accent frame on the active window and open
       islands.
     - *Flat*: opaque and frameless; inactive windows dim slightly instead.
+  - **Bar** — pills, or tiles with drawings (`bar-style.sh`)
   - **Contrast** — for solid and flat: pure black/white surfaces vs. the
     wallpaper color (`toggle-contrast.sh`)
   - **Dark / light** — regenerates the matugen palette for the other

@@ -4,6 +4,7 @@
 //   crt          a little CRT whose tube lights up while the filter is on
 //   tinted/pure  contrast of the opaque surfaces as a split disc: themed
 //                colors, or pure black and white
+//   pills/tiles  a piece of the bar: capsules with signs, or drawn tiles
 //   glass/blur/solid/flat  a mini window over a wallpaper blob: clear glass
 //                shows the blob sharp behind a lit rim, blur shows it
 //                frosted, solid cuts it off inside an accent frame, flat
@@ -12,6 +13,7 @@ import QtQuick
 import QtQuick.Effects
 import QtQuick.Layouts
 import "../../theme"
+import "../../tiles"
 import ".."
 
 Item {
@@ -65,6 +67,38 @@ Item {
             function wallAt(t) {
                 return Qt.rgba(wallA.r + (wallB.r - wallA.r) * t, wallA.g + (wallB.g - wallA.g) * t,
                     wallA.b + (wallB.b - wallA.b) * t, 1);
+            }
+
+            // Bar: a stretch of it, the tiles being the real ones
+            Row {
+                visible: lt.kind === "pills"
+                anchors.centerIn: parent
+                spacing: 7
+                Repeater {
+                    model: [["󰃭", "29"], ["󰒃", "97"]]
+                    Rectangle {
+                        required property var modelData
+                        width: 74; height: 34; radius: 17
+                        color: Theme.surface
+                        Text {
+                            anchors.centerIn: parent
+                            text: modelData[0] + " " + modelData[1]
+                            color: lt.on ? Theme.accent : Theme.textDim
+                            Behavior on color { ColorAnimation { duration: Theme.animBase; easing.type: Easing.OutCubic } }
+                            font { family: Theme.font; pixelSize: 16; bold: true }
+                        }
+                    }
+                }
+            }
+            Loader {
+                active: lt.kind === "tiles"
+                anchors.centerIn: parent
+                sourceComponent: Row {
+                    spacing: 7
+                    IsolaTile { clickable: false }
+                    ShieldTile { clickable: false; score: "97"; hue: Theme.level(0) }
+                    GearTile { clickable: false }
+                }
             }
 
             // Theme: just the symbol - moon or sun

@@ -16,24 +16,7 @@ Row {
     id: pills
     spacing: 8
 
-    // The focused workspace, straight from Hyprland's event stream.
-    // Hyprland.focusedWorkspace only updates after Quickshell re-queries
-    // the monitors (~200ms late), which left the capsule trailing behind
-    // the workspace slide. The property still corrects anything the
-    // events miss.
-    property int activeId: Hyprland.focusedWorkspace?.id ?? 0
-    Connections {
-        target: Hyprland
-        function onRawEvent(ev) {
-            if (ev.name === "workspacev2" || ev.name === "focusedmonv2") {
-                const id = parseInt(ev.data.split(",")[ev.name === "workspacev2" ? 0 : 1]);
-                if (!isNaN(id)) pills.activeId = id;
-            }
-        }
-        function onFocusedWorkspaceChanged() {
-            if (Hyprland.focusedWorkspace) pills.activeId = Hyprland.focusedWorkspace.id;
-        }
-    }
+    readonly property int activeId: Spaces.active
 
     // ---- Workspaces: one large pill, active workspace filled ----
     GroupPill {
@@ -82,8 +65,7 @@ Row {
 
         Repeater {
             id: appRep
-            model: (Settings.ai ? [{ ws: 11, icon: "󰚩", run: ["ai-panel.sh"] }] : [])
-                .concat(Settings.apps.map(a => ({ ws: a.workspace, icon: a.icon, run: ["app-workspace.sh", a.key] })))
+            model: Spaces.apps
 
             Seg {
                 id: appSeg

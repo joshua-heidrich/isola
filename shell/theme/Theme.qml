@@ -40,6 +40,8 @@ Singleton {
     readonly property bool lightScheme: colorScheme === "light"
     // CRT screen filter over everything (toggle-crt.sh state file)
     property bool crtFilter: false
+    // The bar as tiles with drawings instead of pills (bar-style.sh state file)
+    property bool tiles: false
     // Rounded screen corners (toggle-corners.sh state file, ScreenCorners.qml)
     property bool screenCorners: false
     // Until there is a palette (first login): the one of the default wallpaper
@@ -202,6 +204,15 @@ Singleton {
         watchChanges: true
         onFileChanged: reload()
         onLoaded: root.colorScheme = text().trim() === "light" ? "light" : "dark"
+        onLoadFailed: {}
+    }
+
+    // Look of the bar (bar-style.sh)
+    FileView {
+        path: root.stateDir + "/bar-style"
+        watchChanges: true
+        onFileChanged: reload()
+        onLoaded: root.tiles = text().trim() === "tiles"
         onLoadFailed: {}
     }
 

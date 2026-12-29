@@ -1,5 +1,5 @@
-// Detail page: how everything looks. Drawn previews for the surface, the
-// theme, the CRT filter and the contrast of opaque surfaces (LookTile), then
+// Detail page: how everything looks. Drawn previews for the surface, the bar
+// (pills or tiles), the theme, the CRT filter and the contrast of opaque surfaces (LookTile), then
 // the display: scale (whole desktop, like GNOME's setting), rounded corners
 // and HDR. State comes from the watched state files; the scripts set it.
 // HDR and scale end up in the one monitor rule (monitor_apply in lib.sh).
@@ -66,6 +66,14 @@ QsPage {
                 onClicked: page.pickSurface(modelData)
             }
         }
+    }
+
+    Eyebrow { Layout.leftMargin: 6; Layout.topMargin: 12; text: "BAR" }
+    RowLayout {
+        Layout.fillWidth: true
+        spacing: 8
+        LookTile { kind: "pills"; label: "Pills"; on: !Theme.tiles; onClicked: page.run("bar-style.sh", "pills") }
+        LookTile { kind: "tiles"; label: "Tiles"; on: Theme.tiles; onClicked: page.run("bar-style.sh", "tiles") }
     }
 
     // Five equal tiles under three headings

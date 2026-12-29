@@ -69,6 +69,8 @@ Isola is opinionated. These are the choices, and the reasons for them.
 - **Four surfaces**: glass, blur, solid and flat, for windows and shell at once,
   in dark and light. Glass and blur come from the
   [hyprglass](modules/hyprglass.nix) plugin.
+- **The bar in two forms**: pills with signs, or tiles with a drawing each - the
+  sun where it stands now, a record that turns while music plays.
 - **Seven wallpapers**, each still or live, drawn by the programs in
   [`assets/wallpapers`](assets/wallpapers). A live one rests behind fullscreen
   windows, on battery and on the lock screen.

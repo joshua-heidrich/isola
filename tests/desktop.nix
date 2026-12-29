@@ -104,6 +104,21 @@ pkgs.testers.runNixOSTest {
             machine.sleep(1)
 
   '' + pkgs.lib.optionalString (part == "islands") ''
+    with subtest("the bar as tiles"):
+        user("~/.config/isola/scripts/bar-style.sh tiles")
+        machine.sleep(3)
+        machine.screenshot("2-tiles")
+        for target in ["calendar", "quicksettings"]:
+            user(f"qs ipc call {target} toggle")
+            machine.sleep(2)
+            machine.screenshot(f"2-tiles-{target}")
+            user(f"qs ipc call {target} toggle")
+            machine.sleep(1)
+        log = machine.succeed("journalctl _UID=$(id -u alice) --no-pager | grep -E '(tiles|modules/Bar)[^ ]*\\.qml.*(Error|Unable|Cannot|loop)' || true")
+        assert log == "", log
+        user("~/.config/isola/scripts/bar-style.sh pills")
+        machine.sleep(2)
+
     def asking():
         return "auth-prompt" in user("hyprctl layers")
     def ask(unit):

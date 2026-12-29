@@ -244,6 +244,9 @@ Singleton {
             : !/firefox|chrom|brave|zen|vivaldi|opera|edge|epiphany|playerctld/.test(names(p)));
         return list.find(p => p.playbackState === MprisPlaybackState.Playing) ?? list[0] ?? null;
     }
+    // Without the "- Remastered 2011" tail: it only pushes the name out
+    readonly property string playerTitle: (player?.trackTitle ?? "")
+        .replace(/\s+[-–(\[][^-–(\[]*\bremaster(ed)?\b.*$/i, "")
     readonly property bool playerPlaying:
         player !== null && player.playbackState === MprisPlaybackState.Playing
 

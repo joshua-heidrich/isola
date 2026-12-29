@@ -72,17 +72,21 @@ ShellRoot {
         if (except !== monitor && monitor.shown) monitor.close();
         if (except !== softwareUpdate && softwareUpdate.shown) softwareUpdate.close();
     }
-    // `pill` names the trigger pill of an island; sheets have none
-    function modalToggle(p, pill) {
+    // `pill` names the trigger pill of an island, `part` its tile when the
+    // bar is made of tiles; sheets have none
+    function modalToggle(p, pill, part) {
         closeOverlays(p);
-        if (pill === undefined) { p.toggle(); return; }
-        p.homeRect = bar.pillHome(pill);
-        p.toggle(bar.pillRect(pill));
+        if (pill === undefined) p.toggle();
+        else p.toggle(aim(p, pill, part));
+    }
+    function aim(p, pill, part) {
+        p.homeRect = bar.pillHome(pill, part);
+        p.anchorRect = Theme.tiles ? bar.pillHome(pill) : Qt.rect(0, 0, 0, 0);
+        return bar.pillRect(pill, part);
     }
     function launcherToggle() {
         closeOverlays(launcher);
-        launcher.homeRect = bar.pillHome("center");
-        launcher.toggleApps(bar.pillRect("center"));
+        launcher.toggleApps(aim(launcher, "center", "launcher"));
     }
 
     // True while any island is open (incl. the collapse animation)
@@ -103,17 +107,17 @@ ShellRoot {
         onLauncherRequested: root.launcherToggle()
         onSettingsRequested: page => {
             quickSettings.startPage = page;
-            root.modalToggle(quickSettings, "right");
+            root.modalToggle(quickSettings, "right", page);
             quickSettings.startPage = "";
         }
-        onCalendarRequested: root.modalToggle(calendarPanel, "center")
-        onWeatherRequested: root.modalToggle(weatherPanel, "center")
-        onMediaRequested: root.modalToggle(mediaPanel, "center")
-        onCaptureRequested: root.modalToggle(capturePanel, "capture")
-        onPasswordsRequested: root.modalToggle(passwordsPanel, "capture")
+        onCalendarRequested: root.modalToggle(calendarPanel, "center", "calendar")
+        onWeatherRequested: root.modalToggle(weatherPanel, "center", "weather")
+        onMediaRequested: root.modalToggle(mediaPanel, "center", "media")
+        onCaptureRequested: root.modalToggle(capturePanel, "capture", "capture")
+        onPasswordsRequested: root.modalToggle(passwordsPanel, "capture", "passwords")
         onShortcutsRequested: root.modalToggle(shortcuts)
         onActivityRequested: vital => { root.closeOverlays(monitor); if (!monitor.shown) monitor.toggle(); monitor.selectVital(vital); }
-        onNotificationsRequested: root.modalToggle(notifCenter, "center")
+        onNotificationsRequested: root.modalToggle(notifCenter, "center", "notifications")
         onDismissRequested: root.closeOverlays(null)
 
         // The trigger pill hides while its island is EXPANDED. During the
@@ -228,8 +232,7 @@ ShellRoot {
         }
         function clipboard(): void {
             root.closeOverlays(launcher);
-            launcher.homeRect = bar.pillHome("center");
-            launcher.openClipboard(bar.pillRect("center"));
+            launcher.openClipboard(root.aim(launcher, "center", "launcher"));
         }
     }
     IpcHandler {
@@ -249,7 +252,7 @@ ShellRoot {
     }
     IpcHandler {
         target: "calendar"
-        function toggle(): void { root.modalToggle(calendarPanel, "center"); }
+        function toggle(): void { root.modalToggle(calendarPanel, "center", "calendar"); }
     }
     IpcHandler {
         target: "speedtest"
@@ -286,24 +289,24 @@ ShellRoot {
     }
     IpcHandler {
         target: "weather"
-        function toggle(): void { root.modalToggle(weatherPanel, "center"); }
+        function toggle(): void { root.modalToggle(weatherPanel, "center", "weather"); }
     }
     IpcHandler {
         target: "capture"
-        function toggle(): void { root.modalToggle(capturePanel, "capture"); }
+        function toggle(): void { root.modalToggle(capturePanel, "capture", "capture"); }
     }
     IpcHandler {
         target: "passwords"
-        function toggle(): void { root.modalToggle(passwordsPanel, "capture"); }
+        function toggle(): void { root.modalToggle(passwordsPanel, "capture", "passwords"); }
         function search(q: string): void { passwordsPanel.setQuery(q); }   // debug
     }
     IpcHandler {
         target: "media"
-        function toggle(): void { root.modalToggle(mediaPanel, "center"); }
+        function toggle(): void { root.modalToggle(mediaPanel, "center", "media"); }
     }
     IpcHandler {
         target: "notifications"
-        function toggle(): void { root.modalToggle(notifCenter, "center"); }
+        function toggle(): void { root.modalToggle(notifCenter, "center", "notifications"); }
         function dnd(): void { notifStore.dnd = !notifStore.dnd; }
         function closeLatest(): void { notifStore.closeLatest(); }
         function closeAll(): void { notifStore.closeAll(); }

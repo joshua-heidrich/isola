@@ -23,9 +23,7 @@ Rectangle {
     signal clicked()
 
     readonly property var player: SystemState.player
-    // Without the "- Remastered 2011" tail: it only pushes the name out
-    readonly property string title: (player?.trackTitle ?? "")
-        .replace(/\s+[-–(\[][^-–(\[]*\bremaster(ed)?\b.*$/i, "")
+    readonly property string title: SystemState.playerTitle
     readonly property string artist: player?.trackArtist ?? ""
     readonly property bool playing: SystemState.playerPlaying && title !== ""
 

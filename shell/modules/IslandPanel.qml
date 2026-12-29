@@ -45,6 +45,11 @@ Scope {
     // from where the pill is, but opens at and returns to its home.
     property rect homeRect: Qt.rect(0, 0, 0, 0)
 
+    // What the open box is aligned to, when that is not the pill itself: a
+    // tile is one of a group, the island takes the place of the group
+    property rect anchorRect: Qt.rect(0, 0, 0, 0)
+    readonly property rect stand: anchorRect.width > 0 ? anchorRect : originRect
+
     signal aboutToOpen()            // e.g. refresh data
 
     // Geometry animations only run while this is true. openFrom() snaps the
@@ -131,9 +136,9 @@ Scope {
             readonly property real targetW: island.fitPill
                 ? Math.max(island.panelWidth, island.originRect.width) : island.panelWidth
             readonly property real targetX: island.expandLeft
-                ? Math.max(10, island.originRect.x + island.originRect.width - targetW)
+                ? Math.max(10, island.stand.x + island.stand.width - targetW)
                 : Math.max(10, Math.min(
-                    island.originRect.x + island.originRect.width / 2 - targetW / 2,
+                    island.stand.x + island.stand.width / 2 - targetW / 2,
                     surface.width - targetW - 10))
             // Keep the pill's own top margin to the screen edge
             readonly property real targetY: island.originRect.y
@@ -142,7 +147,7 @@ Scope {
             y: island.expanded ? targetY : island.originRect.y
             width: island.expanded ? targetW : island.originRect.width
             height: island.expanded ? island.panelHeight : island.originRect.height
-            radius: island.expanded ? Theme.islandRadius : height / 2
+            radius: island.expanded ? Theme.islandRadius : Theme.tiles ? 16 : height / 2
             color: Theme.bg
             opacity: island.fading ? 0 : 1
             Behavior on opacity { NumberAnimation { duration: 80; easing.type: Easing.OutCubic } }

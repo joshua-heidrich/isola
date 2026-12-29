@@ -4,13 +4,16 @@
 // genuinely morphs into its panel).
 // Strip: workspace pills | app-workspace pill ... center pill ... tools
 // pill | load pill | health pill | system pill. The pills live in bar/*, polling in
-// SystemState.
+// SystemState. With Theme.tiles every pill is a group of drawn tiles instead
+// (../tiles): each place in the strip is a Slot that holds the one or the
+// other, both with the same names, so the layout and the islands don't care.
 // =============================================================================
 import QtQuick
 import QtQuick.Layouts
 import Quickshell
 import Quickshell.Wayland
 import "../theme"
+import "../tiles"
 import "./bar"
 
 Scope {
@@ -60,18 +63,31 @@ Scope {
     readonly property Item overlayLayer: winLoader.item ? winLoader.item.islandHost : null
 
     function registerPill(name, item) { pillItems[name] = item; }
-    function pillRect(name) {
+    // `part`: the tile the island belongs to, when the bar is made of tiles
+    function pillRect(name, part) {
         const it = pillItems[name];
-        if (!it) return Qt.rect(0, 0, 0, 0);
-        const p = it.mapToItem(null, 0, 0);
-        return Qt.rect(p.x, p.y, it.width, it.height);
+        const at = part !== undefined && it?.part ? it.part(part) ?? it : it;
+        return at ? at.mapToItem(null, 0, 0, at.width, at.height) : Qt.rect(0, 0, 0, 0);
     }
 
     // The pill's resting place: pillRect without the shift an open island
     // is causing right now
-    function pillHome(name) {
-        const r = pillRect(name);
-        return winLoader.item ? winLoader.item.home(name, r) : r;
+    function pillHome(name, part) {
+        const r = pillRect(name, part);
+        return winLoader.item ? winLoader.item.home(name, r, part) : r;
+    }
+
+    // Pills and tiles swap while the strip is out of sight
+    property bool tiles: false
+    Component.onCompleted: tiles = Theme.tiles
+    property real veil: 0
+    Connections { target: Theme; function onTilesChanged() { swap.restart(); } }
+    SequentialAnimation {
+        id: swap
+        NumberAnimation { target: bar; property: "veil"; to: 1; duration: 180; easing.type: Easing.InCubic }
+        ScriptAction { script: bar.tiles = Theme.tiles }
+        PauseAnimation { duration: 60 }
+        NumberAnimation { target: bar; property: "veil"; to: 0; duration: 420; easing.type: Easing.OutCubic }
     }
 
     // The window is re-created whenever the set of screens changes: on
@@ -102,10 +118,28 @@ Scope {
         screen: Quickshell.screens[0]
         property alias islandHost: islandHost
 
-        function home(name, r) {
-            const toolsX = toolsPill.x + toolsPill.width + states.width - states.natural - toolsPill.restWidth;
-            if (name === "capture") return Qt.rect(pillRow.x + toolsX, r.y, toolsPill.restWidth, r.height);
-            if (name === "center") return Qt.rect(strip.centerX(pillRow.x + toolsX - strip.centerGap), r.y, r.width, r.height);
+        // A place in the strip: a pill, or the group of tiles in its stead
+        component Slot: Loader {
+            id: slot
+            property string name
+            property Component pill
+            property Component group
+            readonly property real restWidth: item?.restWidth ?? width
+            sourceComponent: bar.tiles ? group : pill
+            onLoaded: if (name !== "") bar.registerPill(name, item)
+            // Hidden while its island is open: that IS the pill then
+            readonly property bool away: name !== "" && bar.hiddenPill === name
+            opacity: away ? 0 : 1
+            enabled: !(away && bar.tiles)
+            Behavior on opacity { NumberAnimation { duration: Theme.animFast; easing.type: Easing.OutCubic } }
+        }
+
+        function home(name, r, part) {
+            const it = bar.pillItems[name], f = strip.fit;
+            const tile = part !== undefined && it?.part ? it.part(part) : null;
+            const toolsX = toolsPill.x + toolsPill.width + stats.width - stats.natural - toolsPill.restWidth;
+            if (name === "capture") return Qt.rect(f * (pillRow.x + toolsX + (tile ? it.restX(tile) : 0)), r.y, tile ? r.width : f * toolsPill.restWidth, r.height);
+            if (name === "center") return Qt.rect(f * (strip.centerX(pillRow.x + toolsX - strip.centerGap) + (tile ? tile.x : 0)), r.y, r.width, r.height);
             return r;
         }
 
@@ -129,8 +163,18 @@ Scope {
 
         Item {
             id: strip
-            anchors { top: parent.top; left: parent.left; right: parent.right }
-            height: Theme.barHeight
+            // Tiles need more room than pills: on a screen too narrow for
+            // them the song gives way first, then the strip gets smaller
+            readonly property real wanted: wsPills.width + centerPill.width + toolsPill.restWidth + stats.natural + sysPill.width
+                + 32 + 2 * centerGap + 2 * pillRow.spacing
+            property real fit: bar.tiles ? Math.max(0.6, Math.min(1, win.width / wanted)) : 1
+            Behavior on fit { Spring { kind: "smooth" } }
+            width: win.width / fit
+            height: Theme.barHeight / fit
+            scale: fit
+            transformOrigin: Item.TopLeft
+            opacity: 1 - bar.veil
+            transform: Translate { y: -14 * bar.veil }
 
             // The center pill sits in the screen center unless the right side
             // needs the room: an open island pushes the pills left of it
@@ -140,7 +184,7 @@ Scope {
             readonly property int centerGap: 16
             // How far an open capture / passwords island reaches past its pill
             property real captureReach: bar.captureIslandWidth > 0
-                ? Math.max(0, bar.captureIslandWidth - toolsPill.restWidth) : 0
+                ? Math.max(0, bar.captureIslandWidth / fit - toolsPill.restWidth) : 0
             Behavior on captureReach { Spring { kind: "snappy" } }
             readonly property real rightLimit: pillRow.x + toolsPill.x - captureReach - centerGap
             function centerX(limit) {
@@ -162,22 +206,25 @@ Scope {
                 anchors.fill: parent
                 anchors.leftMargin: 16
                 anchors.rightMargin: 16
-                spacing: 8
+                spacing: bar.tiles ? 18 : 8
 
-                WorkspacePills { id: wsPills }
+                Slot { id: wsPills; pill: Component { WorkspacePills {} } group: Component { SpaceTiles {} } }
 
                 // Spacer pushing the right side to the right
                 Item { Layout.fillWidth: true }
 
-                ToolsPill {
+                Slot {
                     id: toolsPill
-                    stowed: bar.quickSettingsOpen
-                    Component.onCompleted: bar.registerPill("capture", toolsPill)
-                    opacity: bar.hiddenPill === "capture" ? 0 : 1
-                    Behavior on opacity { NumberAnimation { duration: Theme.animFast; easing.type: Easing.OutCubic } }
-                    onShortcutsRequested: bar.shortcutsRequested()
-                    onPasswordsRequested: bar.passwordsRequested()
-                    onCaptureRequested: bar.captureRequested()
+                    name: "capture"
+                    pill: Component {
+                        ToolsPill {
+                            stowed: bar.quickSettingsOpen
+                            onShortcutsRequested: bar.shortcutsRequested()
+                            onPasswordsRequested: bar.passwordsRequested()
+                            onCaptureRequested: bar.captureRequested()
+                        }
+                    }
+                    group: Component { ToolTiles { shell: bar; stowed: bar.quickSettingsOpen } }
                 }
 
                 // Load and health. They slide left (and the pills before them)
@@ -185,66 +232,78 @@ Scope {
                 // its trigger pill. The quick settings take their place: they
                 // fade under the island and the tools pill moves up to it
                 Item {
-                    id: states
+                    id: stats
                     readonly property real natural: loadPill.width + pillRow.spacing + healthPill.width
                     readonly property bool stowed: bar.quickSettingsOpen
                     property real slide: bar.rightIslandWidth > 0 && !stowed
-                        ? Math.max(0, bar.rightIslandWidth - sysPill.width + 8) : 0
+                        ? Math.max(0, bar.rightIslandWidth / strip.fit - sysPill.width + 8) : 0
                     Behavior on slide { Spring { kind: "snappy" } }
                     property real stow: stowed ? 1 : 0
                     Behavior on stow { Spring { kind: "snappy" } }
                     property real room: 0        // what the island needs, kept while it closes
                     Binding on room {
-                        when: states.stowed
-                        value: Math.max(0, bar.rightIslandWidth - sysPill.width)
+                        when: stats.stowed
+                        value: Math.max(0, bar.rightIslandWidth / strip.fit - sysPill.width)
                         restoreMode: Binding.RestoreNone
                     }
                     implicitWidth: (natural + slide) * (1 - stow) + room * stow
                     implicitHeight: healthPill.height
 
-                    HealthPill {
+                    Slot {
                         id: healthPill
-                        present: !states.stowed
-                        enabled: present
-                        anchors { right: parent.right; rightMargin: states.slide; verticalCenter: parent.verticalCenter }
-                        auditor: bar.auditor
-                        updater: bar.updater
-                        onClicked: bar.systemRequested()
-                        onSecurityClicked: bar.securityRequested()
+                        anchors { right: parent.right; rightMargin: stats.slide; verticalCenter: parent.verticalCenter }
+                        pill: Component {
+                            HealthPill {
+                                present: !stats.stowed
+                                enabled: present
+                                auditor: bar.auditor
+                                updater: bar.updater
+                                onClicked: bar.systemRequested()
+                                onSecurityClicked: bar.securityRequested()
+                            }
+                        }
+                        group: Component { HealthTiles { shell: bar; present: !stats.stowed; enabled: present } }
                     }
-                    LoadPill {
+                    Slot {
                         id: loadPill
-                        present: !states.stowed
-                        enabled: present
                         anchors { right: healthPill.left; rightMargin: pillRow.spacing; verticalCenter: parent.verticalCenter }
-                        onClicked: vital => bar.activityRequested(vital)
+                        pill: Component {
+                            LoadPill {
+                                present: !stats.stowed
+                                enabled: present
+                                onClicked: vital => bar.activityRequested(vital)
+                            }
+                        }
+                        group: Component { LoadTiles { shell: bar; present: !stats.stowed; enabled: present } }
                     }
                 }
 
-                SystemPill {
+                Slot {
                     id: sysPill
-                    Component.onCompleted: bar.registerPill("right", sysPill)
-                    opacity: bar.hiddenPill === "right" ? 0 : 1
-                    Behavior on opacity { NumberAnimation { duration: Theme.animFast; easing.type: Easing.OutCubic } }
-                    onClicked: page => bar.settingsRequested(page)
+                    name: "right"
+                    pill: Component { SystemPill { onClicked: page => bar.settingsRequested(page) } }
+                    group: Component { SystemTiles { shell: bar } }
                 }
             }
 
             // The WHOLE center pill morphs into the calendar/weather/media/
             // notification/launcher islands and hides while one of them is open
-            CenterPill {
+            Slot {
                 id: centerPill
-                notifStore: bar.notifStore
+                name: "center"
                 x: strip.centerX(strip.rightLimit)
                 anchors.verticalCenter: parent.verticalCenter
-                Component.onCompleted: bar.registerPill("center", centerPill)
-                opacity: bar.hiddenPill === "center" ? 0 : 1
-                Behavior on opacity { NumberAnimation { duration: Theme.animFast; easing.type: Easing.OutCubic } }
-                onLauncherRequested: bar.launcherRequested()
-                onCalendarRequested: bar.calendarRequested()
-                onWeatherRequested: bar.weatherRequested()
-                onMediaRequested: bar.mediaRequested()
-                onNotificationsRequested: bar.notificationsRequested()
+                pill: Component {
+                    CenterPill {
+                        notifStore: bar.notifStore
+                        onLauncherRequested: bar.launcherRequested()
+                        onCalendarRequested: bar.calendarRequested()
+                        onWeatherRequested: bar.weatherRequested()
+                        onMediaRequested: bar.mediaRequested()
+                        onNotificationsRequested: bar.notificationsRequested()
+                    }
+                }
+                group: Component { CenterTiles { shell: bar; notifStore: bar.notifStore; textRoom: win.width < 2300 ? 110 : 178 } }
             }
         }
 
