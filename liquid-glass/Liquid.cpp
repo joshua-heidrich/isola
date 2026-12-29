@@ -482,8 +482,11 @@ bool solve(Render::CRenderContext& ctx, const SMatterDraw& data, float scale, fl
     for (int l = 1; l < 3; l++)
         pass(1, g_work.bulk[l - 1], g_work.bulk[l]);
     pass(4, g_work.bulk[2], g_work.bulkUp[1]);
-    pass(4, g_work.bulkUp[1], g_work.bulkUp[0]);
+    // (on a small screen half as wide, or a large figure makes the type next to it stout)
+    pass(4, box.h < 1500 ? g_work.bulk[1] : g_work.bulkUp[1], g_work.bulkUp[0]);
     glUniform1f(at("cell"), 16.0f);
+    // (the scenes grow with the screen: on a small one the next figure is nearer)
+    glUniform1f(at("spread"), std::min(18.0f * scale, static_cast<float>(box.h) / 96.0f));
     pass(6, g_work.bulkUp[1], g_work.middle);
 
     glBindVertexArray(0);

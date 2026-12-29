@@ -37,7 +37,7 @@ Scene {
             tone: s.tone
             font { pixelSize: 560; weight: Font.ExtraBold; letterSpacing: -36 }
         }
-        Word { x: number.implicitWidth + 24; y: 356; text: s.unit; size: 84; dim: true }
+        Word { x: number.implicitWidth + 52; y: 356; text: s.unit; size: 84; dim: true }
     }
 
     // ---- What it is ----

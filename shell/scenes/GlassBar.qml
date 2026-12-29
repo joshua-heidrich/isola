@@ -41,6 +41,7 @@ Item {
 
     // ---- Left: where you are, and what plays ----
     Row {
+        id: leftEnd
         anchors { left: parent.left; leftMargin: 34; verticalCenter: parent.verticalCenter }
         height: parent.height
         spacing: 26
@@ -174,7 +175,13 @@ Item {
     SystemClock { id: time; precision: SystemClock.Minutes }
     Item {
         id: middle
-        anchors.fill: parent
+        // On a narrow screen it makes way for what is on the right, and leaves the
+        // date out before it runs into the left
+        readonly property real pushed: Math.max(0, gb.width / 2 + clock.width / 2 + (Settings.weather !== null ? 34 + weather.width : 0) + 40 - rightEnd.x)
+        readonly property bool dated: gb.width / 2 - pushed - clock.width / 2 - 34 - day.implicitWidth - 40 > leftEnd.x + leftEnd.width
+        width: parent.width; height: parent.height
+        x: -pushed
+        Behavior on x { Spring { kind: "glide" } }
         opacity: 1 - osd.t
         visible: opacity > 0.01
 
@@ -186,14 +193,15 @@ Item {
             opacity: gb.shell.hiddenParts.includes("calendar") ? 0 : 1
         }
         Morph {
+            id: day
             anchors { right: clock.left; rightMargin: 34; verticalCenter: parent.verticalCenter }
             text: Qt.locale("en_US").toString(time.date, "ddd d MMM")
             color: gb.second
             font { family: Theme.font; pixelSize: 24; weight: Font.Bold }
-            opacity: clock.opacity
+            opacity: middle.dated ? clock.opacity : 0
         }
         MouseArea {
-            anchors { fill: clock; margins: -16; leftMargin: -190 }
+            anchors { fill: clock; margins: -16; leftMargin: middle.dated ? -190 : -16 }
             cursorShape: Qt.PointingHandCursor
             onClicked: gb.shell.calendarRequested()
         }
@@ -237,6 +245,7 @@ Item {
 
     // ---- Right: tools · load · health · connections ----
     Row {
+        id: rightEnd
         anchors { right: parent.right; rightMargin: 34; verticalCenter: parent.verticalCenter }
         height: parent.height
         spacing: 26
