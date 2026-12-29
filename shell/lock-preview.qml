@@ -68,6 +68,6 @@ ShellRoot {
         function unlock(): void { preview.unlock(); }
         function quit(): void { Qt.quit(); }
         function surface(mode: string): void { Theme.surfaceMode = mode; }
-        function light(on: bool): void { Theme.lightBase = on; }
+        function light(on: bool): void { Theme.lightPalette = on; }
     }
 }

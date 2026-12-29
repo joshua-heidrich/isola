@@ -60,13 +60,14 @@ Tile {
         depth: 0.1
         Item {
             x: 6 + (19 + 9 * tile.reach) * tile.out * (1 - tile.tuck); y: 5; width: 42; height: 42
-            rotation: spin.angle
-            Rectangle { anchors.fill: parent; radius: 21; color: "#0d0b10" }
-            Repeater { model: 5; Rectangle { required property int index; anchors.centerIn: parent; width: 39 - index * 4.4; height: width; radius: width / 2; color: "transparent"; border.width: 1; border.color: Qt.rgba(1, 1, 1, index % 2 ? 0.07 : 0.14) } }
-            Vec { d: "M21 21L10 3.5A21 21 0 0 1 19 0.5ZM21 21L32 38.5A21 21 0 0 1 23 41.5Z"; a: Qt.rgba(1, 1, 1, 0.16) }
-            Art { anchors.centerIn: parent; width: 15; height: 15 }
-            Rectangle { anchors.centerIn: parent; width: 17; height: 17; radius: 8.5; color: "transparent"; border.width: 2; border.color: "#0d0b10"; antialiasing: true }
-            Rectangle { anchors.centerIn: parent; width: 2.6; height: 2.6; radius: 1.3; color: "#0d0b10" }
+            rotation: tile.dress.disc ? 0 : spin.angle
+            Loader { active: !!tile.dress.disc; sourceComponent: tile.dress.disc ?? null; onLoaded: { item.tile = tile; item.angle = Qt.binding(() => spin.angle); } }
+            Rectangle { anchors.fill: parent; radius: 21; color: "#0d0b10"; visible: !tile.dress.disc }
+            Repeater { model: tile.dress.disc ? 0 : 5; Rectangle { required property int index; anchors.centerIn: parent; width: 39 - index * 4.4; height: width; radius: width / 2; color: "transparent"; border.width: 1; border.color: Qt.rgba(1, 1, 1, index % 2 ? 0.07 : 0.14) } }
+            Vec { visible: !tile.dress.disc; d: "M21 21L10 3.5A21 21 0 0 1 19 0.5ZM21 21L32 38.5A21 21 0 0 1 23 41.5Z"; a: Qt.rgba(1, 1, 1, 0.16) }
+            Art { visible: !tile.dress.disc; anchors.centerIn: parent; width: 15; height: 15 }
+            Rectangle { anchors.centerIn: parent; width: 17; height: 17; radius: 8.5; visible: !tile.dress.disc; color: "transparent"; border.width: 2; border.color: "#0d0b10"; antialiasing: true }
+            Rectangle { anchors.centerIn: parent; width: 2.6; height: 2.6; radius: 1.3; visible: !tile.dress.disc; color: "#0d0b10" }
         }
     }
     Layer {
@@ -96,7 +97,7 @@ Tile {
                 x: 86 + (tile.width - 96) * (index + 0.5) / 3; y: 24 + 14 * (1 - inn)
                 opacity: inn; visible: opacity > 0
                 
-                Rectangle { x: -19; y: -18; width: 38; height: 36; radius: 12; color: tile.t.glow; opacity: kh.hovered ? 0.95 : 0; scale: kh.hovered ? 1 : 0.7; Behavior on opacity { NumberAnimation { duration: 160 } } Behavior on scale { Spring { kind: "pop" } } }
+                Rectangle { x: -19; y: -18; width: 38; height: 36; radius: Theme.corner(12); color: tile.t.glow; opacity: kh.hovered ? 0.95 : 0; scale: kh.hovered ? 1 : 0.7; Behavior on opacity { NumberAnimation { duration: 160 } } Behavior on scale { Spring { kind: "pop" } } }
                 Item { width: 0; height: 0; scale: 0.92
                     Vec { visible: key.index !== 1; d: key.modelData[0] || "M0 0"; a: kh.hovered ? tile.t.deep : tile.t.ink }
                     Vec { visible: key.index === 1; opacity: tile.playing ? 1 : 0; d: "M-8 -9H-2.5V9H-8ZM2.5 -9H8V9H2.5Z"; a: kh.hovered ? tile.t.deep : tile.t.ink; Behavior on opacity { NumberAnimation { duration: 160 } } }

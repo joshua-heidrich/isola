@@ -6,7 +6,7 @@ Tile {
     id: tile
     property date date
     width: 58
-    readonly property bool dark: !Theme.lightBase
+    readonly property bool dark: !tile.light
     component Leaf: Item {
         id: leaf
         property date day

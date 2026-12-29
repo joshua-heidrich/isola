@@ -12,7 +12,7 @@ Tile {
     readonly property var sun: Sun.now(date, Settings.weather)
     readonly property bool day: sun.day
     readonly property real along: sun.along
-    readonly property bool lit: Theme.lightBase && day      // night stays night, also in a light theme
+    readonly property bool lit: tile.light && day      // night stays night, also in a light theme
     readonly property real dusk: day ? Math.pow(Math.abs(2 * along - 1), 4) : 0
     // First and last light: the hour before sunrise and after sunset
     readonly property real twilight: day ? 0 : Math.pow(Math.abs(2 * along - 1), 16)

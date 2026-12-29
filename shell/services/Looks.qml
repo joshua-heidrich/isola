@@ -24,6 +24,7 @@ Singleton {
     property QtObject current: null
     readonly property bool drawn: current !== null
     Binding { target: Theme; property: "skin"; value: root.current?.skin ?? ({}) }
+    Binding { target: Theme; property: "night"; value: root.current?.night ?? false }
 
     function load(look) {
         if (look === "pills" || loaded[look]) return loaded[look] ?? null;

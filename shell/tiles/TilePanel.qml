@@ -18,13 +18,14 @@ Item {
     readonly property var t: Tones.make(Theme.accent, Theme.lightBase, 1)
     readonly property real h: Tones.lch(Theme.accent).h
     readonly property real k: Math.min(1, Tones.lch(Theme.accent).C / 0.07)
-    readonly property color high: Theme.lightBase ? Tones.rgb(0.975, 0.018 * k, h) : Tones.rgb(0.285, 0.050 * k, h)
-    readonly property color low: Theme.lightBase ? Tones.rgb(0.915, 0.036 * k, h) : Tones.rgb(0.180, 0.036 * k, h)
+    property color high: Theme.lightBase ? Tones.rgb(0.975, 0.018 * k, h) : Tones.rgb(0.285, 0.050 * k, h)
+    property color low: Theme.lightBase ? Tones.rgb(0.915, 0.036 * k, h) : Tones.rgb(0.180, 0.036 * k, h)
     SystemClock { id: clock; precision: SystemClock.Hours }
+    property var own: ({})               // scenes of another look, by sign
     readonly property var scenes: ({ launcher: isola, calendar: date, weather: sky, notifications: bell, capture: lens, passwords: lock, net: link, bt: blue,
         settings: gear, power: awake, activity: cpu, shortcuts: keys, system: shield, speed: link, media: disc })
     // How much of it shows: what is bright, or lies behind a table, stays back
-    readonly property real strength: ({ calendar: 0.15, activity: 0.22, system: 0.30, shortcuts: 0.30, speed: 0.30, weather: 0.6 })[sign] ?? 0.42
+    property real strength: ({ calendar: 0.15, activity: 0.22, system: 0.30, shortcuts: 0.30, speed: 0.30, weather: 0.6 })[sign] ?? 0.42
     Component { id: isola; IsolaTile { bare: true; clickable: false; live: panel.open ? 1 : 0 } }
     Component { id: date; DateTile { bare: true; clickable: false; date: clock.date } }
     Component { id: sky; WeatherTile { bare: true; clickable: false; sky: SystemState.weatherSky; temp: ""; day: Sun.now(clock.date, Settings.weather).day } }
@@ -75,7 +76,7 @@ Item {
                 anchors.fill: parent
                 layer.enabled: true
                 layer.effect: MultiEffect { maskEnabled: true; maskSource: side; maskThresholdMin: 0.5; maskSpreadAtMin: 1 }
-                Loader { id: hold; active: panel.visible; sourceComponent: panel.scenes[panel.sign] ?? isola
+                Loader { id: hold; active: panel.visible; sourceComponent: panel.own[panel.sign] ?? panel.scenes[panel.sign] ?? isola
                     transformOrigin: Item.TopLeft; scale: scene.big; enabled: false
                     y: panel.open ? 0 : -14
                     Behavior on y { NumberAnimation { duration: 900; easing.type: Easing.OutCubic } } }
