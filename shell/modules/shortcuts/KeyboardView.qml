@@ -15,7 +15,7 @@ Item {
     // The widest row, in keys of one unit
     readonly property real units: 14.4
     readonly property real unit: (width - 13 * gap) / units
-    readonly property real keyH: Math.min(150, (height - 76 - 4 * gap) / 5)
+    readonly property real keyH: Math.min(176, (height - 76 - 4 * gap) / 5)
     implicitHeight: 5 * 150 + 4 * gap + 76
 
     function span(k) { return ({ ESC: 1.2, TAB: 1.5, "": 1.75, SHIFT: 2.2, CTRL: 1.5, SUPER: 1.5, ALT: 1.5, "⌫": 1.2 })[k] ?? 1; }
@@ -44,7 +44,7 @@ Item {
                         readonly property bool blank: modelData === ""
                         readonly property var hits: view.map.searching ? view.map.found.filter(e => e.key === modelData) : []
                         readonly property var entry: mod || blank ? null : view.map.searching ? hits[0] ?? null : view.map.here[modelData] ?? null
-                        readonly property bool held: mod && (view.map.searching ? view.map.found.some(e => e.mods.includes(modelData)) : view.map.active.includes(modelData))
+                        readonly property bool held: mod && (view.map.searching ? view.map.found.length > 0 && view.map.found.every(e => e.mods.includes(modelData)) : view.map.active.includes(modelData))
                         width: index !== line.fill ? view.span(modelData) * view.unit
                             : view.width - (line.modelData.length - 1) * view.gap - line.modelData.reduce((n, k, i) => i === line.fill ? n : n + view.span(k), 0) * view.unit
                         height: view.keyH

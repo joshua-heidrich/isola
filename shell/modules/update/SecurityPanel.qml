@@ -15,6 +15,7 @@ Item {
 
     required property var auditor      // SecurityAudit scope
     property color cardBg: "transparent"
+    property real overrun: 0
     property bool showPassed: false
     property bool showClosed: false
 
@@ -47,6 +48,7 @@ Item {
         clip: true
         contentWidth: width
         contentHeight: col.implicitHeight
+        bottomMargin: panel.overrun
         boundsBehavior: Flickable.StopAtBounds
         flickableDirection: Flickable.VerticalFlick
 

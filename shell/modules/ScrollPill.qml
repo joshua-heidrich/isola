@@ -14,7 +14,7 @@ Item {
     id: bar
 
     required property Flickable flickable
-    readonly property real range: Math.max(0, flickable.contentHeight - flickable.height)
+    readonly property real range: Math.max(0, flickable.contentHeight + flickable.bottomMargin - flickable.height)
     // Position 0..1 of the content, independent of where the content starts
     readonly property real pos: range > 0 ? Math.min(1, Math.max(0, (flickable.contentY - flickable.originY) / range)) : 0
     readonly property bool hot: area.containsMouse || area.pressed

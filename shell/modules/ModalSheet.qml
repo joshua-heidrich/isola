@@ -23,6 +23,9 @@ PanelWindow {
     readonly property real unit: !Theme.milk ? 1 : Math.max(1, Math.min(1.3, width / 2360, height / 1328))
     readonly property real roomX: width / unit
     readonly property real roomY: height / unit
+    // From the sheet's lower end to that of the screen. A list in milk runs on to there:
+    // there is nothing it could fade into, and cut off in the middle it would look broken
+    readonly property real below: Theme.milk ? Math.max(0, (roomY - sheetHeight) / 2) : 0
     property string sign: ""          // what it is about, for a look that draws it
     default property alias content: sheetBody.data
     signal dismissed()
@@ -67,7 +70,7 @@ PanelWindow {
             Behavior on height { enabled: surface.opacity === 1; Spring { kind: "sheet" } }
             radius: Theme.islandRadius
             color: Looks.current?.panel || Theme.milk ? "transparent" : Theme.sheetBg
-            clip: true
+            clip: !Theme.milk
 
             // Arrives from slightly small, like the power confirm, no overshoot
             property real arrival: 0.94

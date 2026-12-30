@@ -70,6 +70,7 @@ struct SDraw {
     CRegion                   parts; // where the layer draws, framebuffer px
     SFilm&                    film;
     float                     alpha = 1.0f;
+    bool                      sheet = false; // its pane covers the screen: a page to read, not a thing on the desk
 };
 // False when it cannot be drawn: the caller takes the classic way
 bool draw(Render::CRenderContext& ctx, const SDraw& data, const SResolveContext& settings);

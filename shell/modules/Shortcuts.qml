@@ -108,8 +108,10 @@ Scope {
 
             sheetWidth: Math.min(2000, roomX - 220)
             // (milk: one height for both views, so the head stays where it is)
-            sheetHeight: Theme.milk ? Math.min(roomY - 160, header.implicitHeight + 28 + 2 * pad + board.implicitHeight)
+            sheetHeight: Theme.milk ? Math.min(roomY - 160, header.implicitHeight + 28 + 2 * pad + Math.max(board.implicitHeight, longest))
                 : Math.min(roomY - 160, header.implicitHeight + body.contentHeight + pad * 2 + 28)
+            // The whole list, also while a search shows less of it
+            property real longest: 0
             KeyMap { id: map; sections: sc.sections; query: sc.query }
             onDismissed: sc.close()
             onFocusRequested: search.takeFocus()
@@ -170,7 +172,8 @@ Scope {
             KeyboardView {
                 id: board
                 map: map
-                anchors { fill: body }
+                anchors { left: body.left; right: body.right; top: body.top }
+                height: parent.height - body.y - win.pad
                 enabled: sc.drawn
                 visible: opacity > 0
                 opacity: sc.drawn ? 1 : 0
@@ -193,8 +196,9 @@ Scope {
                     left: parent.left; right: parent.right
                     top: header.bottom; bottom: parent.bottom
                     leftMargin: win.pad; rightMargin: win.pad
-                    topMargin: 28; bottomMargin: win.pad
+                    topMargin: 28; bottomMargin: Theme.milk ? -win.below : win.pad
                 }
+                bottomMargin: Theme.milk ? win.below + win.pad : 0
                 contentWidth: width
                 contentHeight: sc.matching === 0 ? 240 : cols.implicitHeight
                 clip: true
@@ -220,6 +224,7 @@ Scope {
                     id: cols
                     width: body.width
                     spacing: win.gap
+                    onImplicitHeightChanged: if (sc.query === "") win.longest = Math.max(win.longest, implicitHeight)
 
                     Repeater {
                         model: sc.columns
@@ -237,7 +242,7 @@ Scope {
                                     id: card
                                     required property var modelData
                                     Layout.fillWidth: true
-                                    implicitHeight: cardCol.implicitHeight + 40
+                                    implicitHeight: cardCol.implicitHeight + (Theme.milk ? 32 : 40)
                                     radius: Theme.corner(22)
                                     color: win.cardBg
 
@@ -246,7 +251,7 @@ Scope {
                                         anchors {
                                             left: parent.left; right: parent.right
                                             top: parent.top
-                                            leftMargin: 22; rightMargin: 22; topMargin: 20
+                                            leftMargin: 22; rightMargin: 22; topMargin: Theme.milk ? 16 : 20
                                         }
                                         spacing: 2
 
@@ -262,7 +267,7 @@ Scope {
                                                 id: row
                                                 required property var modelData
                                                 Layout.fillWidth: true
-                                                implicitHeight: Math.max(40, combosRow.implicitHeight + 8)
+                                                implicitHeight: Theme.milk ? 36 : Math.max(40, combosRow.implicitHeight + 8)
 
                                                 HoverField { anchors.leftMargin: -10; anchors.rightMargin: -10; radius: Theme.corner(12) }
 

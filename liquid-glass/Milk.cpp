@@ -51,8 +51,6 @@ std::array<float, 4> mapOf(const GlassRenderer::SSampleMap& map) {
 }
 
 // The small passes, only around what changed
-bool sheet(const SDraw& data) { return data.box.w >= 0.98 * data.drawn->m_size.x && data.box.h >= 0.98 * data.drawn->m_size.y; }
-
 bool film(Render::CRenderContext& ctx, const SDraw& data, const CRegion& damage, float scale, float light, float white) {
     const SCheck check("milk film");
     auto&     f = data.film;
@@ -121,8 +119,7 @@ bool film(Render::CRenderContext& ctx, const SDraw& data, const CRegion& damage,
     glUniform4fv(g_tone.at("liveMap"), 1, mapOf(data.live ? data.liveMap : data.wall.map).data());
     glUniform2f(g_tone.at("live"), data.live ? data.liveFrom : -1.0f, 56.0f * scale);
     glUniform1f(g_tone.at("light"), light);
-    // A pane as large as the screen is a page to read, not a thing on the desk
-    glUniform1f(g_tone.at("sheet"), sheet(data) ? 1.0f : 0.0f);
+    glUniform1f(g_tone.at("sheet"), data.sheet ? 1.0f : 0.0f);
     glUniform1f(g_tone.at("white"), white);
     glBindVertexArray(shader->getUniformLocation(SHADER_SHADER_VAO));
     for (int chip = 0; chip < 2; chip++) {

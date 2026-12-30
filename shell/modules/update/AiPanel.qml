@@ -19,6 +19,7 @@ Item {
     required property var auditor      // SecurityAudit scope
     required property var backend      // SoftwareUpdate scope (ago)
     property color cardBg: "transparent"
+    property real overrun: 0
 
     readonly property var last: auditor.current?.cves?.ai ?? null
     readonly property color quiet: Theme.trace(Theme.text, 0.25)
@@ -86,6 +87,7 @@ Item {
         clip: true
         contentWidth: width
         contentHeight: col.implicitHeight
+        bottomMargin: panel.overrun
         boundsBehavior: Flickable.StopAtBounds
         flickableDirection: Flickable.VerticalFlick
 

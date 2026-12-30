@@ -855,7 +855,7 @@ diff --git a/src/GlassLayerSurface.cpp b/src/GlassLayerSurface.cpp
 +        const bool live = m_milkBehind && m_hasCachedSample && m_milkDeep;
 +        Liquid::Milk::draw(ctx, {.wall = *wall, .live = live ? m_milkDeep : nullptr, .liveMap = m_sampleMap,
 +                                 .liveFrom = live ? static_cast<float>(m_milkBehind->y - box.y) : 0.0f, .target = target, .drawn = tempTarget, .box = box,
-+                                 .parts = parts, .film = m_film, .alpha = alpha},
++                                 .parts = parts, .film = m_film, .alpha = alpha, .sheet = layerSurface->m_namespace == "glass-sheet"},
 +                           resolveContext);
 +        return;
 +    }

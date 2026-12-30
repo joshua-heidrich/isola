@@ -221,7 +221,7 @@ void main() {
         milk = tone + own * mix(0.56, 0.36, chip);
     } else {
         float tone = 0.150 + 0.290 * pow(lit, 0.85) + 0.066 * chip;
-        milk = tone + own * min(1.35 * tone / max(y, 0.06), 1.8);
+        milk = tone + own * min(1.08 * tone / max(y, 0.06), 1.45);
     }
     // It has a body: where it ends, the light of the wallpaper comes in from the side
     float inside = texture(farTex, v_texcoord).g, e = 24.0 * scale;

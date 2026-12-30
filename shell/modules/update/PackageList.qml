@@ -19,6 +19,7 @@ Item {
     required property var backend      // SoftwareUpdate scope
     required property var auditor      // SecurityAudit scope
     property color cardBg: "transparent"
+    property real overrun: 0           // how far the lists run on below this
     signal dismissed()
 
     // Picked by hand; until then the updates, or the programs without any
@@ -155,6 +156,7 @@ Item {
 
     SecurityPanel {
         anchors.fill: grid
+        overrun: list.overrun
         auditor: list.auditor
         cardBg: list.cardBg
         opacity: list.scope === "security" ? 1 : 0
@@ -164,6 +166,7 @@ Item {
 
     AiPanel {
         anchors.fill: grid
+        overrun: list.overrun
         status: aiStatus
         auditor: list.auditor
         backend: list.backend
@@ -176,7 +179,8 @@ Item {
     GridView {
         id: grid
         visible: !list.panelled
-        anchors { left: parent.left; right: parent.right; top: tools.bottom; bottom: parent.bottom; topMargin: 24 }
+        anchors { left: parent.left; right: parent.right; top: tools.bottom; bottom: parent.bottom; topMargin: 24; bottomMargin: -list.overrun }
+        bottomMargin: list.overrun
         clip: true
         boundsBehavior: Flickable.StopAtBounds
         cellWidth: Math.floor(width / 3)

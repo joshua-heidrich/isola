@@ -633,6 +633,7 @@ Scope {
                             anchors.fill: parent
                             backend: upd
                             auditor: upd.auditor
+                            overrun: Theme.milk ? win.below + win.pad : 0
                             cardBg: win.cardBg
                             onDismissed: upd.close()
                             enabled: !upd.logOpen
