@@ -45,6 +45,7 @@ Scope {
     property bool expanded: false   // drives the morph animation
     property bool fading: false     // final crossfade of the box over the pill
     // The box stands for the pill it came out of
+    // (or there was another one, whose pill is still under the body)
     readonly property bool covers: sheet ? false : Theme.milk ? shown && !fading : expanded
     // Opening or closing: the content fades in slower than it leaves. The
     // morph itself runs on "smooth" both ways, without any overshoot.
@@ -58,6 +59,23 @@ Scope {
     // from where the pill is, but opens at and returns to its home.
     property rect homeRect: Qt.rect(0, 0, 0, 0)
 
+    // Milk: from one open island to the next the body flows over. The new one sets out from where
+    // the other one is, and that lies on top of it, without a ground of its own, until its words are gone
+    readonly property bool flows: Theme.milk && !sheet
+    property var before: null           // the one it took over from
+    property var after: null            // the one that took over from it
+    property rect startRect: Qt.rect(0, 0, 0, 0)
+    readonly property rect from: startRect.width > 0 ? startRect : originRect
+    readonly property alias body: box
+    function handOver(next) {
+        fadeTimer.stop(); unloadTimer.stop();
+        animEnabled = false;
+        after = next;
+        wanted = false; opening = false; expanded = false;
+        left.restart();
+    }
+    Timer { id: left; interval: 110; onTriggered: { island.shown = false; island.after = null; } }
+
     // What the open box is aligned to, when that is not the pill itself: a
     // tile is one of a group, the island takes the place of the group
     property rect anchorRect: Qt.rect(0, 0, 0, 0)
@@ -70,7 +88,7 @@ Scope {
     function extendReach() {
         if (!shown || sheet) { reach = Qt.rect(0, 0, 0, 0); return; }
         const t = Qt.rect(box.targetX, box.targetY, box.targetW, panelHeight);
-        const all = [originRect, t].concat(reach.width > 0 ? [reach] : []);
+        const all = [originRect, from, t].concat(reach.width > 0 ? [reach] : []);
         // (turned around half way, the box may pass outside of both its ends: some room ahead of it)
         if (animEnabled && !within(box.now, reach)) all.push(Qt.rect(box.now.x - 32, box.now.y, box.now.width + 64, box.now.height + 32));
         const x = Math.min(...all.map(r => r.x)), y = Math.min(...all.map(r => r.y));
@@ -96,6 +114,12 @@ Scope {
 
     function openFrom(r) {
         animEnabled = false;
+        const other = flows ? Scenes.body : null;
+        left.stop(); after = null;
+        startRect = other && other !== island && other.shown && !other.fading ? other.body.now : Qt.rect(0, 0, 0, 0);
+        before = startRect.width > 0 ? other : null;
+        if (before) before.handOver(island);
+        if (flows) Scenes.body = island;
         if (r !== undefined && r.width > 0) originRect = r;
         unloadTimer.stop();
         fadeTimer.stop();
@@ -110,12 +134,13 @@ Scope {
             opening = true;
             if (homeRect.width > 0) originRect = homeRect;
             expanded = true;
+            startRect = Qt.rect(0, 0, 0, 0);
             if (focusTarget && !staged && !sheet) focusTarget.forceActiveFocus();
         });
     }
 
     function close() {
-        if (!shown) return;
+        if (!shown || after) return;
         wanted = false;
         opening = false;
         expanded = false;
@@ -155,6 +180,7 @@ Scope {
     Item {
         id: surface
         parent: island.host
+        z: island.after ? 1 : 0
         width: parent ? parent.width : 0
         height: parent ? parent.height : 0
         visible: island.shown && !island.sheet
@@ -199,14 +225,15 @@ Scope {
             readonly property rect now: Qt.rect(x, y, width, height)
             onNowChanged: if (island.shown && !island.within(now, island.reach)) island.extendReach()
 
-            x: island.expanded ? targetX : island.originRect.x
-            y: island.expanded ? targetY : island.originRect.y
-            width: island.expanded ? targetW : island.originRect.width
-            height: island.expanded ? island.panelHeight : island.originRect.height
-            radius: island.expanded ? Theme.islandRadius : Math.min(Looks.current?.collapsed ?? 999, height / 2)
+            readonly property var led: island.after?.body ?? null
+            x: led ? led.x : island.expanded ? targetX : island.from.x
+            y: led ? led.y : island.expanded ? targetY : island.from.y
+            width: led ? led.width : island.expanded ? targetW : island.from.width
+            height: led ? led.height : island.expanded ? island.panelHeight : island.from.height
+            radius: island.expanded || led || island.startRect.width > 0 ? Theme.islandRadius : Math.min(Looks.current?.collapsed ?? 999, height / 2)
             // Glass: nothing at all, the content floats. The desk steps back
             // instead (Focus in Bar.qml)
-            color: Looks.current?.panel ? "transparent" : Theme.bg
+            color: Looks.current?.panel || led ? "transparent" : Theme.bg
             opacity: island.fading ? 0 : 1
             Behavior on opacity { NumberAnimation { duration: 80; easing.type: Easing.OutCubic } }
             // Same frame as active windows (Hyprland active border); fades in
@@ -251,7 +278,7 @@ Scope {
                 layer.effect: CodeFade { strength: slot.there; least: 0.3 }      // (below that it would hide the words of the pill)
                 Behavior on there {
                     SequentialAnimation {
-                        PauseAnimation { duration: island.opening ? 12 : 0 }
+                        PauseAnimation { duration: !island.opening ? 0 : island.before ? 60 : 12 }
                         NumberAnimation { duration: island.opening ? 120 : 55; easing.type: island.opening ? Easing.InOutQuad : Easing.OutQuad }
                     }
                 }

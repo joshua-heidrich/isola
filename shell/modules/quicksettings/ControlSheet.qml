@@ -50,6 +50,9 @@ ModalSheet {
         id: leaf
         property bool on: false
         property real way: 18
+        // (without a size its layer would be empty)
+        implicitWidth: childrenRect.width
+        implicitHeight: childrenRect.height
         visible: there > 0
         enabled: on
         property real there: on ? 1 : 0

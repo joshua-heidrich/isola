@@ -33,8 +33,10 @@ Item {
     Layout.fillHeight: true
 
     // Milk: a chip like the ones that lead to the pages of the settings
-    readonly property color ink: Theme.milk && on ? Theme.accentFg : Theme.text
-    readonly property color inkDim: Theme.milk && on ? Theme.accentFg : Theme.textDim
+    // (what is written on it is in full strength from when the glass has come)
+    readonly property bool inked: Theme.milk && (way ? glass.height > 0.5 * height : on)
+    readonly property color ink: inked ? Theme.accentFg : Theme.text
+    readonly property color inkDim: inked ? Theme.accentFg : Theme.textDim
     Plate {
         visible: Theme.milk
         anchors { fill: parent; rightMargin: tile.gutter }
@@ -43,7 +45,7 @@ Item {
         radius: tile.radius
         color: tile.on && !tile.way ? Theme.fill : Theme.card
         Behavior on color { ColorAnimation { duration: Theme.animBase; easing.type: Easing.OutCubic } }
-        Passing { way: tile.way; origin: tile.y }
+        Passing { id: glass; way: tile.way; origin: tile.y }
         HoverGlow { active: press.containsMouse; watch: press; onAccent: tile.on }
     }
     // Light for the tiles that are not on the tab
@@ -74,7 +76,7 @@ Item {
                 visible: Theme.milk
                 text: visible ? tile.value : ""
                 still: !Theme.glide
-                color: tile.on ? tile.ink : Theme.reading(tile.alarm, tile.ink)
+                color: Theme.reading(tile.alarm, tile.ink)      // (on clear glass the material inks it)
                 font { family: Theme.headFont; pixelSize: 42; weight: Font.ExtraBold }
             }
             BigText {

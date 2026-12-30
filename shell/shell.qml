@@ -68,6 +68,7 @@ ShellRoot {
         Scenes.from = bar.modalOpen ? Scenes.pointer : r?.width > 0 && s ? Qt.point((r.x + r.width / 2) / s.width, (r.y + r.height / 2) / s.height) : Qt.point(0.5, 0.5);
     }
     function confirm(action) { callFrom(powerConfirm); powerConfirm.open(action); }
+    // Milk: an island that is open hands its body to the next one instead of closing (IslandPanel.qml)
     function closeOverlays(except) {
         if (except && Theme.milk) callFrom(except);
         if (except !== launcher) launcher.close();

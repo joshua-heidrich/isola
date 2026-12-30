@@ -204,7 +204,9 @@ Scope {
             onFocusRequested: search.takeFocus()
 
             // The detail page follows the tab with a short crossfade
-            property string shownVital: mon.vital
+            // (no binding: the page would change before it has faded)
+            property string shownVital: "cpu"
+            Component.onCompleted: shownVital = mon.vital
             Connections {
                 target: mon
                 function onVitalChanged() { pageSwap.restart(); }
