@@ -25,6 +25,30 @@ namespace {
 const char* const MILK_FRAG =
 #include "milk.frag.inc"
     ;
+// A sheet comes and goes as a whole, and half there none of its codes could be read. Its corner is
+// always bare: what is missing there of a pane (0.30) is missing everywhere
+const char* const MILK_VERT = R"GLSL(#version 300 es
+precision highp float;
+uniform mat3 proj;
+uniform sampler2D drawnTex;
+uniform float fade;          // the layer's own alpha
+uniform highp float sheet;
+in vec2 pos;
+in vec2 texcoord;
+out vec2 v_texcoord;
+flat out highp float faded;
+
+void main() {
+    gl_Position = vec4(proj * vec3(pos, 1.0), 1.0);
+    v_texcoord  = texcoord;
+    faded       = fade;
+    if (sheet > 0.5) {
+        float there = texelFetch(drawnTex, ivec2(3), 0).a / (fade * 0.30);
+        // (it comes in steps of 1/255. Rather a step too low: a picture has to come out as whole)
+        if (there < 0.98) faded *= max(there - 0.5 / (255.0 * fade * 0.30), 0.01);
+    }
+}
+)GLSL";
 const char* const LIGHT_FRAG =
 #include "light.frag.inc"
     ;
@@ -42,7 +66,8 @@ std::unordered_map<MONITORID, SWall> g_walls;
 std::array<SP<Render::IFramebuffer>, 2> g_between; // of soften(), of no use after it
 
 bool                                      compileAll() {
-    return compile(g_milk, MILK_FRAG, nullptr) && compile(g_bare, MILK_FRAG, "BARE") && compile(g_film, MILK_FRAG, "FILM") && compile(g_tone, MILK_FRAG, "TONE") && compile(g_light, LIGHT_FRAG, nullptr);
+    return compile(g_milk, MILK_FRAG, nullptr, MILK_VERT) && compile(g_bare, MILK_FRAG, "BARE", MILK_VERT) &&
+        compile(g_film, MILK_FRAG, "FILM", MILK_VERT) && compile(g_tone, MILK_FRAG, "TONE") && compile(g_light, LIGHT_FRAG, nullptr);
 }
 
 // Framebuffer px -> UV of what was sampled: offset, scale

@@ -53,7 +53,7 @@ PanelWindow {
             modal.focusRequested();
         }
         Behavior on opacity { NumberAnimation { duration: Theme.animSheet; easing.type: Easing.OutCubic } }
-        // Milk: all of it comes as one, the material reads off how far it is (milk.frag, begin())
+        // Milk: all of it comes as one, the material reads off how far it is (Milk.cpp, MILK_VERT)
         layer.enabled: Theme.milk && opacity < 1
 
         Keys.onPressed: ev => {

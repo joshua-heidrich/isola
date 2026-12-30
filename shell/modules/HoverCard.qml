@@ -40,7 +40,8 @@ Shape {
     }
 
     anchors.fill: parent
-    opacity: !lit ? 0 : pressed ? 1 : 0.8
+    // (milk: a full chip, on another one the material knows the two of them by how dense they are)
+    opacity: !lit ? 0 : pressed || Theme.milk && !onAccent ? 1 : 0.8
     visible: opacity > 0 && !Theme.liquid      // glass: the pointer lights the glass itself
     Behavior on opacity { NumberAnimation { duration: glow.lit ? Theme.animFast : 2 * Theme.animSheet; easing.type: Easing.OutCubic } }
     preferredRendererType: Shape.CurveRenderer

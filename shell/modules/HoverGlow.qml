@@ -40,7 +40,8 @@ Rectangle {
 
     anchors.fill: parent
     radius: parent?.radius ?? 0
-    opacity: !lit ? 0 : sense.pressed ? 1 : 0.8
+    // (milk: a full chip, on another one the material knows the two of them by how dense they are)
+    opacity: !lit ? 0 : sense.pressed || Theme.milk && !onAccent ? 1 : 0.8
     visible: opacity > 0 && !Theme.liquid      // glass: the pointer lights the glass itself
     Behavior on opacity { NumberAnimation { duration: glow.lit || !glow.active ? Theme.animFast
         : sense.hovered && !glow.aimed ? Theme.animBase : 2 * Theme.animSheet; easing.type: Easing.OutCubic } }

@@ -169,7 +169,7 @@ Scope {
                 anchors.fill: parent
                 focus: true
 
-                // Milk: all of it comes as one, the material reads off how far it is (milk.frag, begin())
+                // Milk: all of it comes as one, the material reads off how far it is (Milk.cpp, MILK_VERT)
                 property real arrived: 0
                 Component.onCompleted: arrived = 1
                 Behavior on arrived { NumberAnimation { duration: Theme.animSheet; easing.type: Easing.OutCubic } }

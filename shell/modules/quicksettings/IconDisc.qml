@@ -18,7 +18,8 @@ Plate {
     implicitWidth: Theme.liquid ? 54 : 46
     implicitHeight: 46
     radius: Theme.pill
-    color: sunk ? Qt.rgba(0, 0, 0, 0) : on ? Theme.fill : Theme.veil(Theme.text, 0.10)
+    // (milk: a third chip on a lit one would be one too many to tell apart)
+    color: sunk || Theme.milk && !on ? Qt.rgba(0, 0, 0, 0) : on ? Theme.fill : Theme.veil(Theme.text, 0.10)
     Behavior on color { ColorAnimation { duration: Theme.animBase; easing.type: Easing.OutCubic } }
     scale: area.pressed ? 0.88 : 1
     Behavior on scale { Spring { kind: "press" } }
