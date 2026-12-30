@@ -28,7 +28,7 @@ IslandPanel {
     readonly property var actions: [
         { icon: "󰌾", label: "Lock",      action: "lock" },
         { icon: "󰗽", label: "Log out",   action: "logout" },
-        { icon: "󰤄", label: "Suspend",   action: "suspend" },
+        { icon: "󰤄", label: Theme.milk ? "Sleep" : "Suspend",   action: "suspend" },
         { icon: "󰜉", label: "Restart",   action: "reboot" },
         { icon: "󰐥", label: "Power off", action: "poweroff" }
     ]
@@ -72,6 +72,7 @@ IslandPanel {
                     required property int index
                     readonly property bool isSelected: content.selected === index
                     readonly property bool danger: index >= 3
+                    readonly property color tone: Theme.leaving(modelData.action)
                     spacing: 10
 
                     // Circular button: quiet track when idle, accent/danger
@@ -81,7 +82,9 @@ IslandPanel {
                         implicitWidth: 66
                         implicitHeight: 66
                         radius: Theme.pill
-                        color: btn.isSelected
+                        color: Theme.milk && btn.isSelected
+                            ? (btn.modelData.action === "lock" ? Qt.alpha(Theme.chip, 0.62) : Theme.dye(btn.tone))
+                            : btn.isSelected
                             ? (btn.danger ? Theme.dangerFill : Theme.fill)
                             : Theme.veil(Theme.textDim, 0.10)
                         Behavior on color { ColorAnimation { duration: Theme.animBase; easing.type: Easing.OutCubic } }
@@ -91,7 +94,9 @@ IslandPanel {
                         Text {
                             anchors.centerIn: parent
                             text: btn.modelData.icon
-                            color: btn.isSelected
+                            // Milk: a breath of its color, and all of it as the ground once chosen
+                            color: Theme.milk ? (btn.isSelected ? Theme.text : Theme.blend(Theme.text, btn.tone, Theme.lightBase ? 0.4 : 0.65))
+                                : btn.isSelected
                                 ? (btn.danger ? Theme.dangerFg : Theme.accentFg)
                                 : Theme.idle
                             Behavior on color { ColorAnimation { duration: Theme.animBase; easing.type: Easing.OutCubic } }

@@ -340,7 +340,7 @@ void main() {
             on = light > 0.5 ? pure(on) : on / peak(on);
             float to = mix(0.43, 0.72, light);
             vec3 stain = to + (on - dot(on, LUMA)) * mix(1.0, 0.60, light);
-            vec3 step2 = light > 0.5 ? milk - (1.0 - milk) * 0.35 - 0.045 : milk * 1.10 + 0.045;
+            vec3 step2 = light > 0.5 ? milk - (1.0 - milk) * 0.55 - 0.030 : milk * 1.10 + 0.045;
             milk = calm(mix(milk, bland > 0.5 ? step2 : fit(stain + (milk - lum(milk)) * 0.25 + (tone.a - 0.4) * 0.10), 0.86 * c.dyed), light);
         }
 
@@ -371,13 +371,15 @@ void main() {
         if (c.type > 0.003) {
             float dyed  = smoothstep(0.06, 0.24, 1.0 - min(dye.r, min(dye.g, dye.b)));
             float on    = lum(ground);
+            // a large sign in its color (Theme.loud): it can be told apart as it is, and keeps it
+            float loud  = dyed * step(0.935, most) * step(most, 0.975) * (1.0 - large);
 
             // The wallpaper around, as light: what tints a small letter
             vec3  air  = min(decode(textureLod(wallTex, uv, 5.5).rgb), 1.0);
             vec3  tint = pure(air + 0.02);
             vec3  small = light > 0.5 ? fit(vec3(0.085) + (tint - dot(tint, LUMA)) * 0.10)
                                       : fit(vec3(0.955) + (tint - dot(tint, LUMA)) * 0.16);
-            small = mix(small, light > 0.5 ? fit(0.30 + (pure(dye) - dot(pure(dye), LUMA)) * 0.62) : fit(max(dot(dye, LUMA), 0.80) + (dye - dot(dye, LUMA)) * 0.80), dyed);
+            small = mix(small, light > 0.5 ? fit(mix(0.36, 0.44, loud) + (pure(dye) - dot(pure(dye), LUMA)) * mix(0.66, 0.80, loud)) : fit(max(dot(dye, LUMA), mix(0.66, 0.52, loud)) + (dye - dot(dye, LUMA)) * mix(0.92, 1.0, loud)), dyed);
             vec3  ink = small;
 
             if (line > 0.0) {
@@ -430,7 +432,7 @@ void main() {
             float full = smoothstep(0.45, 0.95, most);
             float dim  = mix(0.45, 1.0, full);
             ink = mix(mix(ground, ink, dim), ink, full);
-            ink = stand(ink, on, mix(4.7, 3.2, max(large, line)) * mix(clamp(most * 2.2, 0.3, 1.0), 1.0, smoothstep(0.42, 0.60, most)));
+            ink = stand(ink, on, mix(mix(4.7, 3.9, dyed * light), mix(3.2, 2.9, loud), max(max(large, line), loud)) * mix(clamp(most * 2.2, 0.3, 1.0), 1.0, smoothstep(0.42, 0.60, most)));
             ground = mix(ground, ink, clamp(c.type / max(most, 0.02), 0.0, 1.0) * smoothstep(0.0, 0.30, most));
         }
         ground += (hash(gl_FragCoord.xy) - 0.5) / 255.0;

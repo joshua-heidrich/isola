@@ -77,6 +77,8 @@ Singleton {
         const m = Math.max(c.r, c.g, c.b);
         return m < 0.02 ? Qt.rgba(1, 1, 1, 0.9 * strength) : Qt.rgba(c.r / m, c.g / m, c.b / m, 0.9 * strength);
     }
+    // The same for a sign as large as a figure: there the color may be deeper
+    function loud(c) { const m = Math.max(c.r, c.g, c.b, 0.02); return milk ? Qt.rgba(c.r / m, c.g / m, c.b / m, 0.86) : c; }
     // A chip dyed in it
     function dye(c) { const m = Math.max(c.r, c.g, c.b, 0.02); return Qt.rgba(0.35 * c.r / m, 0.35 * c.g / m, 0.35 * c.b / m, 0.5714); }
     // A track, a grid line: something thin that has to stay

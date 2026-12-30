@@ -61,7 +61,7 @@ Item {
                 strokeWidth: -1
                 fillGradient: LinearGradient {
                     x1: 0; y1: strip.lineTop; x2: 0; y2: strip.floor
-                    GradientStop { position: 0; color: Theme.liquid ? Theme.fog(Theme.solidAccent, 1) : Theme.trace(Theme.accent, 0.26) }
+                    GradientStop { position: 0; color: Theme.liquid ? Theme.fog(Theme.solidAccent, 1) : Theme.trace(Theme.accent, Theme.milk ? 0.08 : 0.26) }
                     GradientStop { position: 1; color: Theme.liquid ? Theme.fog(Theme.solidAccent, 0) : Theme.trace(Theme.accent, 0) }
                 }
                 PathSvg { path: strip.line === "" ? "" : strip.line + " L " + strip.width + " " + strip.floor + " L 0 " + strip.floor + " Z" }

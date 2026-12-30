@@ -77,6 +77,7 @@ Scope {
             }
 
             Item {
+                id: face
                 anchors.fill: parent
                 visible: !Theme.liquid
                 focus: !Theme.liquid
@@ -100,11 +101,68 @@ Scope {
                 // Dark scrim; clicking it means "not confirmed"
                 Rectangle {
                     anchors.fill: parent
-                    color: Theme.scrim
+                    color: Theme.milk ? Theme.sheetBg : Theme.scrim
                     MouseArea { anchors.fill: parent; onClicked: pc.cancel() }
                 }
 
+                // Milk: the sign itself, in its color, the word and what to do. Every line is
+                // centred by its ink, the three of them by what is between top and bottom
+                Loader {
+                    anchors.fill: parent
+                    active: Theme.milk
+                    sourceComponent: Item {
+                        id: milk
+                        // (still what it was while it leaves)
+                        readonly property color tone: pc.shown === "lock" ? Theme.figure : Theme.loud(Theme.leaving(pc.shown))
+                        readonly property bool noted: pc.shown === "reboot" && pc.restartNote !== ""
+                        readonly property real all: sign.height + 58 + word.height + 30 + hint.height + (noted ? 24 + note.height : 0)
+                        function mid(w) { return Math.round((width - w) / 2 * Screen.devicePixelRatio) / Screen.devicePixelRatio; }
+                        Item {
+                            id: spot
+                            anchors.horizontalCenter: parent.horizontalCenter
+                            y: Math.round((parent.height - milk.all) / 2 - (200 - sign.height) / 2)
+                            width: 200; height: 200
+                            scale: 0.6
+                            Component.onCompleted: scale = 1
+                            Behavior on scale { Spring { kind: "sheet" } }
+                            TextMetrics { id: size; font { family: Theme.font; pixelSize: 200 } text: pc.shownAction.icon }
+                            InkText {
+                                id: sign
+                                anchors.centerIn: parent
+                                // As high as the others, however the font drew it
+                                text: pc.shownAction.icon
+                                color: milk.tone
+                                font.pixelSize: Math.round(200 * 200 / Math.max(1, size.tightBoundingRect.height, size.tightBoundingRect.width))
+                                scale: (over.pressed ? 0.93 : over.containsMouse ? 1.07 : 1)
+                                Behavior on scale { Spring { kind: "press" } }
+                            }
+                            MouseArea { id: over; anchors { fill: parent; margins: -40 } hoverEnabled: true; onClicked: pc.confirm() }
+                        }
+                        InkText {
+                            id: word
+                            x: milk.mid(width); y: spot.y + 100 + sign.height / 2 + 58
+                            text: ({ lock: "Lock", logout: "Log out", suspend: "Sleep", reboot: "Restart", poweroff: "Power off" })[pc.shown] ?? ""
+                            font { family: Theme.headFont; pixelSize: 52; bold: true }
+                        }
+                        InkText {
+                            id: note
+                            visible: milk.noted
+                            x: milk.mid(width); y: word.y + word.height + 26
+                            text: pc.restartNote
+                            font { pixelSize: Theme.islandFontSize }
+                        }
+                        InkText {
+                            id: hint
+                            x: milk.mid(width); y: (milk.noted ? note.y + note.height + 24 : word.y + word.height + 30)
+                            text: "Enter does it, Escape does not"
+                            color: Theme.textDim
+                            font { pixelSize: Theme.islandFontSize - 1 }
+                        }
+                    }
+                }
+
                 ColumnLayout {
+                    visible: !Theme.milk
                     anchors.centerIn: parent
                     spacing: 22
 

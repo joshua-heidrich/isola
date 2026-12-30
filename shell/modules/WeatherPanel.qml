@@ -53,7 +53,8 @@ IslandPanel {
         const s = tempStops, v = Math.max(s[0][0], Math.min(s[s.length - 1][0], t));
         const i = Math.max(1, s.findIndex(p => v <= p[0]));
         const [a, ca] = s[i - 1], [b, cb] = s[i], f = (v - a) / (b - a);
-        return Qt.rgba(ca.r + (cb.r - ca.r) * f, ca.g + (cb.g - ca.g) * f, ca.b + (cb.b - ca.b) * f, 1);
+        const c = Qt.rgba(ca.r + (cb.r - ca.r) * f, ca.g + (cb.g - ca.g) * f, ca.b + (cb.b - ca.b) * f, 1);
+        return Theme.milk ? Theme.glass(c) : c;
     }
 
     function reload() {
@@ -210,12 +211,47 @@ IslandPanel {
                 Layout.bottomMargin: 4
                 spacing: 20
 
+                // Milk: sky, figure and words as one, on the middle of the figure
+                InkText {
+                    visible: Theme.milk
+                    Layout.leftMargin: 2
+                    text: weather.current ? SystemState.weatherIcon(weather.current.code) : ""
+                    color: Theme.accent
+                    font { family: Theme.headFont; pixelSize: 112 }
+                }
+                InkText {
+                    visible: Theme.milk
+                    Layout.leftMargin: 10
+                    Layout.topMargin: 8; Layout.bottomMargin: 8
+                    text: weather.current ? weather.current.temp + "°" : ""
+                    color: Theme.figure
+                    font { family: Theme.headFont; pixelSize: 128; weight: Font.ExtraBold; letterSpacing: -6 }
+                }
+                ColumnLayout {
+                    visible: Theme.milk
+                    Layout.fillWidth: true
+                    spacing: 2
+                    Text {
+                        Layout.fillWidth: true
+                        text: weather.current ? SystemState.weatherDescribe(weather.current.code) : ""
+                        color: Theme.headline
+                        elide: Text.ElideRight
+                        font { family: Theme.headFont; pixelSize: 32; bold: true }
+                    }
+                    Text {
+                        text: weather.current ? "feels like " + weather.current.feels + "°" : ""
+                        color: Theme.textDim
+                        font { family: Theme.font; pixelSize: Theme.islandFontSize - 2 }
+                    }
+                }
                 Text {
+                    visible: !Theme.milk
                     text: weather.current ? SystemState.weatherIcon(weather.current.code) : ""
                     color: Theme.accent
                     font { family: Theme.headFont; pixelSize: Theme.liquid ? 130 : 84 }
                 }
                 ColumnLayout {
+                    visible: !Theme.milk
                     Layout.fillWidth: true
                     spacing: 0
                     Text {
@@ -326,13 +362,23 @@ IslandPanel {
                             readonly property real range: Math.max(1, weather.weekMax - weather.weekMin)
                             function at(t) { return Math.max(0, Math.min(1, (t - weather.weekMin) / range)) * width; }
 
+                            // (milk: the track stops short of the bar, letters do not lie on letters)
                             Rectangle {
-                                anchors { left: parent.left; right: parent.right; verticalCenter: parent.verticalCenter }
-                                height: Theme.liquid ? 2 : parent.height
-                                radius: 999
-                                color: Theme.trace(Theme.textDim, 0.16)
+                                visible: Theme.milk && width > 4
+                                x: bar.x + bar.width + 5
+                                width: parent.width - x; height: parent.height; radius: 999
+                                color: Theme.trace(Theme.textDim, 0.10)
                             }
                             Rectangle {
+                                visible: width > 4
+                                width: Theme.milk ? bar.x - 5 : parent.width
+                                anchors.verticalCenter: parent.verticalCenter
+                                height: Theme.liquid ? 2 : parent.height
+                                radius: 999
+                                color: Theme.trace(Theme.textDim, Theme.milk ? 0.10 : 0.16)
+                            }
+                            Rectangle {
+                                id: bar
                                 x: span.at(modelData.min)
                                 width: weather.expanded ? Math.max(12, span.at(modelData.max) - x) : 12
                                 height: parent.height
@@ -353,7 +399,7 @@ IslandPanel {
                                 height: 13
                                 radius: 999
                                 color: Theme.text
-                                border.width: Theme.liquid ? 0 : 3
+                                border.width: Theme.clearType ? 0 : 3
                                 border.color: Theme.themeBg
                             }
                         }
