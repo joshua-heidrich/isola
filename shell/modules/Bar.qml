@@ -50,6 +50,12 @@ Scope {
     property bool overlayOpen: false
     // A fullscreen sheet is open: glass has nothing that would cover the bar
     property bool sheetOpen: false
+    // Milk: a sheet is a pane as large as the screen. Once it is there, the glass
+    // below it is not worked out any more
+    property bool coveredBySheet: false
+    property bool covered: false
+    onCoveredBySheetChanged: { covered = false; settle.restart(); }
+    Timer { id: settle; interval: 2 * Theme.animSheet; onTriggered: bar.covered = bar.coveredBySheet }
     property real aside: Theme.liquid && sheetOpen ? 1 : 0
     Behavior on aside { NumberAnimation { duration: Theme.animSheet; easing.type: Easing.OutCubic } }
     // Width of the open right island (quick settings / power menu), so the
@@ -141,7 +147,7 @@ Scope {
 
         component Part: Region {
             property Item at
-            readonly property bool on: Theme.milk && at.opacity > 0 && strip.opacity > 0
+            readonly property bool on: Theme.milk && !bar.covered && at.opacity > 0 && strip.opacity > 0
             // (with room for what a press or the way in adds)
             x: on ? Math.floor((at.parent === pillRow ? pillRow.x : 0) + at.x) - 4 : 0
             y: on ? Math.floor((Theme.barHeight - at.height) / 2) - 4 : 0

@@ -104,7 +104,9 @@ ShellRoot {
     Bar {
         id: bar
         overlayOpen: root.islandOpen
-        sheetOpen: !Theme.liquid && (monitor.shown || shortcuts.shown || speedTest.shown || softwareUpdate.shown || wallpaperPicker.shown)
+        readonly property bool modalOpen: monitor.shown || shortcuts.shown || speedTest.shown || softwareUpdate.shown || wallpaperPicker.shown
+        coveredBySheet: Theme.milk && modalOpen
+        sheetOpen: !Theme.liquid && modalOpen
             || powerConfirm.action !== "" || (authPrompt.active && !authPrompt.inSheet)
         notifStore: notifStore
         auditor: securityAudit
