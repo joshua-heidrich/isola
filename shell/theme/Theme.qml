@@ -66,6 +66,7 @@ Singleton {
     // milk.frag knows these numbers: PANE, CHIP, DYED, TYPE
     readonly property color pane: Qt.rgba(0, 0, 0, 0.30)
     readonly property color chip: Qt.rgba(0, 0, 0, 0.2857)
+    readonly property color chosen: Qt.rgba(0, 0, 0, 0.49)  // one chip as dense as two: chosen, but without a color
     readonly property real quiet: 0.62   // type that steps back
     // Digits and signs large enough to hold a picture: milk.frag looks right through
     // them. From about 80 px on, extra bold

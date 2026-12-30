@@ -83,7 +83,7 @@ IslandPanel {
                         implicitHeight: 66
                         radius: Theme.pill
                         color: Theme.milk && btn.isSelected
-                            ? (btn.modelData.action === "lock" ? Qt.alpha(Theme.chip, 0.62) : Theme.dye(btn.tone))
+                            ? (btn.modelData.action === "lock" ? Theme.chosen : Theme.dye(btn.tone))
                             : btn.isSelected
                             ? (btn.danger ? Theme.dangerFill : Theme.fill)
                             : Theme.veil(Theme.textDim, 0.10)
@@ -95,7 +95,8 @@ IslandPanel {
                             anchors.centerIn: parent
                             text: btn.modelData.icon
                             // Milk: a breath of its color, and all of it as the ground once chosen
-                            color: Theme.milk ? (btn.isSelected ? Theme.text : Theme.blend(Theme.text, btn.tone, Theme.lightBase ? 0.4 : 0.65))
+                            color: Theme.milk ? (!btn.isSelected ? Theme.blend(Theme.text, btn.tone, Theme.lightBase ? 0.4 : 0.65)
+                                    : btn.modelData.action === "lock" ? Theme.text : Theme.onDye)
                                 : btn.isSelected
                                 ? (btn.danger ? Theme.dangerFg : Theme.accentFg)
                                 : Theme.idle

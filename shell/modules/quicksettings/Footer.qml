@@ -50,7 +50,8 @@ RowLayout {
                 implicitWidth: 38
                 implicitHeight: 38
                 radius: Theme.pill
-                color: Theme.veil(Theme.accent, footer.googleAccount !== "" ? 0.20 : 0.08)
+                // (milk: a third chip on a lit one would be one too many to tell apart)
+                color: Theme.milk ? Qt.rgba(0, 0, 0, 0) : Theme.veil(Theme.accent, footer.googleAccount !== "" ? 0.20 : 0.08)
                 Behavior on color { ColorAnimation { duration: Theme.animBase; easing.type: Easing.OutCubic } }
                 Text {
                     anchors.centerIn: parent

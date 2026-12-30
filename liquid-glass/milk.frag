@@ -470,7 +470,8 @@ void main() {
     // a large sign in its color: the picture of a figure, seen through that color
     float loud  = step(0.935, most) * step(most, 0.975) * step(pale, 0.85) * step(0.02, c.type);
     // type on a dyed chip: in the dark that is a light glass, and the ink on it dark
-    float inked = step(0.922, dye.g) * step(dye.g, 0.975) * step(abs(dye.g - dye.b), 0.012) * step(0.985, dye.r) * step(0.02, c.type);
+    // (a tenth of the dye shines through it)
+    float inked = step(0.915, min(dye.g, dye.b)) * step(max(dye.g, dye.b), 0.975) * step(abs(dye.g - dye.b), 0.026) * step(0.985, dye.r) * step(0.02, c.type);
     if (inked > 0.0) { lean = 0.0; line = 0.0; }
     if (large + line + inked > 0.0) dye = vec3(1.0);
     inked *= 1.0 - light;
