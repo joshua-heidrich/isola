@@ -41,6 +41,8 @@ Singleton {
     }
     // What it is called; "" for one that cannot be had
     function label(look) { return look === "pills" ? "Isola" : look === "scenes" ? "Scenes" : load(look)?.label ?? ""; }
+    // Everything but Isola is one to try out, until its Look.qml says `experimental: false`
+    function experimental(look) { return look !== "pills" && (load(look)?.experimental ?? true); }
     // What it can be made of, the best first (bar-style.sh reads the same line of Look.qml)
     function materials(look) { return look === "scenes" ? ["glass"] : load(look)?.materials ?? ["glass", "blur", "solid", "flat"]; }
     // Is it the chosen one? Without glass the scenes are the plain shell

@@ -74,7 +74,8 @@ Isola is opinionated. These are the choices, and the reasons for them.
   is clear: it shows the wallpaper, whatever window lies behind. Or pick
   *Scenes*, which has no boxes: what you click leaves the bar and becomes a
   scene as large as the desk, and every large figure is a lens.
-- **Six designs** for bar, islands and sheets. *Isola* is the plain one. *Tiles*
+- **Six designs** for bar, islands and sheets. *Isola* is the plain one; the
+  others, *Scenes* included, are experimental. *Tiles*
   has a drawing for each value: the sun where it stands now, a record that turns
   while music plays. *Glyphs* sets the icon large behind the number, where it
   doubles as a gauge. *Village*, *Galaxy* and *Circus* are jokes taken seriously:

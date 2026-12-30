@@ -301,6 +301,7 @@ ModalSheet {
                             wall: sheet.panel.look.wall
                             look: Looks.load(modelData)
                             label: Looks.label(modelData)
+                            noted: true; note: Looks.experimental(modelData) ? "Experimental" : ""
                             on: Looks.on(modelData)
                             onClicked: sheet.panel.look.run("bar-style.sh", modelData)
                         }
@@ -308,7 +309,7 @@ ModalSheet {
                     // Everything else about it
                     Item {
                         Layout.fillWidth: true
-                        implicitHeight: 116
+                        implicitHeight: 132
                         scale: more.pressed ? 0.95 : 1
                         Behavior on scale { Spring { kind: "press" } }
                         Plate {
@@ -325,7 +326,8 @@ ModalSheet {
                             }
                         }
                         Text {
-                            anchors { horizontalCenter: parent.horizontalCenter; bottom: parent.bottom }
+                            anchors.horizontalCenter: parent.horizontalCenter
+                            y: 116 - height
                             text: "More"
                             color: Theme.textDim
                             font { family: Theme.font; pixelSize: Theme.fontCaption - 1 }
@@ -337,7 +339,7 @@ ModalSheet {
 
             Footer {
                 id: footer
-                y: looks.y + looks.implicitHeight + 32
+                y: looks.y + looks.implicitHeight + 26
                 width: parent.width
                 accountWidth: sheet.col
                 Component.onCompleted: refresh()

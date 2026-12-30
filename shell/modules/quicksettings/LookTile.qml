@@ -15,6 +15,8 @@ Item {
     property QtObject look: null         // a look of the shell (services/Looks.qml)
     property bool milky: true            // glass is milk
     property string label: ""
+    property string note: ""             // a word below the name
+    property bool noted: false           // some of the row have one: room for it
     property string wall: ""
     property bool on: false
     readonly property alias hovered: area.containsMouse
@@ -24,7 +26,7 @@ Item {
 
     Layout.fillWidth: true
     Layout.preferredWidth: 1
-    implicitHeight: 116
+    implicitHeight: noted ? 132 : 116
     scale: area.pressed ? 0.95 : 1
     Behavior on scale { Spring { kind: "press" } }
 
@@ -94,11 +96,19 @@ Item {
         HoverGlow { onAccent: true; onPicture: true; reach: 90 }
     }
     Text {
-        anchors { horizontalCenter: parent.horizontalCenter; bottom: parent.bottom }
+        id: name
+        anchors.horizontalCenter: parent.horizontalCenter
+        y: 116 - height
         text: lt.label
         color: lt.on ? Theme.text : Theme.textDim
         Behavior on color { ColorAnimation { duration: Theme.animBase; easing.type: Easing.OutCubic } }
         font { family: Theme.font; pixelSize: Theme.fontCaption - 1; bold: lt.on }
+    }
+    Text {
+        anchors { horizontalCenter: parent.horizontalCenter; top: name.bottom; topMargin: 1 }
+        text: lt.note
+        color: Theme.textDim
+        font { family: Theme.font; pixelSize: 11 }
     }
     MouseArea {
         id: area

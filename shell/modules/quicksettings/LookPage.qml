@@ -93,6 +93,7 @@ QsPage {
                 look: Looks.load(modelData)
                 visible: label !== ""
                 label: Looks.label(modelData)
+                noted: true; note: Looks.experimental(modelData) ? "Experimental" : ""
                 on: Looks.on(modelData)
                 onHoveredChanged: page.peekKind = hovered ? modelData : page.peekKind === modelData ? "" : page.peekKind
                 onClicked: page.run("bar-style.sh", modelData)

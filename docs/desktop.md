@@ -344,7 +344,7 @@ theme instead of turning gray.
 The shell has six designs: pills (shown as *Isola*), tiles, glyphs, village, galaxy and circus,
 and in glass *Scenes* as well
 (`bar-style.sh`, Quick Settings › Appearance › Design, `Theme.barStyle`). A design covers the bar, the
-islands and the sheets. Pills are the shell itself; every other design is a
+islands and the sheets. Pills are the shell itself; every other design is experimental, says so in the settings, and is a
 folder with a `Look.qml` that `services/Looks.qml` loads:
 
 | Property | |
@@ -361,6 +361,7 @@ folder with a `Look.qml` that `services/Looks.qml` loads:
 | `skin.glyphic` | `true`: cards and buttons carry their icon large and cut by the edge instead of small beside the text. They pass it on as `Plate.emblem` (`emblemAt`, `emblemLit`), the trim draws it |
 | `stage` | a `stage/Scene.qml` with what the design acts out on the desk |
 | `night` | `true` keeps the shell dark in the light theme |
+| `experimental` | `false` takes away the tag *Experimental* below its name; without it every design has one, your own too |
 
 What a design leaves out stays as in the pills. Designs of your own go to
 `~/.config/isola/looks/<name>/Look.qml` and show up in the settings after a
