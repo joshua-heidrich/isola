@@ -71,17 +71,17 @@ void main() {
 }
 )GLSL";
 
-SProgram g_draw, g_tone;
+SProgram g_draw, g_tone, g_map;
 
 struct STones {
-    SP<Render::IFramebuffer> pane;
+    SP<Render::IFramebuffer> pane, map;
     uint64_t                 taken = 0;
     float                    light = -1.0f, white = -1.0f;
 };
 std::unordered_map<MONITORID, STones> g_tones;
 
 bool compileAll() {
-    return compile(g_draw, FRAG, nullptr, VERT) && compile(g_tone, FRAG, "TONE");
+    return compile(g_draw, FRAG, nullptr, VERT) && compile(g_tone, FRAG, "TONE") && compile(g_map, FRAG, "MAP", VERT);
 }
 
 // The colors of cells which are dyed glass: "#ffb074 #28292b=#ffb074", what the terminal paints
@@ -145,6 +145,56 @@ bool tone(STones& tones, const Milk::SWallpaper& wall, const Vector2D& frame, fl
     tones.taken = wall.taken;
     tones.light = light;
     tones.white = white;
+    return true;
+}
+
+// What both passes over the terminal have to know
+void handOver(SProgram& program, const Vector2D& px, float scale, float light) {
+    glUniform1i(program.at("tex"), 0);
+    glUniform1i(program.at("lightTex"), 2);
+    glUniform2f(program.at("texPx"), px.x, px.y);
+    glUniform1f(program.at("scale"), scale);
+    glUniform1f(program.at("light"), light);
+    readDyes();
+    glUniform1i(program.at("dyeCount"), static_cast<GLint>(g_dyes.from.size() / 3));
+    if (!g_dyes.from.empty()) {
+        glUniform3fv(program.at("dyes"), static_cast<GLsizei>(g_dyes.from.size() / 3), g_dyes.from.data());
+        glUniform3fv(program.at("dyesTo"), static_cast<GLsizei>(g_dyes.to.size() / 3), g_dyes.to.data());
+    }
+    // terminal_ink in scripts/lib.sh
+    if (light < 0.5f)
+        glUniform3f(program.at("code"), 0xf1 / 255.0f, 0xf3 / 255.0f, 0xf0 / 255.0f);
+    else
+        glUniform3f(program.at("code"), 0x10 / 255.0f, 0x12 / 255.0f, 0x0f / 255.0f);
+}
+
+// Which ground is where, at a quarter of the size: `part` of the terminal's picture, px. One map
+// serves all windows of a monitor, each fills in what it is about to read
+bool map(STones& tones, const Vector2D& frame, const SP<Render::ITexture>& picture, const Milk::SWallpaper& wall, const CBox& part, float scale, float light) {
+    const auto&    px   = picture->m_size;
+    const Vector2D all  = {std::ceil(px.x / 4.0), std::ceil(px.y / 4.0)};
+    const Vector2D had  = tones.map ? tones.map->m_size : Vector2D{};
+    if (!allocate(tones.map, static_cast<int>(std::max({had.x, all.x, std::ceil(frame.x / 4.0)})), static_cast<int>(std::max({had.y, all.y, std::ceil(frame.y / 4.0)})), DRM_FORMAT_ABGR8888))
+        return false;
+    // (the shader looks at the next ones as well)
+    const int left = std::clamp(static_cast<int>(std::floor(part.x / 4.0)) - 2, 0, static_cast<int>(all.x)), top = std::clamp(static_cast<int>(std::floor(part.y / 4.0)) - 2, 0, static_cast<int>(all.y)),
+              right = std::clamp(static_cast<int>(std::ceil((part.x + part.w) / 4.0)) + 2, left, static_cast<int>(all.x)), bottom = std::clamp(static_cast<int>(std::ceil((part.y + part.h) / 4.0)) + 2, top, static_cast<int>(all.y));
+    if (right == left || bottom == top)
+        return true;
+
+    scissorOff();
+    g_pHyprRenderer->blend(false);
+    auto shader = g_pHyprOpenGL->useShader(g_map.shader);
+    shader->setUniformMatrix3fv(SHADER_PROJ, 1, GL_FALSE, FULLSCREEN);
+    glBindVertexArray(shader->getUniformLocation(SHADER_SHADER_VAO));
+    handOver(g_map, px, scale, light);
+    g_pHyprOpenGL->bindFramebuffer(GL_FRAMEBUFFER, fbId(tones.map));
+    g_pHyprOpenGL->setViewport(left, top, right - left, bottom - top);
+    bindTexture(0, picture);
+    bindTexture(2, wall.light->getTexture(), GL_NEAREST);
+    glDrawArrays(GL_TRIANGLE_STRIP, 0, 4);
+    glBindVertexArray(0);
+    g_pHyprRenderer->blend(true);
     return true;
 }
 
@@ -212,6 +262,18 @@ class CTerminalElement : public IPassElement {
             if (!tone(tones, *wall, wall->sharp->m_size, light, white, black, pieces))
                 return false;
 
+            // While it is resized its picture has the old size: that stays as it is, from the corner on.
+            // Only a picture made for another scale is stretched
+            const auto& px = data.texture->m_size;
+            Vector2D    stretch{1.0, 1.0};
+            if (const auto made = data.surface ? data.surface->m_current.size * monitor->m_scale : box.size(); made.x > 1.0 && made.y > 1.0 &&
+                (std::abs(px.x - made.x) > 2.0 || std::abs(px.y - made.y) > 2.0))
+                stretch = px / made;
+
+            const auto part = damage.getExtents();
+            if (!map(tones, wall->sharp->m_size, data.texture, *wall, CBox((part.x - box.x) * stretch.x, (part.y - box.y) * stretch.y, part.w * stretch.x, part.h * stretch.y), scale, light))
+                return false;
+
             g_pHyprOpenGL->bindFramebuffer(GL_FRAMEBUFFER, fbId(target));
             g_pHyprOpenGL->setViewport(0, 0, static_cast<int>(target->m_size.x), static_cast<int>(target->m_size.y));
             Mat3x3 matrix = g_pHyprRenderer->projectBoxToTarget(ctx, box);
@@ -223,45 +285,25 @@ class CTerminalElement : public IPassElement {
             bindTexture(1, tones.pane->getTexture());
             bindTexture(2, wall->light->getTexture(), GL_NEAREST);
             bindTexture(3, wall->sharp->getTexture(), GL_LINEAR_MIPMAP_LINEAR);
+            bindTexture(4, tones.map->getTexture(), GL_NEAREST);
             g_pHyprOpenGL->setActiveTexture(GL_TEXTURE0);
-            glUniform1i(g_draw.at("tex"), 0);
             glUniform1i(g_draw.at("paneTex"), 1);
-            glUniform1i(g_draw.at("lightTex"), 2);
             glUniform1i(g_draw.at("wallTex"), 3);
 
-            // While it is resized its picture has the old size: that stays as it is, from the corner on.
-            // Only a picture made for another scale is stretched
-            const auto& px = data.texture->m_size;
-            Vector2D    stretch{1.0, 1.0};
-            if (const auto made = data.surface ? data.surface->m_current.size * monitor->m_scale : box.size(); made.x > 1.0 && made.y > 1.0 &&
-                (std::abs(px.x - made.x) > 2.0 || std::abs(px.y - made.y) > 2.0))
-                stretch = px / made;
             glUniform2f(g_draw.at("sizePx"), box.w, box.h);
             glUniform2f(g_draw.at("origin"), box.x, box.y);
             glUniform2f(g_draw.at("frame"), target->m_size.x, target->m_size.y);
-            glUniform2f(g_draw.at("texPx"), px.x, px.y);
             glUniform2f(g_draw.at("stretch"), stretch.x, stretch.y);
-            glUniform1f(g_draw.at("scale"), scale);
             glUniform1f(g_draw.at("radius"), data.dontRound ? 0.0f : static_cast<float>(data.rounding));
             glUniform1f(g_draw.at("power"), std::max(data.roundingPower, 1.0f));
             glUniform1f(g_draw.at("fade"), std::clamp(data.fadeAlpha, 0.0f, 1.0f));
             // decoration:inactive_opacity: a pane stays a pane, its type steps back a little
             glUniform1f(g_draw.at("quiet"), std::clamp((1.0f - data.alpha) * 10.0f, 0.0f, 1.0f));
-            glUniform1f(g_draw.at("light"), light);
             glUniform1f(g_draw.at("white"), white);
             glUniform1f(g_draw.at("black"), black);
             glUniform1i(g_draw.at("pieces"), pieces);
-            readDyes();
-            glUniform1i(g_draw.at("dyeCount"), static_cast<GLint>(g_dyes.from.size() / 3));
-            if (!g_dyes.from.empty()) {
-                glUniform3fv(g_draw.at("dyes"), static_cast<GLsizei>(g_dyes.from.size() / 3), g_dyes.from.data());
-                glUniform3fv(g_draw.at("dyesTo"), static_cast<GLsizei>(g_dyes.to.size() / 3), g_dyes.to.data());
-            }
-            // terminal_ink in scripts/lib.sh
-            if (m_dark)
-                glUniform3f(g_draw.at("code"), 0xf1 / 255.0f, 0xf3 / 255.0f, 0xf0 / 255.0f);
-            else
-                glUniform3f(g_draw.at("code"), 0x10 / 255.0f, 0x12 / 255.0f, 0x0f / 255.0f);
+            handOver(g_draw, px, scale, light);
+            glUniform1i(g_draw.at("mapTex"), 4);
 
             glBindVertexArray(shader->getUniformLocation(SHADER_SHADER_VAO));
             g_pHyprRenderer->blend(true);
@@ -325,7 +367,7 @@ void forget(MONITORID monitor) {
 }
 
 void destroy() {
-    for (auto* program : {&g_draw, &g_tone}) {
+    for (auto* program : {&g_draw, &g_tone, &g_map}) {
         if (program->shader)
             program->shader->destroy();
         *program = {};

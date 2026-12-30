@@ -194,6 +194,143 @@ float ends(ivec2 p, ivec2 way, int most) {
 }
 
 
+// What the solid pixel d at p belongs to: whether it is part of an area at all, on which of the
+// known grounds it stands (-1: none), the color of that one, and how far it reaches up and down
+int find(ivec2 p, vec4 d, out bool area, out vec4 from, out float up, out float down) {
+    // An area, or a stroke? A stroke has the ground of the window close by. And at the rim of
+    // an area one quarter around it is all solid
+    area = false;
+    vec3 e, w, n, o;
+    if (d.a > SOLID) {
+        int  r = int(3.2 * scale + 0.5), s = int(2.3 * scale + 0.5);
+        vec4 e4 = cell(p + ivec2(r, 0)), w4 = cell(p - ivec2(r, 0)), n4 = cell(p - ivec2(0, r)), o4 = cell(p + ivec2(0, r));
+        e = e4.rgb; w = w4.rgb; n = n4.rgb; o = o4.rgb;
+        bvec4 solid = greaterThan(vec4(e4.a, w4.a, n4.a, o4.a), vec4(SOLID));
+        if ((solid.x || solid.y) && (solid.z || solid.w)) {
+            area = solid.x && solid.z && cell(p + ivec2(s, -s)).a > SOLID || solid.y && solid.z && cell(p + ivec2(-s, -s)).a > SOLID ||
+                solid.x && solid.w && cell(p + ivec2(s, s)).a > SOLID || solid.y && solid.w && cell(p + ivec2(-s, s)).a > SOLID;
+            // (a bullet is solid as well, but no larger than a letter: it is type)
+            int l = int(9.6 * scale + 0.5);
+            area = area && (solid.w && min(cell(p + ivec2(0, l)).a, cell(p + ivec2(0, l / 2)).a) > SOLID || solid.z && min(cell(p - ivec2(0, l)).a, cell(p - ivec2(0, l / 2)).a) > SOLID ||
+                solid.x && min(cell(p + ivec2(l, 0)).a, cell(p + ivec2(l / 2, 0)).a) > SOLID || solid.y && min(cell(p - ivec2(l, 0)).a, cell(p - ivec2(l / 2, 0)).a) > SOLID);
+        }
+    }
+    // Which of the grounds that are known it stands on: the one most of the pixels around have.
+    // (the color of a letter may be one of them as well, but a letter is thin)
+    int which = -1;
+    from = d;
+    if (area) {
+        // One quarter around in this very color: this is the ground. Else a vote decides, what
+        // is left standing after it is counted
+        int  s = int(2.3 * scale + 0.5);
+        bool se = same3(d, e), sw = same3(d, w), sn = same3(d, n), so = same3(d, o);
+        // (in the open: nothing but this color all around)
+        bool open = se && sw && sn && so && same(d, cell(p + ivec2(2, 0))) && same(d, cell(p - ivec2(2, 0)));
+        bool sure = open || se && sn && same(d, cell(p + ivec2(s, -s))) || sw && sn && same(d, cell(p + ivec2(-s, -s))) ||
+            se && so && same(d, cell(p + ivec2(s, s))) || sw && so && same(d, cell(p + ivec2(-s, s)));
+        // (between two lines there is no quarter: a strip will do, if it is thicker than a stroke)
+        // (solid all the way: the legs of an m are as far apart as the points)
+        if (!sure && se && sw && same(d, cell(p + ivec2(1, 0))) && same(d, cell(p - ivec2(1, 0))) && same(d, cell(p + ivec2(2, 0))) && same(d, cell(p - ivec2(2, 0)))) {
+            int thick = 1;
+            for (int i = 1; i < 4 && same(d, cell(p + ivec2(0, i))); i++) thick++;
+            for (int i = 1; i < 4 && same(d, cell(p - ivec2(0, i))); i++) thick++;
+            sure = thick > 3;
+        }
+        // (the heart of a bold letter is solid too, but a ground is as tall or as wide as a letter)
+        int body = int(9.0 * scale);
+        if (sure) which = known(d);
+        if (!open && which > 0 && ends(p, ivec2(0, -1), body) + ends(p, ivec2(0, 1), body) < float(body) && ends(p, ivec2(-1, 0), body) + ends(p, ivec2(1, 0), body) < float(body)) { sure = false; which = -1; }
+        if (!sure) {
+            vec4 lost = vec4(-1.0);
+            // (what wins but is hardly around is the next line: once more without it)
+            for (int round = 0; round < 2 && which < 0; round++) {
+                int lead = 0, many = 0, its = -2;
+                from = d;
+                for (int i = 0; i < 17; i++) {
+                    vec4 c = i == 0 ? d : cell(p + spot(i));
+                    bool as = its > -2 && same(c, from);
+                    int  id = as ? its : known(c);
+                    if (id < 0 || round > 0 && same(c, lost)) continue;
+                    // (the soft edge of a gray letter is gray as well, but no two pixels of it are the same)
+                    if (id == GRAY && (peak(abs(c.rgb - vec3(light))) < 0.02 || !same(c, cell(p + spot(i) + ivec2(0, 1))) || !same(c, cell(p + spot(i) + ivec2(1, 0))))) continue;
+                    // (the selection, whose letters can be of any color. The default color is
+                    // that of letters nearly always, and counts where there is no other)
+                    int vote = id == 0 ? 7 : id == GRAY ? 2 : id == FIGURE ? 1 : 3;
+                    lead += as ? vote : -vote;
+                    if (lead < 0) { from = c; its = id; lead = -lead; }
+                }
+                if (its == -2) break;
+                for (int i = 0; i < 17; i++) many += same(cell(p + spot(i)), from) ? 1 : 0;
+                if (many > 3) which = its;
+                lost = from;
+            }
+        }
+    }
+    up = down = 0.0;
+    if (which >= 0) {
+        int most = which < FIGURE ? int(12.0 * scale) : int(26.0 * scale);
+        up = ends(p, ivec2(0, -1), most);
+        // (of a color it is enough to know: as tall as a line, and is a corner near)
+        down = ends(p, ivec2(0, 1), which < FIGURE && up > float(most) ? int(5.0 * scale) : most);
+    }
+    // (one line has its letters in its middle. In more of them one of three rows meets some)
+    if (which == FIGURE && (up + down < 26.0 * scale ? written(ivec2(p.x, p.y + int(0.5 * (down - up)))) :
+        written(p) || written(p + ivec2(0, int(6.4 * scale))) || written(p - ivec2(0, int(6.4 * scale))))) which = REVERSE;
+    return which;
+}
+
+#ifdef MAP
+
+// All this asks for dozens of pixels around, and the answer is the same for a whole cell: so it is
+// looked for once in four by four. Red: 0 no area, 1 one that stays as it is, else the ground + 2,
+// and the color of that
+void main() {
+    ivec2 p = ivec2(gl_FragCoord.xy) * 4 + 2;
+    vec4  d = cell(p), from;
+    bool  area;
+    float up, down;
+    fragColor = vec4(0.0);
+    if (d.a <= SOLID) return;
+    int which = find(p, d, area, from, up, down);
+    if (!area) return;
+    // (as tall as a line. Lower, it is a bar of squares, and those are type. And a gray that is
+    // taller can be part of a picture)
+    bool all = which == FIGURE || which >= 0 && up + down > 12.0 * scale && (which != GRAY || up + down < 26.0 * scale);
+    fragColor = vec4(all ? float(which + 2) / 255.0 : 1.0 / 255.0, from.rgb);
+}
+
+#else
+
+uniform sampler2D mapTex;
+// What the map says of the solid pixel d at p: the ground it stands on, -2 if it is no area at
+// all. `edge`: not the same all around. (The search itself must not stand in this pass, not even
+// in a branch that is never taken: the room it needs makes every pixel several times as dear)
+int ask(ivec2 p, vec4 d, out vec4 from, out bool edge) {
+    ivec2 at = p / 4, last = (ivec2(texPx) + 3) / 4 - 1, low = max(at - 1, ivec2(0)), high = min(at + 1, last);
+    vec4  own = texelFetch(mapTex, min(at, last), 0), a = texelFetch(mapTex, low, 0), b = texelFetch(mapTex, ivec2(high.x, low.y), 0),
+          c = texelFetch(mapTex, ivec2(low.x, high.y), 0), e = texelFetch(mapTex, high, 0);
+    from = own;
+    vec4 around = vec4(a.r, b.r, c.r, e.r);
+    edge = any(greaterThan(abs(around - own.r), vec4(0.002)));
+    if (edge) {
+        // What most of the five say. The one whose color it has counts for more: a letter in one of
+        // these colors is thin, the end of a ground is not
+        // (and where one has it, it is no letter beside all of them)
+        bool  near = own.r > 0.002 && same3(d, own.gba) || a.r > 0.002 && same3(d, a.gba) || b.r > 0.002 && same3(d, b.gba) ||
+            c.r > 0.002 && same3(d, c.gba) || e.r > 0.002 && same3(d, e.gba);
+        float best = 0.0;
+        for (int i = 0; i < 5; i++) {
+            vec4  one   = i == 0 ? own : i == 1 ? a : i == 2 ? b : i == 3 ? c : e;
+            float count = dot(vec4(lessThan(abs(around - one.r), vec4(0.002))), vec4(1.0)) + (abs(own.r - one.r) < 0.002 ? 1.0 : 0.0);
+            count = one.r > 0.002 ? count + (same3(d, one.gba) ? 2.7 : 0.5) : near ? 0.0 : count;
+            if (count > best) { best = count; from = one; }
+        }
+    }
+    int which = int(from.r * 255.0 + 0.5) - 2;
+    from = vec4(from.gba, 1.0);
+    return which;
+}
+
 void main() {
     vec2 px = v_texcoord * sizePx, at = px + origin;
     vec2 size = max(radius, 0.001) + vec2(0.0), q = abs(px - 0.5 * sizePx) - 0.5 * sizePx + size;
@@ -213,91 +350,30 @@ void main() {
     if (d.a > ground.a + 0.007 || peak(abs(d.rgb - ground.rgb)) > 0.007) {
         float t = clamp((d.a - ground.a) / (1.0 - ground.a), 0.0, 1.0);
         vec3  c = t > 0.02 ? clamp((d.rgb - ground.rgb * (1.0 - t)) / t, 0.0, 1.0) : d.rgb;
-        // An area, or a stroke? A stroke has the ground of the window close by. And at the rim of
-        // an area one quarter around it is all solid
-        bool area = false;
-        vec3 e, w, n, o;
-        if (d.a > SOLID) {
-            int  r = int(3.2 * scale + 0.5), s = int(2.3 * scale + 0.5);
-            vec4 e4 = cell(p + ivec2(r, 0)), w4 = cell(p - ivec2(r, 0)), n4 = cell(p - ivec2(0, r)), o4 = cell(p + ivec2(0, r));
-            e = e4.rgb; w = w4.rgb; n = n4.rgb; o = o4.rgb;
-            bvec4 solid = greaterThan(vec4(e4.a, w4.a, n4.a, o4.a), vec4(SOLID));
-            if ((solid.x || solid.y) && (solid.z || solid.w)) {
-                area = solid.x && solid.z && cell(p + ivec2(s, -s)).a > SOLID || solid.y && solid.z && cell(p + ivec2(-s, -s)).a > SOLID ||
-                    solid.x && solid.w && cell(p + ivec2(s, s)).a > SOLID || solid.y && solid.w && cell(p + ivec2(-s, s)).a > SOLID;
-                // (a bullet is solid as well, but no larger than a letter: it is type)
-                int l = int(9.6 * scale + 0.5);
-                area = area && (solid.w && min(cell(p + ivec2(0, l)).a, cell(p + ivec2(0, l / 2)).a) > SOLID || solid.z && min(cell(p - ivec2(0, l)).a, cell(p - ivec2(0, l / 2)).a) > SOLID ||
-                    solid.x && min(cell(p + ivec2(l, 0)).a, cell(p + ivec2(l / 2, 0)).a) > SOLID || solid.y && min(cell(p - ivec2(l, 0)).a, cell(p - ivec2(l / 2, 0)).a) > SOLID);
-            }
-        }
         float on = calm.a, y = dot(c, LUMA), chroma = peak(c) - min(c.r, min(c.g, c.b));
         float way = (px.x + 0.45 * px.y) / (min(sizePx.x, 1250.0 * scale));
         vec3  ink = mix(one, two, 0.5 - 0.5 * cos(3.14159 * way));
-        // Which of the grounds that are known it stands on: the one most of the pixels around have.
-        // (the color of a letter may be one of them as well, but a letter is thin)
-        int which = -1;
-        vec4 from = d;
-        if (area) {
-            // One quarter around in this very color: this is the ground. Else a vote decides, what
-            // is left standing after it is counted
-            int  s = int(2.3 * scale + 0.5);
-            bool se = same3(d, e), sw = same3(d, w), sn = same3(d, n), so = same3(d, o);
-            bool sure = se && sn && same(d, cell(p + ivec2(s, -s))) || sw && sn && same(d, cell(p + ivec2(-s, -s))) ||
-                se && so && same(d, cell(p + ivec2(s, s))) || sw && so && same(d, cell(p + ivec2(-s, s)));
-            // (between two lines there is no quarter: a strip will do, if it is thicker than a stroke)
-            // (solid all the way: the legs of an m are as far apart as the points)
-            if (!sure && se && sw && same(d, cell(p + ivec2(1, 0))) && same(d, cell(p - ivec2(1, 0))) && same(d, cell(p + ivec2(2, 0))) && same(d, cell(p - ivec2(2, 0)))) {
-                int thick = 1;
-                for (int i = 1; i < 4 && same(d, cell(p + ivec2(0, i))); i++) thick++;
-                for (int i = 1; i < 4 && same(d, cell(p - ivec2(0, i))); i++) thick++;
-                sure = thick > 3;
-            }
-            // (the heart of a bold letter is solid too, but a ground is as tall or as wide as a letter)
-            int body = int(9.0 * scale);
-            if (sure) which = known(d);
-            if (which > 0 && ends(p, ivec2(0, -1), body) + ends(p, ivec2(0, 1), body) < float(body) && ends(p, ivec2(-1, 0), body) + ends(p, ivec2(1, 0), body) < float(body)) { sure = false; which = -1; }
-            if (!sure) {
-                vec4 lost = vec4(-1.0);
-                // (what wins but is hardly around is the next line: once more without it)
-                for (int round = 0; round < 2 && which < 0; round++) {
-                    int lead = 0, many = 0, its = -2;
-                    from = d;
-                    for (int i = 0; i < 17; i++) {
-                        vec4 c = i == 0 ? d : cell(p + spot(i));
-                        bool as = its > -2 && same(c, from);
-                        int  id = as ? its : known(c);
-                        if (id < 0 || round > 0 && same(c, lost)) continue;
-                        // (the soft edge of a gray letter is gray as well, but no two pixels of it are the same)
-                        if (id == GRAY && (peak(abs(c.rgb - vec3(light))) < 0.02 || !same(c, cell(p + spot(i) + ivec2(0, 1))) || !same(c, cell(p + spot(i) + ivec2(1, 0))))) continue;
-                        // (the selection, whose letters can be of any color. The default color is
-                        // that of letters nearly always, and counts where there is no other)
-                        int vote = id == 0 ? 7 : id == GRAY ? 2 : id == FIGURE ? 1 : 3;
-                        lead += as ? vote : -vote;
-                        if (lead < 0) { from = c; its = id; lead = -lead; }
-                    }
-                    if (its == -2) break;
-                    for (int i = 0; i < 17; i++) many += same(cell(p + spot(i)), from) ? 1 : 0;
-                    if (many > 3) which = its;
-                    lost = from;
-                }
+        // Which of the grounds that are known it stands on
+        bool  area = false;
+        int   which = -1;
+        vec4  from = d;
+        float up = 100.0, down = 100.0;
+        if (d.a > SOLID) {
+            bool edge;
+            which = ask(p, d, from, edge);
+            area  = which > -2;
+            if (edge && which >= 0 && which != FIGURE) {
+                int near = int(5.0 * scale) + 1;
+                up = ends(p, ivec2(0, -1), near); down = ends(p, ivec2(0, 1), near);
             }
         }
-        float up = 0.0, down = 0.0;
-        if (which >= 0) {
-            int most = which < FIGURE ? int(12.0 * scale) : int(26.0 * scale);
-            up = ends(p, ivec2(0, -1), most); down = ends(p, ivec2(0, 1), most);
-        }
-        // (one line has its letters in its middle. In more of them one of three rows meets some)
-        if (which == FIGURE && (up + down < 26.0 * scale ? written(ivec2(p.x, p.y + int(0.5 * (down - up)))) :
-            written(p) || written(p + ivec2(0, int(6.4 * scale))) || written(p - ivec2(0, int(6.4 * scale))))) which = REVERSE;
-        if (area && which != FIGURE) {
+        if (area && which < 0) col = c;
+        else if (area && which != FIGURE) {
             col = c;
-            // (as tall as a line. Lower, it is a bar of squares, and those are type. And a gray
-            // that is taller can be part of a picture)
-            if (up + down > 12.0 * scale && (which != GRAY || up + down < 26.0 * scale)) {
+            {
                 vec3 to = which == REVERSE ? ink : which == GRAY ? vec3(1.0 - light) : dyesTo[which], front = d.rgb;
-                for (int i = 0; i < 9; i++) {
+                // (the bare ground has nothing in front of it)
+                if (!same(d, from)) for (int i = 0; i < 9; i++) {
                     vec4 next = cell(p + ivec2(i % 3 - 1, i / 3 - 1));
                     if (next.a > SOLID && distance(next.rgb, from.rgb) > distance(front, from.rgb)) front = next.rgb;
                 }
@@ -362,4 +438,5 @@ void main() {
     fragColor = vec4(encode(col) * whole, whole);
 }
 
+#endif
 #endif
