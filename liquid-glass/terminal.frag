@@ -301,10 +301,13 @@ void main() {
             all = same(d, cell(q)) && same(d, cell((p + q) / 2)) && ends(q, ivec2(0, -1), int(12.0 * scale)) + ends(q, ivec2(0, 1), int(12.0 * scale)) > 12.0 * scale;
         }
     // The empty part of a meter: next to no color, the same over three cells (a run of colors
-    // changes with every one), lower than a line and no mere stroke
-    if (!all && peak(d.rgb) - min(d.r, min(d.g, d.b)) < 0.17) {
-        int  wide = int(10.4 * scale);
-        bool flat3 = same(d, cell(p + ivec2(wide, 0))) && same(d, cell(p + ivec2(2 * wide, 0))) || same(d, cell(p - ivec2(wide, 0))) && same(d, cell(p - ivec2(2 * wide, 0)));
+    // changes with every one), lower than a line and no mere stroke. A muted palette has a green
+    // that is hardly one: what the program calls a color stays a color
+    int id = known(d);
+    if (!all && peak(d.rgb) - min(d.r, min(d.g, d.b)) < 0.17 && (id < 0 || id >= 16 || (id & 7) == 0 || (id & 7) == 7)) {
+        ivec2 wide = ivec2(int(10.4 * scale), 0);
+        bool  l = same(d, cell(p - wide)), r = same(d, cell(p + wide));
+        bool  flat3 = l && r || r && same(d, cell(p + 2 * wide)) || l && same(d, cell(p - 2 * wide));
         if (flat3) {
             float tall = ends(p, ivec2(0, -1), int(12.0 * scale)) + ends(p, ivec2(0, 1), int(12.0 * scale));
             if (tall > 4.0 * scale && tall < 12.5 * scale) { all = true; which = TRACK; from = d; }
