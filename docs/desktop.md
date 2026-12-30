@@ -157,6 +157,20 @@ three steps and no more: island, chip, type. Nothing is painted on.
   lets the milk come first and the content after it. Animating the opacity of the whole
   sheet instead would change every code on it. For the same reason a list that fades does
   it with `CodeFade`, which keeps the codes and thins out the coverage.
+- What is on, chosen or a value is clear glass: the wallpaper itself in its real place,
+  tinted (`Theme.window()`, and `Theme.says()` where the color means something). Its code
+  is a dye with a channel that is 0. How strong the tint is stands at the top of
+  `milk.frag`; `Theme.windows = false` makes colored chips of all of them again.
+- Clear glass moves instead of changing color: a switch opens from its sign
+  (`quicksettings/Opening.qml`), a choice runs over (`SegmentedPill`), one glass passes
+  through a list of tiles (`Passing.qml`), the mark of a list glides (`Glide.qml`), the
+  end of a slider has weight (`Tide.qml`). Under it type is inked dark by the shader, pixel
+  by pixel, so nothing in the shell has to time that.
+- A sheet runs out from what called it: `shell.qml` says where (`callFrom()`), the mark
+  carries it. From sheet to sheet the milk stays and only what is on it changes
+  (`Scenes.handing`); an island that is open hands its body to the next one.
+- The light at the pointer is the plugin's (`beam()`): it costs a redraw of the 260 px
+  around it and none of the shell. Never lay a second hover chip over a dye.
 - `Theme.attended` is false when nobody has moved the pointer over a sheet for a while:
   whatever only moves to be looked at (the cursor in a search field) rests then.
 
