@@ -136,7 +136,20 @@ bool film(Render::CRenderContext& ctx, const SDraw& data, const CRegion& damage,
         return false;
     f.box = data.box;
 
-    CRegion region = fresh ? CRegion(data.box) : damage.copy();
+    // Past its bounds the layer is empty, whatever it left there: a closing island says that it is smaller
+    // a frame before it is, and nothing draws that rest again. The passes look further than those bounds,
+    // and would go on throwing its shadow, cut off where the bounds are
+    CRegion region = fresh ? CRegion(data.box) : damage.copy().add(f.parts.copy().subtract(data.parts));
+    CRegion rest   = region.copy().expand(16.0 * std::max(scale, 1.0f)).intersect(data.box).subtract(data.parts);
+    f.parts        = data.parts;
+    if (!rest.empty()) {
+        g_pHyprOpenGL->bindFramebuffer(GL_FRAMEBUFFER, fbId(data.drawn));
+        glClearColor(0.0f, 0.0f, 0.0f, 0.0f);
+        rest.forEachRect([&](const auto& r) {
+            g_pHyprOpenGL->scissor(ctx, CBox(r.x1, r.y1, r.x2 - r.x1, r.y2 - r.y1), false);
+            glClear(GL_COLOR_BUFFER_BIT);
+        });
+    }
     CRegion source = region.copy().expand(16.0 * std::max(scale, 1.0f)).intersect(data.box).add(CBox{0, 0, 8, 8}); // (the corner: MILK_VERT)
     region.translate(-data.box.pos());
 
