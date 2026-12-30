@@ -309,22 +309,30 @@ void main() {
             vec3  ink = small;
 
             if (large > 0.0) {
-                // A window: the picture itself, right behind it. Seen a little smaller than it
-                // is, from the middle of the figure, so that there is more of it in a word
+                // A window: the picture itself, never what lies in front of it. Straight behind the
+                // bar it is mostly an empty sky, so the glass bends the view towards the height the
+                // light comes from, and shows it smaller than it is: then a figure holds a picture
                 vec2 mid  = texture(middleTex, v_texcoord).rg;
-                vec2 to   = at + (mid - mid * vec2(1.0, 1.9)) * large;
+                vec2 to   = at + mid - mid * vec2(1.2, 2.6);
+                to.y += (source.y * frame.y - at.y - mid.y) * 0.45 * source.z;
                 float low = 0.0, high = frame.y - 1.0;
                 to.y = clamp(low + abs(to.y - low), low, high - abs(high - max(to.y, high)));
                 vec3  seen = min(decode(textureLod(wallTex, to / frame, 0.6).rgb), 1.0);
                 float ys   = dot(seen, LUMA);
                 vec3  hue  = seen - ys;
+                // (darkened, a white cloud would be mud: here, too, it takes the color of the whole)
+                float gray = smoothstep(0.30, 0.06, (peak(hue) + peak(-hue)) / max(ys, 0.05));
+                vec3  tone0 = pure(mix(air, mean, 0.5) + 0.02);
+                hue = mix(hue, (tone0 - dot(tone0, LUMA)) * mix(0.34, 0.70, light), gray * mix(0.35, 0.95, light));
                 // All its tones, moved to where they stand out: dark places of the picture
                 // stay the darkest of the word, but never fall into the milk
                 float least = pow(clamp((light > 0.5 ? (on + 0.05) / 3.4 - 0.05 : 3.4 * (on + 0.05) - 0.05), 0.0, 1.0), 1.0 / 2.2);
                 // (half of it against its own surroundings, or a bright sky would be one white)
                 float tone  = clamp(mix(ys * 1.35 / (ys + 0.35), 0.55 + 1.5 * (ys - ya), 0.5), 0.0, 1.0);
                 float to2   = light > 0.5 ? mix(0.05, least, tone) : mix(least, 1.0, tone);
-                vec3  view  = fit(to2 + hue * clamp(to2 / max(ys, 0.10), 0.9, 2.4));
+                vec3  tinge = hue * clamp(to2 / max(ys, 0.10), 0.9, 2.0);
+                tinge *= min(1.0, 0.42 / max(peak(tinge) + peak(-tinge), 1e-3));
+                vec3  view  = fit(to2 + tinge);
                 vec3  stain = light > 0.5 ? fit(mix(0.18, 0.40, tone) + (pure(dye) - dot(pure(dye), LUMA)) * 0.62) : fit(to2 + (dye - dot(dye, LUMA)) * 1.1 + hue * 0.35);
                 view = mix(view, stain, 0.86 * dyed);
                 ink  = mix(small, view, large);

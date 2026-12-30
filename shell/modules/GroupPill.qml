@@ -48,7 +48,7 @@ Rectangle {
     }
     // base -> on, by t
     function ink(base, on, t) {
-        return Theme.liquid ? Theme.blend(base, on, t) : Qt.tint(base, Qt.rgba(on.r, on.g, on.b, t));
+        return Theme.clearType ? Theme.blend(base, on, t) : Qt.tint(base, Qt.rgba(on.r, on.g, on.b, t));
     }
 
     // Is the outermost visible segment on a side filled (selected)?

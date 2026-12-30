@@ -182,7 +182,7 @@ Rectangle {
             // title goes first; the artist takes what is left, or steps aside
             Item {
                 id: lines
-                readonly property real budget: 300
+                readonly property real budget: Theme.milk ? 350 : 300
                 readonly property real artistRoom: budget - titleText.width - 8
                 anchors.verticalCenter: parent.verticalCenter
                 readonly property real natural: titleText.width + (artistText.visible ? artistText.width + 8 : 0)
