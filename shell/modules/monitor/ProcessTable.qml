@@ -206,8 +206,8 @@ ColumnLayout {
                         text: table.cell(key, v)
                         color: on ? Theme.text : Theme.textDim
                         opacity: v > 0 ? 1 : 0.4
-                        Behavior on color { ColorAnimation { duration: Theme.animBase; easing.type: Easing.OutCubic } }
-                        Behavior on opacity { NumberAnimation { duration: Theme.animBase; easing.type: Easing.OutCubic } }
+                        Behavior on color { enabled: Theme.glide; ColorAnimation { duration: Theme.animBase; easing.type: Easing.OutCubic } }
+                        Behavior on opacity { enabled: Theme.glide; NumberAnimation { duration: Theme.animBase; easing.type: Easing.OutCubic } }
                         font { family: Theme.font; pixelSize: Theme.fontCaption; bold: on }
                     }
                 }

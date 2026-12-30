@@ -64,7 +64,7 @@ Singleton {
     // The ground of a card, a chip, a field: in scenes there is none
     function veil(c, a) { return milk ? Qt.alpha(chip, chip.a * Math.min(1, 5 * a)) : liquid ? Qt.rgba(c.r, c.g, c.b, 0) : Qt.rgba(c.r, c.g, c.b, a); }
     // Milk: every step of a value on a sheet draws the whole sheet. Values glide while somebody is
-    // at it, and step when nobody has moved the pointer for a while (Monitor.qml)
+    // at it, and step when nobody has moved the pointer for a while (ModalSheet.qml)
     property bool attended: true
     readonly property bool glide: !milk || attended
 

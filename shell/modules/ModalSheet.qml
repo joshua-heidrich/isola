@@ -102,5 +102,24 @@ PanelWindow {
         }
     }
 
+    // Milk: is somebody at it? (Theme.attended)
+    HoverHandler {
+        enabled: Theme.milk
+        property point last
+        // (it also changes when something else was laid out under the pointer)
+        onPointChanged: {
+            const p = point.scenePosition;
+            if (p.x === last.x && p.y === last.y) return;
+            last = p; Theme.attended = true; rest.restart();
+        }
+    }
+    Timer {
+        id: rest
+        interval: 1500
+        running: Theme.milk
+        onTriggered: Theme.attended = false
+        Component.onDestruction: Theme.attended = true
+    }
+
     Arrival { id: way; Component.onCompleted: open = Qt.binding(() => modal.open) }
 }

@@ -9,6 +9,7 @@
 // interval, so the newest point arrives at the edge as the next one comes
 // in. One repaint per sample - the motion itself is only a translation.
 import QtQuick
+import QtQuick.Shapes
 import "../../theme"
 
 Item {
@@ -63,18 +64,79 @@ Item {
     // New samples restart the glide once they are painted, so the old
     // frame never shows at the reset position
     property bool fresh: false
-    onValuesChanged: { fresh = true; canvas.requestPaint(); }
-    onValues2Changed: { fresh = true; canvas.requestPaint(); }
-    onShownMaxChanged: canvas.requestPaint()
-    onStrokeChanged: canvas.requestPaint()
+    function repaint() { if (!Theme.milk) canvas.requestPaint(); }
+    onValuesChanged: { fresh = true; repaint(); }
+    onValues2Changed: { fresh = true; repaint(); }
+    onShownMaxChanged: repaint()
+    onStrokeChanged: repaint()
+    Connections { target: Theme; function onMilkChanged() { spark.repaint(); } }
+
+    // Milk: as geometry. A canvas is ready two frames after its numbers, and each would draw the whole sheet
+    Loader {
+        anchors.fill: parent
+        active: Theme.milk
+        sourceComponent: Shape {
+            id: shape
+            preferredRendererType: Shape.CurveRenderer
+            // The curve, and with `closed` the area under it
+            function trace(vals, closed) {
+                if (vals.length < 2 || width <= 0) return "";
+                const dx = spark.dx, x0 = width - spark.lineWidth - dx * (vals.length - 1);
+                const f = v => v.toFixed(2), y = v => f(spark.yAt(v / spark.shownMax));
+                let d = "M" + f(x0) + " " + y(vals[0]);
+                for (let i = 1; i < vals.length; i++) {
+                    const xb = x0 + dx * i, cx = f(xb - dx / 2);
+                    d += "C" + cx + " " + y(vals[i - 1]) + " " + cx + " " + y(vals[i]) + " " + f(xb) + " " + y(vals[i]);
+                }
+                return closed ? d + "L" + f(width - spark.lineWidth) + " " + f(height) + "L" + f(x0) + " " + f(height) + "Z" : d;
+            }
+            ShapePath {
+                strokeColor: "transparent"
+                strokeWidth: -1
+                fillGradient: LinearGradient {
+                    y2: spark.height
+                    GradientStop { position: 0; color: Qt.alpha(spark.stroke, 0.26 * 0.45 * spark.stroke.a) }
+                    GradientStop { position: 1; color: Qt.alpha(spark.stroke, 0) }
+                }
+                PathSvg { path: shape.trace(spark.values2, true) }
+            }
+            ShapePath {
+                strokeColor: Qt.alpha(spark.stroke, 0.45 * spark.stroke.a)
+                strokeWidth: spark.lineWidth
+                fillColor: "transparent"
+                capStyle: ShapePath.RoundCap
+                joinStyle: ShapePath.RoundJoin
+                PathSvg { path: shape.trace(spark.values2, false) }
+            }
+            ShapePath {
+                strokeColor: "transparent"
+                strokeWidth: -1
+                fillGradient: LinearGradient {
+                    y2: spark.height
+                    GradientStop { position: 0; color: Qt.alpha(spark.stroke, 0.26 * spark.stroke.a) }
+                    GradientStop { position: 1; color: Qt.alpha(spark.stroke, 0) }
+                }
+                PathSvg { path: shape.trace(spark.values, true) }
+            }
+            ShapePath {
+                strokeColor: spark.stroke
+                strokeWidth: spark.lineWidth
+                fillColor: "transparent"
+                capStyle: ShapePath.RoundCap
+                joinStyle: ShapePath.RoundJoin
+                PathSvg { path: shape.trace(spark.values, false) }
+            }
+        }
+    }
 
     Canvas {
         id: canvas
+        visible: !Theme.milk
         width: spark.width + spark.dx
         height: spark.height
         x: spark.flow ? 0 : -spark.dx
-        onWidthChanged: requestPaint()
-        onHeightChanged: requestPaint()
+        onWidthChanged: spark.repaint()
+        onHeightChanged: spark.repaint()
 
         onPainted: {
             if (!spark.fresh) return;

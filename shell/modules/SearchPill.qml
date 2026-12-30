@@ -47,6 +47,17 @@ Plate {
         }
         TextField {
             id: input
+            // (milk: a caret that blinks draws the sheet twice a second)
+            Binding { target: input; property: "cursorDelegate"; value: caret; when: Theme.milk }
+            Component {
+                id: caret
+                Rectangle {
+                    width: 2
+                    color: input.color
+                    visible: input.activeFocus && !blink.off
+                    Timer { id: blink; property bool off: false; interval: 530; repeat: true; running: Theme.attended; onTriggered: off = !off; onRunningChanged: off = false }
+                }
+            }
             Layout.fillWidth: true
             background: null
             placeholderText: pill.placeholder
