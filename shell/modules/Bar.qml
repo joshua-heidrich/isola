@@ -174,16 +174,28 @@ Scope {
             onLoaded: if (name !== "") bar.registerPill(name, item)
             // Hidden while its island is open: that IS the pill then
             readonly property bool away: name !== "" && bar.hiddenPill === name
-            opacity: Theme.milk ? (there > 0 ? 1 : 0) : away ? 0 : 1
-            enabled: !(away && (Looks.drawn || Theme.milk))
+            // So it is where an island from the middle stands (it would shine through; those from the
+            // right push their neighbors aside), or where a neighbor is pushed into it
+            property bool crowded: false
+            readonly property real from: strip.fit * (x + (parent === stats ? pillRow.x + stats.x : parent === pillRow ? pillRow.x : 0))
+            readonly property bool under: crowded || bar.openPill === "center" && islandHost.children.some(c => c.over?.width > 0
+                && from < c.over.x + c.over.width + 4 && from + strip.fit * width > c.over.x - 4)
+            opacity: Theme.milk ? (there > 0 ? 1 : 0) : away || under ? 0 : 1
+            enabled: !((away || under) && (Looks.drawn || Theme.milk))
             // Milk: two panes on top of each other are not one, so the box takes over the ground at
             // once and gives it back at the pace it goes itself. What stands on it fades while the
             // content of the island is already coming, and is back before the box has landed
             property real ground: 1
-            onAwayChanged: { back.stop(); if (away) ground = 0; else back.start(); }
+            onAwayChanged: turnGround()
+            onUnderChanged: turnGround()
+            function turnGround() {
+                back.stop(); leave.stop();
+                if (away) ground = 0; else if (under) leave.start(); else back.start();
+            }
+            NumberAnimation { id: leave; target: slot; property: "ground"; to: 0; duration: 80; easing.type: Easing.OutQuad }
             NumberAnimation { id: back; target: slot; property: "ground"; to: 1; duration: Theme.animFast; easing.type: Easing.OutCubic }
             Binding { target: slot.item; property: "pane"; value: slot.ground; when: Theme.milk && slot.item?.pane !== undefined }
-            readonly property bool emptied: Theme.milk && name !== "" && bar.openPill === name
+            readonly property bool emptied: Theme.milk && (under || name !== "" && bar.openPill === name)
             property real there: emptied ? 0 : 1
             Behavior on there {
                 id: turn        // (targetValue: `emptied` may not have reached the durations yet)
@@ -402,6 +414,7 @@ Scope {
                 part: "center"
                 name: "center"
                 x: strip.centerX(strip.rightLimit)
+                crowded: strip.captureReach + stats.slide + stats.stow > 1 && x + width > strip.rightLimit + strip.centerGap - 4
                 anchors.verticalCenter: parent.verticalCenter
                 pill: Component {
                     CenterPill {

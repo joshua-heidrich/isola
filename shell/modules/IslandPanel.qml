@@ -152,6 +152,9 @@ Scope {
         height: parent ? parent.height : 0
         visible: island.shown && !island.sheet
         readonly property rect reach: island.staged && island.shown ? Qt.rect(0, 0, width, height) : island.reach
+        // Where the open box stands: whatever pill is there leaves (Bar.qml)
+        readonly property rect over: island.expanded && !island.sheet && !island.staged
+            ? Qt.rect(box.targetX, box.targetY, box.targetW, island.panelHeight) : Qt.rect(0, 0, 0, 0)
         readonly property bool focused: island.expanded
         readonly property real pictures: slot.pictures      // (Bar.qml hands it to the material)
 
