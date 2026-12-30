@@ -186,8 +186,8 @@ void main() {
         vec2  hue = mix(around, own * min(1.5, 0.42 / max(c, 1e-4)), 0.9 * smoothstep(0.05, 0.17, c));
         // A dark red is heavy long before a dark blue is
         float is = length(hue), red = smoothstep(0.45, 0.95, hue.x / max(is, 1e-4));
-        hue *= mix(1.0, min(1.0, 0.20 / max(is, 1e-4)), red);
-        calm    = vec3(0.225 + 0.03 * xf, around * mix(0.225, 0.16, red));
+        hue *= mix(1.0, min(1.0, 0.155 / max(is, 1e-4)), red);
+        calm    = vec3(0.225 + 0.03 * xf, around * mix(0.225, 0.13, red));
         thin    = vec3(mix(0.165, 0.315, x), vec2(0.0));
         thin.yz = hue * thin.x * mix(1.15, 0.85, x);
     }
@@ -296,9 +296,9 @@ void main() {
                         else if (full < 0.5) lab.x = mix(over ? 0.34 : 0.86, lab.x, 2.0 * full);
                     } else {
                         // (of the cloud's white only the light is taken: a letter stays of one color)
-                        lab = over ? vec3(mix(0.835, 0.99, l.x), 0.0, 0.0) : vec3(mix(0.24, 0.44, l.x), 0.0, 0.0);
+                        lab = over ? vec3(mix(0.835, 0.99, l.x), 0.0, 0.0) : vec3(mix(0.22, 0.41, l.x), 0.0, 0.0);
                         if (bold) lab.x += over ? 0.02 : -0.04;
-                        lab.yz = capped(l.yz * (over ? 0.42 : 0.55) * much, (over ? 0.046 : 0.058) * max(much, 0.01));
+                        lab.yz = capped(l.yz * (over ? 0.42 : 0.50) * much, 0.044 * max(much, 0.01));
                         lab.x  = mix(over ? 0.60 : 0.55, lab.x, smoothstep(0.0, 0.95, far));
                     }
                     c = stand(lab, on, what == 3 ? 1.6 : area ? mix(1.3, over ? 3.2 : 2.1, smoothstep(0.0, 0.5, full)) : mix(4.75, 7.4, smoothstep(0.55, 0.9, far)), over);
@@ -307,15 +307,15 @@ void main() {
                     vec3  l  = area ? sharp : vec3(x, look.yz);
                     float c0 = max(length(mine.yz), 1e-4), swing = min(much, 1.0) * (over ? (area ? 0.36 : 0.13) : (area ? 0.30 : 0.13));
                     vec3  lab;
-                    lab.x  = (over ? clamp(mine.x, 0.70, 0.79) : area ? clamp(mine.x + 0.12, 0.56, 0.68) : clamp(mine.x, 0.42, 0.52)) + (l.x - 0.5) * swing;
-                    vec2 h = normalize(mine.yz / c0 + 0.05 * l.yz / (length(l.yz) + 0.08));
-                    lab.yz = h * clamp(c0 * 1.2, 0.115, 0.18) * mix(1.1, area ? 0.70 : 0.95, smoothstep(0.55, 1.0, l.x));
+                    lab.x  = (over ? clamp(mine.x, 0.70, 0.79) : area ? clamp(mine.x + 0.12, 0.56, 0.68) : clamp(mine.x, 0.45, 0.53)) + (l.x - 0.5) * swing;
+                    vec2 h = normalize(mine.yz / c0 + mix(0.05, 0.03, light) * l.yz / (length(l.yz) + 0.08));
+                    lab.yz = h * clamp(c0 * 1.2, 0.115 * smoothstep(0.02, 0.07, c0), 0.18) * mix(1.1, area ? 0.70 : 0.95, smoothstep(0.55, 1.0, l.x));
                     if (dim) lab.x += over ? -0.08 : 0.06, lab.yz *= 0.85;
                     c = stand(lab, on, area ? (over ? 3.2 : 2.1) : dim ? 4.75 : mix(4.85, 5.2, light), over);
                 }
                 // (light type on dark looks thinner than it is)
                 if (over || what == 2) t = pow(t, 1.0 / 1.2); else t = pow(t, 1.0 / 1.32);
-                col = toLinear(mix(toGamma(col), toGamma(c), t * (1.0 - 0.10 * quiet * float(!area))));
+                col = toLinear(mix(toGamma(col), toGamma(c), t * (1.0 - 0.07 * quiet * float(!area))));
             }
         }
     }
