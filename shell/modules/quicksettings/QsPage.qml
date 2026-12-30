@@ -28,11 +28,19 @@ Flickable {
     enabled: current
     visible: there > 0
     property real there: current ? 1 : 0
+    readonly property bool held: current || there > 0    // what is on it stays until the page has gone
     opacity: Theme.milk ? 1 : there
     layer.enabled: Theme.milk && there > 0 && there < 1     // (pictures: liquid/codefade.frag)
     layer.effect: CodeFade { strength: page.there; least: 0.5 }
     x: current ? 0 : (root ? -70 : 70) * (Theme.milk ? 0.35 : 1)
-    Behavior on there { enabled: page.animated; NumberAnimation { duration: page.current ? Theme.animBase : Theme.animFast; easing.type: Easing.OutCubic } }
+    // (milk: the one before goes first, or type lies on type for a moment)
+    Behavior on there {
+        enabled: page.animated
+        SequentialAnimation {
+            PauseAnimation { duration: Theme.milk && page.current && page.there === 0 ? 50 : 0 }
+            NumberAnimation { duration: page.current ? Theme.animBase : Theme.animFast; easing.type: Easing.OutCubic }
+        }
+    }
     Behavior on x { enabled: page.animated; Spring { kind: "smooth" } }
     onCurrentChanged: if (current) contentY = 0
 

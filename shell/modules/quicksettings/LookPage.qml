@@ -85,7 +85,7 @@ QsPage {
     Group { text: "LOOK" }
     Four {
         Repeater {
-            model: page.current ? Looks.names : []
+            model: page.held ? Looks.names : []
             LookTile {
                 required property string modelData
                 kind: modelData
@@ -100,7 +100,7 @@ QsPage {
         }
         // (the last row keeps the width of the others)
         Repeater {
-            model: page.current ? (4 - Looks.names.filter(n => Looks.label(n) !== "").length % 4) % 4 : 0
+            model: page.held ? (4 - Looks.names.filter(n => Looks.label(n) !== "").length % 4) % 4 : 0
             Item { Layout.fillWidth: true; Layout.preferredWidth: 1 }
         }
     }

@@ -56,7 +56,13 @@ ModalSheet {
         layer.enabled: Theme.milk && there > 0 && there < 1     // (pictures: codefade.frag)
         layer.effect: CodeFade { strength: leaf.there; least: 0.5 }
         transform: Translate { x: leaf.on ? 0 : leaf.way; Behavior on x { Spring { kind: "smooth" } } }
-        Behavior on there { NumberAnimation { duration: leaf.on ? Theme.animBase : Theme.animFast; easing.type: Easing.OutCubic } }
+        // (milk: the one before goes first, or type lies on type for a moment)
+        Behavior on there {
+            SequentialAnimation {
+                PauseAnimation { duration: Theme.milk && leaf.on && leaf.there === 0 ? 50 : 0 }
+                NumberAnimation { duration: leaf.on ? Theme.animBase : Theme.animFast; easing.type: Easing.OutCubic }
+            }
+        }
     }
     component Card: NavCard {
         property string leads: "-"
