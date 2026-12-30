@@ -71,10 +71,17 @@ Scope {
         if (!shown || sheet) { reach = Qt.rect(0, 0, 0, 0); return; }
         const t = Qt.rect(box.targetX, box.targetY, box.targetW, panelHeight);
         const all = [originRect, t].concat(reach.width > 0 ? [reach] : []);
+        // (turned around half way, the box may pass outside of both its ends: some room ahead of it)
+        if (animEnabled && !within(box.now, reach)) all.push(Qt.rect(box.now.x - 32, box.now.y, box.now.width + 64, box.now.height + 32));
         const x = Math.min(...all.map(r => r.x)), y = Math.min(...all.map(r => r.y));
         reach = Qt.rect(x, y, Math.max(...all.map(r => r.x + r.width)) - x, Math.max(...all.map(r => r.y + r.height)) - y);
     }
-    onShownChanged: extendReach()
+    function within(r, all) {
+        return r.x >= all.x && r.y >= all.y && r.x + r.width <= all.x + all.width && r.y + r.height <= all.y + all.height;
+    }
+    onShownChanged: if (shown) extendReach(); else reachTimer.restart()
+    // The last frame of the box may still be on its way when it is gone: the bounds outlive it
+    Timer { id: reachTimer; interval: 100; onTriggered: if (!island.shown) island.extendReach() }
     onOriginRectChanged: extendReach()
     onPanelHeightChanged: extendReach()
 
@@ -189,6 +196,8 @@ Scope {
             readonly property real targetY: island.originRect.y
             onTargetXChanged: island.extendReach()
             onTargetWChanged: island.extendReach()
+            readonly property rect now: Qt.rect(x, y, width, height)
+            onNowChanged: if (island.shown && !island.within(now, island.reach)) island.extendReach()
 
             x: island.expanded ? targetX : island.originRect.x
             y: island.expanded ? targetY : island.originRect.y
