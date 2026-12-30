@@ -105,6 +105,18 @@ bool film(Render::CRenderContext& ctx, const SDraw& data, const CRegion& damage,
     pass(3, f.between, f.far, 16, 64);
     pass(4, f.between, f.middle, 16, 320);
 
+    if (data.sheet && !fresh && f.toned == data.wall.taken && f.light == light && f.white == white) {
+        g_pHyprOpenGL->scissor(ctx, nullptr);
+        glBindVertexArray(0);
+        g_pHyprRenderer->blend(true);
+        return true;
+    }
+    if (data.sheet)
+        region = CRegion{0, 0, w, h};
+    f.toned = data.sheet ? data.wall.taken : 0;
+    f.light = light;
+    f.white = white;
+
     shader = g_pHyprOpenGL->useShader(g_tone.shader);
     shader->setUniformMatrix3fv(SHADER_PROJ, 1, GL_FALSE, FULLSCREEN);
     glUniform1i(g_tone.at("wallDeep"), 0);
@@ -165,6 +177,8 @@ void capture(Render::CRenderContext& ctx, const PHLMONITOR& monitor, const SP<Re
     if (!wall.pyramid.ready())
         return;
     soften(ctx, wall.pyramid, wall.deep, source);
+    static uint64_t captures = 0;
+    wall.taken = ++captures;
 
     scissorOff();
     bindTexture(0, wall.sharp->getTexture(), GL_LINEAR_MIPMAP_LINEAR);
@@ -400,6 +414,7 @@ bool draw(Render::CRenderContext& ctx, const SDraw& data, const SResolveContext&
     glUniform1f(at("scale"), scale);
     glUniform1f(at("fade"), std::max(data.alpha, 0.01f));
     glUniform1f(at("light"), settings.isDark ? 0.0f : 1.0f);
+    glUniform1f(at("sheet"), data.sheet ? 1.0f : 0.0f);
     glUniform1f(at("white"), white);
 
     glBindVertexArray(shader->getUniformLocation(SHADER_SHADER_VAO));

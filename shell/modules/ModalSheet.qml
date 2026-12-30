@@ -23,9 +23,12 @@ PanelWindow {
     readonly property real unit: !Theme.milk ? 1 : Math.max(1, Math.min(1.3, width / 2360, height / 1328))
     readonly property real roomX: width / unit
     readonly property real roomY: height / unit
+    // Milk: all sheets begin at one height, whatever is in them. `headroom`: from there to the title
+    property real headroom: 0
+    readonly property real top: 124 - headroom
     // From the sheet's lower end to that of the screen. A list in milk runs on to there:
     // there is nothing it could fade into, and cut off in the middle it would look broken
-    readonly property real below: Theme.milk ? Math.max(0, (roomY - sheetHeight) / 2) : 0
+    readonly property real below: Theme.milk ? Math.max(0, roomY - top - sheetHeight) : 0
     property string sign: ""          // what it is about, for a look that draws it
     default property alias content: sheetBody.data
     signal dismissed()
@@ -63,6 +66,7 @@ PanelWindow {
 
         Rectangle {
             anchors.centerIn: parent
+            anchors.verticalCenterOffset: Theme.milk ? modal.unit * (modal.top + (modal.sheetHeight - modal.roomY) / 2) : 0
             width: modal.sheetWidth
             height: modal.sheetHeight
             // Only once it is open: the window gets its real size a moment

@@ -18,6 +18,22 @@ Item {
         command: ["hyprctl", "-j", "getoption", "input:kb_layout"]
         stdout: StdioCollector { onStreamFinished: { try { map.layout = (JSON.parse(text).str || "us").split(",")[0]; } catch (e) {} } }
     }
+    // The same keys as they lie on a real keyboard, 15 units wide: { key, x, y, w, h }
+    readonly property var keys: {
+        const de = ["de", "at", "ch"].includes(layout), fr = ["fr", "be"].includes(layout), iso = de || fr || layout === "gb";
+        const top = de ? "1234567890ß´" : fr ? "1234567890)=" : "1234567890-=";
+        const r1 = de ? "QWERTZUIOPÜ+" : fr ? "AZERTYUIOP^$" : "QWERTYUIOP[]", r2 = de ? "ASDFGHJKLÖÄ#" : fr ? "QSDFGHJKLMÙ*" : iso ? "ASDFGHJKL;'#" : "ASDFGHJKL;'";
+        const r3 = de ? "<YXCVBNM,.-" : fr ? "<WXCVBN,;:!" : iso ? "\\ZXCVBNM,./" : "ZXCVBNM,./";
+        const out = [];
+        const row = (y, list) => { let x = 0; for (const [key, w, h] of list) { if (key !== null) out.push({ key: key, x: x, y: y, w: w, h: h ?? 1 }); x += w; } };
+        const each = s => s.split("").map(k => [k, 1]);
+        row(0, [["ESC", 1], ...each(top), ["⌫", 2]]);
+        row(1, [["TAB", iso ? 1.75 : 1.5], ...each(r1), iso ? ["↵", 1.25, 2] : ["\\", 1.5]]);
+        row(2, [["CAPS", 1.75], ...each(r2), ...(iso ? [] : [["↵", 2.25]])]);
+        row(3, [["SHIFT", iso ? 1.25 : 2.25], ...each(r3), [null, 0.75], ["↑", 1]]);
+        row(4, [["CTRL", 1.25], ["SUPER", 1.25], ["ALT", 1.25], ["SPACE", 8.25], ["←", 1], ["↓", 1], ["→", 1]]);
+        return out;
+    }
     readonly property var board: {
         const de = ["de", "at", "ch"].includes(layout), fr = ["fr", "be"].includes(layout);
         const nums = de ? [..."1234567890", "ß", "´"] : [..."1234567890", "-", "="];
@@ -48,6 +64,7 @@ Item {
     readonly property var here: { const m = {}; for (const e of all) if (same(e.mods, active)) m[e.key] = m[e.key] ?? e; return m; }
     // Keys that are not on it: Print, the volume, the wheel
     readonly property var rest: all.filter(e => same(e.mods, active) && !board.some(r => r.includes(e.key)))
+    readonly property var aside: rest.filter(e => !keys.some(k => k.key === e.key))      // of `keys`
     readonly property bool searching: query !== ""
     readonly property var found: {
         const seen = {};

@@ -106,6 +106,7 @@ Scope {
             readonly property int gap: 22
             readonly property int colW: (sheetWidth - 2 * pad - (sc.columnCount - 1) * gap) / sc.columnCount
 
+            headroom: pad
             sheetWidth: Math.min(2000, roomX - 220)
             // (milk: one height for both views, so the head stays where it is)
             sheetHeight: Theme.milk ? Math.min(roomY - 160, header.implicitHeight + 28 + 2 * pad + Math.max(board.implicitHeight, longest))

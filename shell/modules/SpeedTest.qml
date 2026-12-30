@@ -116,6 +116,7 @@ Scope {
             readonly property int pad: 44
             readonly property color cardOn: Theme.veil(Theme.text, 0.11)
 
+            headroom: pad
             sheetWidth: Math.min(1240, roomX - 220)
             sheetHeight: Math.min(750, roomY - 160)
             onDismissed: st.close()

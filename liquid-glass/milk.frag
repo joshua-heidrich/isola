@@ -179,24 +179,36 @@ void main() {
     vec2 px = v_texcoord * sizePx, at = px + origin;
     vec3 mean   = texelFetch(lightTex, ivec2(1, 0), 0).rgb;
     if (sheet > 0.5) {
-        // A whole screen of it is a ground for small type: one tone nearly even, that drifts
-        // slowly from one hue to its neighbour. A chip is a step of light on it and no other color
-        vec3  wide = vec3(0.0);
+        // A whole screen of it is a ground for small type: one broad soft glow where the picture
+        // has its light, and the color of its sky everywhere. A chip is a step of light on it
+        vec3  wide = vec3(0.0), sky = vec3(0.0);
         float sum  = 0.0;
         for (int i = 0; i < 49; i++) {
             vec2  to = vec2(float(i % 7 - 3), float(i / 7 - 3));
             float w  = exp(-0.16 * dot(to, to));
-            vec2  p  = clamp(at + to * vec2(0.13, 0.17) * frame, vec2(0.0), frame);
+            vec2  p  = at + to * vec2(0.10, 0.13) * frame;
+            p = abs(p); p = frame - 1.0 - abs(frame - 1.0 - p);    // (mirrored: a border would weigh too much)
             wide += w * min(decode(texture(wallDeep, p * wallMap.zw + wallMap.xy).rgb), 1.0); sum += w;
         }
-        wide = mix(wide / sum, mean, 0.35);
-        float y   = dot(wide, LUMA), ym = dot(mean, LUMA), lit = clamp(ym + 0.5 * (y - ym), 0.0, 1.0);
+        for (int i = 0; i < 6; i++) sky += min(decode(texture(wallDeep, vec2(0.1 + 0.16 * float(i), 0.10 + 0.12 * float(i & 1)) * frame * wallMap.zw + wallMap.xy).rgb), 1.0) / 6.0;
+        wide = mix(wide / sum, mean, mix(0.12, 0.35, light));
+        float y   = dot(wide, LUMA), ym = dot(mean, LUMA), lit = clamp(ym + mix(1.0, 0.5, light) * (y - ym), 0.0, 1.0);
         vec3  own = (wide - y) / max(y, 0.10);
         float most = peak(own) + peak(-own);
         own *= min(1.0, mix(1.1, 0.42, light) / max(most, 1e-3));
-        float tone = light > 0.5 ? mix(0.80 + 0.10 * lit, 0.955, 0.66 * chip) : 0.105 + 0.115 * lit + 0.072 * chip;
-        float base = light > 0.5 ? 0.80 + 0.10 * lit : 0.105 + 0.115 * lit;
-        fragColor  = vec4(calm(fit(tone + own * base * mix(0.85, mix(0.40, 0.22, chip), light)), light), y);
+        if (light < 0.5) {
+            // A dark yellow is olive or brown: the warm light only leans the color of the sky
+            float ys = dot(sky, LUMA);
+            vec3  up = (sky - ys) / max(ys, 0.10);
+            up *= min(1.0, 1.0 / max(peak(up) + peak(-up), 1e-3));
+            own = 0.62 * up + 0.50 * own;
+            own.g = min(own.g, max(max(own.r, own.b) - 0.30 * abs(own.r - own.b), up.g));
+            own -= dot(own, LUMA);
+        }
+        float glow = 0.090 + 0.330 * pow(lit, 0.90);
+        float base = light > 0.5 ? 0.80 + 0.10 * lit : glow;
+        float tone = light > 0.5 ? mix(base, 0.955, 0.66 * chip) : glow + (0.070 + 0.10 * glow) * chip;
+        fragColor  = vec4(calm(fit(tone + own * base * mix(0.95, mix(0.40, 0.22, chip), light)), light), y);
         return;
     }
     vec4 source = texelFetch(lightTex, ivec2(0, 0), 0);
@@ -247,6 +259,7 @@ uniform vec2  origin;        // and where it lies in the framebuffer, px
 uniform vec2  frame;         // the framebuffer
 uniform float scale;
 uniform float light;         // the scheme
+uniform float sheet;         // 1: it covers the screen
 
 float hash(vec2 p) {
     vec3 q = fract(vec3(p.xyx) * 0.1031);
@@ -299,6 +312,12 @@ void main() {
     float own    = clamp((d.a - PANE - 0.004) / (CHIP - PANE - 0.008), 0.0, 1.0);
     bool  even   = fwidth(d.a) < 0.003 && abs(film.b - own) < 0.02;
     bool  plain  = thick < 0.004 && (abs(d.a - PANE) < 0.008 || abs(d.a - CHIP) < 0.008 || even && d.a > PANE && d.a < CHIP);
+    if (sheet > 0.5 && plain && film.b < 0.004 && film.g > 0.985 && abs(d.a - PANE) < 0.008) {   // nothing on it
+        vec3 c = texture(paneTex, v_texcoord).rgb + (hash(gl_FragCoord.xy) - 0.5) / 255.0;
+        fragCopy  = vec4(c * fade, fade);
+        fragColor = vec4(encode(c) * fade, fade);
+        return;
+    }
     float fallen = plain ? 0.0 : texture(farTex, v_texcoord - vec2(0.0, 9.0 * scale / sizePx.y)).g;
     if (d.a < 0.004 && fallen < 0.004) { fragColor = fragCopy = vec4(0.0); return; }
 
@@ -367,6 +386,13 @@ void main() {
         vec4  tone = texture(paneTex, v_texcoord);
         vec3  milk = tone.rgb;
         if (c.chip > 0.0) milk = mix(milk, texture(chipTex, v_texcoord).rgb, c.chip);
+        // Chips have a body: the light comes in at the upper edge and fades on the way down
+        float above = 0.0;
+        if (max(c.chip, c.dyed) > 0.0 && (sheet > 0.5 || c.dyed > 0.0)) {
+            for (int i = 1; i < 5; i++) above += 0.25 * (1.0 - texture(filmTex, v_texcoord - vec2(0.0, float(i * i) * 1.6 * scale / sizePx.y)).b / max(film.b, 0.2));
+            above = clamp(above, 0.0, 1.0) * max(c.chip, c.dyed);
+            milk += above * mix(0.050, 0.030, light) * sheet;
+        }
         if (c.dyed > 0.0) {
             // The color of the type that says the same, and the milk still shows through
             vec3 on = max(bare.rgb - under.type * TYPE, 0.0) + 1e-4;
@@ -374,8 +400,10 @@ void main() {
             float bland = smoothstep(0.13, 0.07, peak(on));
             on = light > 0.5 ? pure(on) : on / peak(on);
             // (in the dark a light glass with dark ink on it: as dark as white ink needs it, amber is brown)
-            float to = mix(0.71, 0.72, light);
-            vec3 stain = to + (on - dot(on, LUMA)) * mix(0.92, 0.60, light);
+            // The light of the milk runs through it: bright where it enters, deeper in the middle
+            float deep = texture(farTex, v_texcoord).b;
+            float to = mix(0.745, 0.72, light) + 0.085 * above + 0.050 * (1.0 - deep) + 0.10 * (tone.a - 0.35);
+            vec3 stain = to + (on - dot(on, LUMA)) * mix(0.88 - 0.16 * above, 0.60, light);
             vec3 step2 = light > 0.5 ? milk - (1.0 - milk) * 0.55 - 0.030 : milk * 1.10 + 0.045;
             vec3 made = mix(milk, bland > 0.5 ? step2 : fit(stain + (milk - lum(milk)) * 0.25 + (tone.a - 0.4) * 0.10), 0.86 * c.dyed);
             milk = mix(calm(made, light), made, (1.0 - bland) * c.dyed);
@@ -398,9 +426,10 @@ void main() {
             }
             vec2  sun = source.xy * frame - at;
             sun /= max(length(sun), 200.0 * scale);
+            if (sheet > 0.5) sun = vec2(-0.25, -0.95);
             float lit  = 0.5 + 0.5 * dot(slope / max(length(slope), 1e-3), sun) * mix(0.45, 1.0, source.z);
             float lit2 = 0.5 + 0.5 * dot(slopeChip / max(length(slopeChip), 1e-3), sun) * mix(0.45, 1.0, source.z);
-            float line = c.pane * (1.0 - low) * mix(0.10, 0.62, lit * lit) + chip * c.pane * (1.0 - lowChip) * low * mix(0.05, 0.30, lit2 * lit2);
+            float line = c.pane * (1.0 - low) * mix(0.10, 0.62, lit * lit) + chip * c.pane * (1.0 - lowChip) * low * mix(0.05, mix(0.30, 0.55, c.dyed), lit2 * lit2);
             vec3  ray  = mix(vec3(1.0), pure(mean + 0.02), 0.22 * (1.0 - light));
             milk = mix(milk, ray, line * (1.0 - c.type) * mix(0.85, 1.0, light));
         }
@@ -479,7 +508,9 @@ void main() {
         }
         ground += (hash(gl_FragCoord.xy) - 0.5) / 255.0;
         // (a pane is painted black: at the edge of a picture all the color there is comes from the picture)
+        // (what runs on past the screen's lower edge fades into the page)
         if (c.picture > 0.0) ground = framed ? ground * (1.0 - c.picture) + min(d.rgb, vec3(c.picture)) : mix(ground, clamp(d.rgb / c.picture, 0.0, 1.0), c.picture);
+        if (sheet > 0.5) ground = mix(ground, tone.rgb, smoothstep(sizePx.y - 150.0 * scale, sizePx.y - 14.0 * scale, px.y));
         float whole = max(solid, c.type);
         col   = clamp(ground, 0.0, 1.0) * whole + col * (1.0 - whole);
         alpha = whole + shade * (1.0 - whole);

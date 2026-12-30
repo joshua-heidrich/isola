@@ -465,6 +465,7 @@ Scope {
             readonly property color cardBg: Theme.veil(Theme.text, 0.05)
             readonly property color cardOn: Theme.veil(Theme.text, 0.11)
 
+            headroom: pad
             sheetWidth: Math.min(2260, roomX - 220)
             onDismissed: upd.close()
             onFocusRequested: {

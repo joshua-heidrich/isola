@@ -192,6 +192,7 @@ Scope {
             readonly property int panelW: Math.round(Math.max(520, Math.min(740, sheetWidth * 0.33)))
             readonly property var vitals: ["cpu", "mem", "gpu", "disk", "net"]
 
+            headroom: pad
             sheetWidth: Math.min(2260, roomX - 220)
             // Not the full height: denser rail tiles, a landscape chart
             sheetHeight: Math.min(roomY - 160, 1360)

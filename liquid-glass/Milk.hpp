@@ -28,6 +28,7 @@ struct SWallpaper {
     SP<Render::IFramebuffer>  deep;    // the milk: see soften()
     SPyramid                  pyramid;
     GlassRenderer::SSampleMap map;
+    uint64_t                  taken = 0; // another number for every capture
 };
 
 // A layer in milk is drawn on this monitor in this frame: its wallpaper is wanted
@@ -57,6 +58,8 @@ struct SFilm {
     SP<Render::IFramebuffer> between, far, middle; // 1/16
     SP<Render::IFramebuffer> pane, chip;           // 1/8
     CBox                     box;
+    uint64_t                 toned = 0; // a sheet: the capture its tones are from, they depend on nothing else
+    float                    light = -1.0f, white = -1.0f;
 };
 
 struct SDraw {

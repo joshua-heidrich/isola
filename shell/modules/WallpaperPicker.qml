@@ -196,7 +196,7 @@ Scope {
                 // The page: soft entrance from 97% and transparent
                 Item {
                     id: page
-                    anchors { fill: parent; margins: Theme.milk ? 90 : 56; leftMargin: Theme.milk ? 0.06 * win.width : 56; rightMargin: anchors.leftMargin }
+                    anchors { fill: parent; margins: 56; topMargin: Theme.milk ? 124 * Math.max(1, Math.min(1.3, win.width / 2360, win.height / 1328)) : 56; leftMargin: Theme.milk ? 0.06 * win.width : 56; rightMargin: anchors.leftMargin }
                     property real entrance: 0.97
                     opacity: (entrance - 0.97) / 0.03
                     scale: entrance
@@ -207,8 +207,6 @@ Scope {
                     Column {
                         id: header
                         anchors { top: parent.top; left: parent.left; right: parent.right }
-                        // (milk: few pictures stand in the middle, a little above it)
-                        anchors.topMargin: Theme.milk ? Math.max(0, 0.42 * (page.height - height - 36 - Math.ceil(win.count / grid.columns) * grid.cellHeight)) : 0
                         spacing: 6
 
                         Eyebrow { visible: !Theme.milk; text: "WALLPAPER"; accent: true }

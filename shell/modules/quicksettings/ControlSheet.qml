@@ -32,7 +32,7 @@ ModalSheet {
     readonly property int rim: 8
     readonly property int field: sheetWidth - 2 * rim
     sheetWidth: Math.min(1400, roomX - 120) + 2 * rim
-    sheetHeight: Math.min(roomY - 80, 860)
+    sheetHeight: Math.min(roomY - top - 40, 860)
     onDismissed: panel.close()
     onFocusRequested: keys.forceActiveFocus()
 
@@ -152,8 +152,9 @@ ModalSheet {
                             onClicked: if (sheet.panel.notifStore) sheet.panel.notifStore.dnd = !sheet.panel.notifStore.dnd
                         }
                         ToggleTile {
-                            icon: Theme.lightScheme ? "󰖙" : "󰖔"
-                            label: Theme.lightScheme ? "Light" : "Dark"
+                            icon: "󰖔"
+                            label: "Dark"
+                            on: !Theme.lightScheme
                             onClicked: sheet.panel.look.pickTheme(Theme.lightScheme ? "dark" : "light")
                         }
                     }
