@@ -459,13 +459,16 @@ IslandPanel {
                 model: filteredModel
                 boundsBehavior: Flickable.StopAtBounds
 
+                highlightFollowsCurrentItem: !Theme.milk
+                highlight: Glide { at: list.currentItem; rail: Qt.rect(10, 9, 4, 32) }
+
                 delegate: Item {
                     required property var modelData
                     required property int index
                     width: list.width
                     height: 50
 
-                    HoverField { selection: true; active: index === list.currentIndex }
+                    HoverField { selection: true; active: !Theme.milk && index === list.currentIndex }
                     HoverHandler {
                         onHoveredChanged: if (hovered) list.currentIndex = index
                     }
@@ -477,7 +480,7 @@ IslandPanel {
                         spacing: 12
 
                         Rectangle {
-                            opacity: Theme.liquid ? 0 : 1      // HoverField has one
+                            opacity: Theme.clearType ? 0 : 1      // HoverField and Glide have one
                             width: 4
                             height: parent.height - 18
                             radius: 2
@@ -584,7 +587,11 @@ IslandPanel {
                 model: filteredModel
                 boundsBehavior: Flickable.StopAtBounds
 
+                highlightFollowsCurrentItem: !Theme.milk
+                highlight: Glide { at: grid.currentItem; inset: 5; radius: Theme.corner(16) }
+
                 delegate: AppCell {
+                    glides: true
                     required property var modelData
                     required property int index
                     width: grid.cellWidth

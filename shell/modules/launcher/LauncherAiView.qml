@@ -38,6 +38,9 @@ RowLayout {
         onModelChanged: view.selectionChanged()
         boundsBehavior: Flickable.StopAtBounds
 
+        highlightFollowsCurrentItem: !Theme.milk
+        highlight: Glide { at: aiList.currentItem; rightInset: 6; radius: Theme.corner(16); rail: Qt.rect(0, 15, 3, 34) }
+
         delegate: Item {
             id: aiRow
             required property var modelData
@@ -46,7 +49,7 @@ RowLayout {
             width: aiList.width
             height: 64
 
-            HoverField { selection: true; active: aiRow.sel; anchors.rightMargin: 6; radius: Theme.corner(16) }
+            HoverField { selection: true; active: aiRow.sel && !Theme.milk; anchors.rightMargin: 6; radius: Theme.corner(16) }
             // Accent rail marks the selection, media-island style
             Rectangle {
                 anchors.left: parent.left
@@ -54,7 +57,7 @@ RowLayout {
                 width: 3
                 radius: 2
                 color: Theme.accent
-                height: aiRow.sel ? 34 : 0
+                height: aiRow.sel && !Theme.milk ? 34 : 0
                 Behavior on height { NumberAnimation { duration: Theme.animFast; easing.type: Easing.OutCubic } }
             }
 

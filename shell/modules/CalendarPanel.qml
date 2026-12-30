@@ -285,113 +285,131 @@ IslandPanel {
                 }
 
                 // ---- Month grid: slides in from the side it was turned to ----
-                GridLayout {
-                    id: month
+                Item {
                     Layout.fillWidth: true
+                    implicitHeight: month.implicitHeight
                     opacity: 1 - Math.abs(cal.turn)
                     transform: Translate { x: cal.turn * 46 }
-                    columns: 7
-                    columnSpacing: 0
-                    rowSpacing: 2
 
-                    Repeater {
-                        // Only the weeks this month has
-                        model: 7 * Math.ceil(((new Date(cal.viewYear, cal.viewMonth, 1).getDay() + 6) % 7
-                            + new Date(cal.viewYear, cal.viewMonth + 1, 0).getDate()) / 7)
+                    // Milk: the disc of the chosen day goes from day to day; today has its own
+                    Glide {
+                        at: month.chosen
+                        shown: !!month.chosen && month.chosen.isSelected && !month.chosen.isToday
+                        inset: (month.chosen?.height ?? 48) / 2 - 22
+                        across: ((month.chosen?.width ?? 44) - 44) / 2
+                        radius: 22
+                        color: Theme.hoverBg
+                    }
+                    GridLayout {
+                        id: month
+                        property Item chosen: null
+                        anchors { left: parent.left; right: parent.right }
+                        columns: 7
+                        columnSpacing: 0
+                        rowSpacing: 2
 
-                        Item {
-                            id: dayCell
-                            required property int index
-                            // Monday starts the week
-                            readonly property int firstDow:
-                                (new Date(cal.viewYear, cal.viewMonth, 1).getDay() + 6) % 7
-                            readonly property int dayNum: index - firstDow + 1
-                            readonly property int daysInMonth:
-                                new Date(cal.viewYear, cal.viewMonth + 1, 0).getDate()
-                            readonly property bool valid: dayNum >= 1 && dayNum <= daysInMonth
-                            readonly property string iso:
-                                cal.viewYear + "-" + cal.pad(cal.viewMonth + 1) + "-" + cal.pad(dayNum)
-                            readonly property bool isToday: {
-                                const t = new Date();
-                                return valid && t.getFullYear() === cal.viewYear
-                                    && t.getMonth() === cal.viewMonth && t.getDate() === dayNum;
-                            }
-                            readonly property bool isSelected: valid && iso === cal.selectedDate
+                        Repeater {
+                            // Only the weeks this month has
+                            model: 7 * Math.ceil(((new Date(cal.viewYear, cal.viewMonth, 1).getDay() + 6) % 7
+                                + new Date(cal.viewYear, cal.viewMonth + 1, 0).getDate()) / 7)
 
-                            readonly property bool weekend: index % 7 > 4
-
-                            Layout.fillWidth: true
-                            Layout.preferredWidth: 1
-                            implicitHeight: 48
-                            scale: dcArea.pressed ? 0.88 : 1
-                            Behavior on scale { Spring { kind: "press" } }
-
-                            // Today is a filled disc, the selected day a tinted
-                            // one that grows into place
-                            Plate {
-                                id: dayDisc
-                                anchors.centerIn: parent
-                                width: 44
-                                height: 44
-                                radius: Theme.pill
-                                color: dayCell.isToday ? Theme.fill : Theme.hoverBg
-                                opacity: dayCell.isToday || dayCell.isSelected ? 1 : 0
-                                scale: dayCell.isToday || dayCell.isSelected ? 1 : 0.6
-                                Behavior on opacity { NumberAnimation { duration: Theme.animBase; easing.type: Easing.OutCubic } }
-                                Behavior on scale { Spring { kind: "snappy" } }
-                                HoverGlow { watch: dayCell; active: dayCell.isToday; onAccent: true; reach: 60 }
-                            }
                             Item {
-                                anchors.fill: dayDisc
-                                HoverField { active: dcArea.containsMouse && !dayCell.isToday; radius: Theme.pill; reach: 60 }
-                            }
+                                id: dayCell
+                                onIsSelectedChanged: if (isSelected) month.chosen = dayCell
+                                Component.onCompleted: if (isSelected) month.chosen = dayCell
+                                required property int index
+                                // Monday starts the week
+                                readonly property int firstDow:
+                                    (new Date(cal.viewYear, cal.viewMonth, 1).getDay() + 6) % 7
+                                readonly property int dayNum: index - firstDow + 1
+                                readonly property int daysInMonth:
+                                    new Date(cal.viewYear, cal.viewMonth + 1, 0).getDate()
+                                readonly property bool valid: dayNum >= 1 && dayNum <= daysInMonth
+                                readonly property string iso:
+                                    cal.viewYear + "-" + cal.pad(cal.viewMonth + 1) + "-" + cal.pad(dayNum)
+                                readonly property bool isToday: {
+                                    const t = new Date();
+                                    return valid && t.getFullYear() === cal.viewYear
+                                        && t.getMonth() === cal.viewMonth && t.getDate() === dayNum;
+                                }
+                                readonly property bool isSelected: valid && iso === cal.selectedDate
 
-                            Text {
-                                anchors.centerIn: parent
-                                text: parent.valid ? parent.dayNum : ""
-                                color: parent.isToday ? (Theme.milk ? Theme.figure : Theme.accentFg)
-                                    : parent.isSelected ? Theme.accent
-                                    : parent.weekend ? Theme.textDim : Theme.text
-                                Behavior on color { ColorAnimation { duration: Theme.animBase; easing.type: Easing.OutCubic } }
-                                font { family: Theme.font; pixelSize: Theme.liquid && parent.isToday ? 32 : Theme.fontBody; bold: parent.isToday || parent.isSelected }
-                            }
+                                readonly property bool weekend: index % 7 > 4
 
-                            // Dots for days with events: one per event (max 3)
-                            Row {
-                                visible: dayCell.valid && cal.known && (cal.eventDays[dayCell.iso] || 0) > 0
-                                anchors.horizontalCenter: parent.horizontalCenter
-                                anchors.bottom: parent.bottom
-                                anchors.bottomMargin: 6
-                                spacing: 3
+                                Layout.fillWidth: true
+                                Layout.preferredWidth: 1
+                                implicitHeight: 48
+                                scale: dcArea.pressed ? 0.88 : 1
+                                Behavior on scale { Spring { kind: "press" } }
 
-                                Repeater {
-                                    model: Math.min(cal.eventDays[dayCell.iso] || 0, 3)
-                                    Rectangle {
-                                        width: 4
-                                        height: 4
-                                        radius: 999
-                                        color: dayCell.isToday ? Theme.accentFg : Theme.accent
-                                        Behavior on color { ColorAnimation { duration: Theme.animBase; easing.type: Easing.OutCubic } }
+                                // Today is a filled disc, the selected day a tinted
+                                // one that grows into place
+                                Plate {
+                                    id: dayDisc
+                                    anchors.centerIn: parent
+                                    width: 44
+                                    height: 44
+                                    radius: Theme.pill
+                                    color: dayCell.isToday ? Theme.fill : Theme.hoverBg
+                                    readonly property bool on: dayCell.isToday || dayCell.isSelected && !Theme.milk
+                                    opacity: on ? 1 : 0
+                                    scale: on ? 1 : 0.6
+                                    Behavior on opacity { NumberAnimation { duration: Theme.animBase; easing.type: Easing.OutCubic } }
+                                    Behavior on scale { Spring { kind: "snappy" } }
+                                    HoverGlow { watch: dayCell; active: dayCell.isToday; onAccent: true; reach: 60 }
+                                }
+                                Item {
+                                    anchors.fill: dayDisc
+                                    HoverField { active: dcArea.containsMouse && !dayCell.isToday; radius: Theme.pill; reach: 60 }
+                                }
+
+                                Text {
+                                    anchors.centerIn: parent
+                                    text: parent.valid ? parent.dayNum : ""
+                                    color: parent.isToday ? (Theme.milk ? Theme.figure : Theme.accentFg)
+                                        : parent.isSelected ? Theme.accent
+                                        : parent.weekend ? Theme.textDim : Theme.text
+                                    Behavior on color { ColorAnimation { duration: Theme.animBase; easing.type: Easing.OutCubic } }
+                                    font { family: Theme.font; pixelSize: Theme.liquid && parent.isToday ? 32 : Theme.fontBody; bold: parent.isToday || parent.isSelected }
+                                }
+
+                                // Dots for days with events: one per event (max 3)
+                                Row {
+                                    visible: dayCell.valid && cal.known && (cal.eventDays[dayCell.iso] || 0) > 0
+                                    anchors.horizontalCenter: parent.horizontalCenter
+                                    anchors.bottom: parent.bottom
+                                    anchors.bottomMargin: 6
+                                    spacing: 3
+
+                                    Repeater {
+                                        model: Math.min(cal.eventDays[dayCell.iso] || 0, 3)
+                                        Rectangle {
+                                            width: 4
+                                            height: 4
+                                            radius: 999
+                                            color: dayCell.isToday ? Theme.accentFg : Theme.accent
+                                            Behavior on color { ColorAnimation { duration: Theme.animBase; easing.type: Easing.OutCubic } }
+                                        }
                                     }
                                 }
-                            }
 
-                            // Not known yet whether there is something
-                            Skeleton {
-                                visible: dayCell.valid && !cal.known && cal.loading
-                                anchors { horizontalCenter: parent.horizontalCenter; bottom: parent.bottom; bottomMargin: 6 }
-                                width: 4
-                                height: 4
-                                step: dayCell.index % 7
-                            }
+                                // Not known yet whether there is something
+                                Skeleton {
+                                    visible: dayCell.valid && !cal.known && cal.loading
+                                    anchors { horizontalCenter: parent.horizontalCenter; bottom: parent.bottom; bottomMargin: 6 }
+                                    width: 4
+                                    height: 4
+                                    step: dayCell.index % 7
+                                }
 
-                            MouseArea {
-                                id: dcArea
-                                anchors.fill: parent
-                                enabled: parent.valid
-                                hoverEnabled: true
-                                cursorShape: Qt.PointingHandCursor
-                                onClicked: cal.selectedDate = parent.iso
+                                MouseArea {
+                                    id: dcArea
+                                    anchors.fill: parent
+                                    enabled: parent.valid
+                                    hoverEnabled: true
+                                    cursorShape: Qt.PointingHandCursor
+                                    onClicked: cal.selectedDate = parent.iso
+                                }
                             }
                         }
                     }

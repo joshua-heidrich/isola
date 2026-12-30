@@ -14,10 +14,11 @@ Item {
 
     property var entry: null       // DesktopEntry
     property bool current: false
+    property bool glides: false    // Milk: the mark is that of the grid (Glide.qml)
     signal hoverEntered()
     signal activated()
 
-    HoverField { selection: true; active: cell.current; anchors.margins: 5; radius: Theme.corner(16); reach: 110; visible: !Theme.liquid }
+    HoverField { selection: true; active: cell.current && !(Theme.milk && cell.glides); anchors.margins: 5; radius: Theme.corner(16); reach: 110; visible: !Theme.liquid }
 
     HoverHandler { onHoveredChanged: if (hovered) cell.hoverEntered() }
     TapHandler { onTapped: cell.activated() }
