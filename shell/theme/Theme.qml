@@ -39,7 +39,9 @@ Singleton {
     // through it to the wallpaper. What is painted here is a code that survives
     // blending, not a color; liquid-glass/milk.frag reads it. Three things exist:
     //   pane   Theme.bg, only ever over nothing
-    //   chip   chip, card, veil(): a control on a pane. fill, dye(): one that is on
+    //   chip   chip, card, veil(): a control on a pane
+    //   window fill, says(): one that is on, chosen, a value: clear glass, tinted, and the
+    //          wallpaper behind it in its real place. dye(): a colored chip without a picture
     //   type   text, accent, level(), glass(): white or a pure color, always light,
     //          in the light scheme too. figure for what is as large as a headline,
     //          trace() for tracks and lines
@@ -110,6 +112,20 @@ Singleton {
         const f = v => 0.2593 * (low > 0.84 ? 1 - 0.16 * (1 - v / m) / (1 - low) : Math.max(v / m, 0.14));
         return low > 0.98 ? Qt.rgba(0.218, 0.238, 0.2593, 0.7714) : Qt.rgba(f(c.r), f(c.g), f(c.b), 0.7714);
     }
+    // ---- what is clear glass: here, and how strongly it is tinted at the top of milk.frag ----
+    // Whatever is on, chosen or a value, and what is colored because the color means something. Without
+    // it all of them are colored chips
+    readonly property bool windows: true
+    // Clear glass is a dye with a channel that is 0. Lightly tinted, what is on: the picture first, then its color
+    function window(c) { return milk ? windows ? pierced(hued(c, 0.14, 0.32, figure)) : dye(c) : c; }
+    // Strongly, a color that says something (warm light, a full disk, power off): the color first
+    function says(c) { return milk ? windows ? pierced(hued(c, 0.56, 0.44, figure)) : dye(c) : c; }
+    // Not tinted at all
+    readonly property color open: windows ? pierced(figure) : chosen
+    function pierced(c) { return Qt.rgba(0.2593 * c.r, 0.2593 * c.g, 0.2593 * c.b, 0.7714); }
+    // The warm light of the evening: lighter and warmer than the yellow of the status scale
+    readonly property color warm: "#ffcb45"
+
     // A track, a grid line: something thin that has to stay
     function trace(c, a) { return milk ? type(c, Math.min(0.62, 1.5 * a)) : liquid ? Qt.rgba(c.r, c.g, c.b, 0.06 + 0.44 * Math.min(0.6, 1.9 * a)) : Qt.rgba(c.r, c.g, c.b, a); }
     // A color that only glows on the desk: `a` is 0..1
@@ -167,6 +183,7 @@ Singleton {
         property color textDim: "#d4c2c8"
         property color accent: "#fcb0d6"
         property color accentFg: "#521d3c"
+        property color accentNext: "transparent"
         property color danger: "#ffb4ab"
         property color dangerFg: "#690005"
     }
@@ -177,18 +194,26 @@ Singleton {
     readonly property color solidText: skin.text ?? palette.text
     readonly property color solidTextDim: skin.textDim ?? palette.textDim
     readonly property color solidAccent: skin.accent ?? palette.accent
+    // In milk red says stop. An accent as red as that gives way to the next color of the wallpaper
+    // (theme-gen.sh), or where the palette is older than that, steps aside to the nearer side
+    readonly property color ownAccent: {
+        const h = solidAccent.hslHue * 360, off = (h - 4 + 540) % 360 - 180;
+        if (solidAccent.hslSaturation < 0.12 || h < 0 || Math.abs(off) > 20) return solidAccent;
+        return palette.accentNext.a > 0 ? palette.accentNext
+            : Qt.hsla(((off < 0 ? 332 : 34) % 360) / 360, solidAccent.hslSaturation, solidAccent.hslLightness, 1);
+    }
     readonly property color solidAccentFg: skin.accentFg ?? palette.accentFg
     readonly property color solidDanger: skin.danger ?? palette.danger
     readonly property color solidDangerFg: skin.dangerFg ?? palette.dangerFg
     readonly property color clear: milk ? "#ffffff" : lightBase ? "#0d1116" : "#ffffff"
     readonly property color text: clearType ? glass(clear) : solidText
     readonly property color textDim: clearType ? ice(clear) : solidTextDim
-    readonly property color accent: glass(solidAccent)
+    readonly property color accent: glass(milk ? ownAccent : solidAccent)
     readonly property color danger: clearType ? level(1) : solidDanger
     // What is on, chosen or to be pressed: filled, with ink on top. In glass
     // scenes there is no filled ground, the sign or word itself takes the color.
-    readonly property color fill: milk ? dye(solidAccent) : liquid ? veil(solidAccent, 0) : solidAccent
-    readonly property color dangerFill: milk ? dye(levelStops[3][1]) : liquid ? veil(solidDanger, 0) : solidDanger
+    readonly property color fill: milk ? window(ownAccent) : liquid ? veil(solidAccent, 0) : solidAccent
+    readonly property color dangerFill: milk ? says(levelStops[3][1]) : liquid ? veil(solidDanger, 0) : solidDanger
     readonly property color idle: clearType ? textDim : solidText       // a switch that is off
     readonly property color accentFg: milk ? onDye : liquid ? accent : solidAccentFg
     readonly property color dangerFg: milk ? onDye : liquid ? danger : solidDangerFg
@@ -214,6 +239,7 @@ Singleton {
     // The ways to leave: lock clear, log out in the accent, sleep yellow, restart orange, off red
     function leaving(action) {
         const at = ({ suspend: 0.35, reboot: 0.65, poweroff: 1 })[action];
+        if (milk && at < 1) return at < 0.5 ? type(warm, 1) : type(Qt.color("#ff8a2b"), 1);
         return at !== undefined ? glass(status(at)) : action === "logout" ? accent : text;
     }
 
@@ -311,6 +337,7 @@ Singleton {
             if (c.text) root.palette.text = c.text;
             if (c.textDim) root.palette.textDim = c.textDim;
             if (c.accent) root.palette.accent = c.accent;
+            root.palette.accentNext = c.accentNext || "transparent";
             if (c.onAccent) root.palette.accentFg = c.onAccent;
             if (c.danger) root.palette.danger = c.danger;
             if (c.onDanger) root.palette.dangerFg = c.onDanger;

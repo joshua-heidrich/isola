@@ -205,7 +205,7 @@ bool film(Render::CRenderContext& ctx, const SDraw& data, const CRegion& damage,
     pass(1, f.quarter, f.eighth, 8, 16);
     pass(2, f.eighth, f.between, 16, 32);
     pass(3, f.between, f.far, 16, 64);
-    pass(4, f.between, f.middle, 16, 320);
+    pass(4, f.far, f.middle, 16, 400);
 
     if (data.sheet && !fresh && f.toned == data.wall.taken && f.light == light && f.white == white) {
         g_pHyprOpenGL->scissor(ctx, nullptr);

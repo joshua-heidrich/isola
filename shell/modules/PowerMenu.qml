@@ -83,7 +83,7 @@ IslandPanel {
                         implicitHeight: 66
                         radius: Theme.pill
                         color: Theme.milk && btn.isSelected
-                            ? (btn.modelData.action !== "lock" ? Theme.dye(btn.tone) : Theme.lightBase ? Theme.chip : Theme.chosen)
+                            ? (btn.modelData.action !== "lock" ? Theme.says(btn.tone) : Theme.lightBase ? Theme.chip : Theme.chosen)
                             : btn.isSelected
                             ? (btn.danger ? Theme.dangerFill : Theme.fill)
                             : Theme.veil(Theme.textDim, 0.10)

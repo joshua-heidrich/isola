@@ -87,8 +87,16 @@ NEW|={f"chip turns {n}":(lambda t,q=q:[(CARD,mix(CH,dyed(q),t)),(GL,mix(T(q),T(w
 NEW|={f"{n} fades in on pane":(lambda t,g=g:[(GL,at((g,.9),t))]) for n,g in dict(figure=(1,0,0),headline=(0,1,0),loud=(1,.7,0),lean=(1,.2,0)).items()}
 NEW|={f"white type fades in on {n} dye":(lambda t,q=q:[(CARD,dyed(q)),(GL,at(T(wh),t))]) for n,q in dict(yellow=yl,red=rd).items()}
 NEW|={f"{n} dye fades in on pane":(lambda t,q=q:[(CARD,at(dyed(q),t)),(GL,at(T(wh),t))]) for n,q in dict(yellow=yl,red=rd).items()}
-# (a dye that rises under a label turning dark is brighter in between, by itself: about 47)
-MOST = 55
+# windows: a dye with a channel that is 0 (what is on, a color that says something, not tinted)
+WIN={n:(tuple(.2593*v for v in c),.7714) for n,c in dict(on=(0,.36,1),says=(1,.62,0),open=(1,0,0)).items()}
+for n,w in WIN.items():
+    NEW|={f"chip turns window ({n})":lambda t,w=w:[(CARD,mix(CH,w,t)),(GL,T(wh))],
+          f"hover over window ({n})":lambda t,w=w:[(CARD,w),(CARD,at(CH,t)),(GL,T(wh))],
+          f"window ({n}) fades in on pane":lambda t,w=w:[(CARD,at(w,t)),(GL,at(T(wh),t))],
+          f"window ({n}) fades in on chip":lambda t,w=w:[(CARD,CH),(CARD,at(w,t)),(GL,T(wh))],
+          f"type fades in on window ({n})":lambda t,w=w:[(CARD,w),(GL,at(T(wh),t))]}
+# (a dye that rises under a label turning dark is brighter in between, by itself: about 47, on a red window 59)
+MOST = 62
 m, failed, cases = Milk(sys.argv[2]), 0, cases | NEW
 for light, sheet in itertools.product((0, 1), (0, 1)):
     worst = (0, "")
