@@ -71,9 +71,31 @@ bool deep(const SP<Render::ITexture>& texture) {
     return red == 16 && alpha == 16;
 }
 
+// The look a surface had last. A client that quits takes its objects along, and only then does
+// Hyprland keep the last picture of the window to fade it out: that is material still
+struct SSeen {
+    WP<CWLSurfaceResource> surface;
+    isola_material_look    look;
+};
+std::vector<SSeen> g_seen;
+
 bool material(const SP<CWLSurfaceResource>& surface, const SP<Render::ITexture>& texture, isola_material_look& look) {
-    auto* resource = g_api ? wire(surface) : nullptr;
-    return resource && g_api->look(resource, &look) && deep(texture);
+    if (!g_api || !surface)
+        return false;
+    auto*      resource = wire(surface);
+    const bool now      = resource && g_api->look(resource, &look);
+    const auto seen     = std::ranges::find_if(g_seen, [&](const auto& one) { return one.surface == surface; });
+    if ((!now && seen == g_seen.end()) || !deep(texture))
+        return false;
+    if (!now)
+        look = seen->look;
+    else if (seen != g_seen.end())
+        seen->look = look;
+    else {
+        std::erase_if(g_seen, [](const auto& one) { return one.surface.expired(); });
+        g_seen.push_back({surface, look});
+    }
+    return true;
 }
 
 bool prepare(SLight& lights, const Milk::SWallpaper& wall, const Vector2D& frame, float light, float white, float black, bool pieces) {
@@ -305,6 +327,7 @@ void exit() {
     g_api->listen(nullptr, nullptr);
     g_api->stop();
     g_api = nullptr;
+    g_seen.clear();
 }
 
 void refresh() {
