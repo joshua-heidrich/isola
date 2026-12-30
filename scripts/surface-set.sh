@@ -52,8 +52,15 @@ case "$mode" in
         printf 'dim_opacity 0.80\ncolor8 #8289ad\n'
         echo 'transparent_background_colors #14161b #1a1b26 #1e1e2e #282828 #282c34 #2c2e33@0.55 #373737@0.55'
       fi
-      echo 'text_fg_override_threshold 3 ratio'
+      # Selected type keeps its colors: behind it stands a mark, which the plugin makes dyed glass
+      printf '%s\n' 'text_fg_override_threshold 3 ratio' "selection_background #$(terminal_mark)" 'selection_foreground none'
+      # Splits part at a hairline, and the tabs keep clear of the corner of the pane
+      if load_theme_colors; then
+        printf '%s\n' "active_border_color #$ACC" 'inactive_border_color #7c7f92' 'tab_bar_margin_width 28' 'tab_bar_margin_height 0 14' \
+          "active_tab_background #$ACC" "active_tab_foreground #$ONACC" "inactive_tab_background #$(scheme_base)" "inactive_tab_foreground #$(terminal_ink)"
+      fi
     } > "$MODE_CONF"
+    terminal_dyes
   else
     # The glass brings its own ground for text (tones and tint in
     # surfaces.lua), a veil on top only dulls its colors. Pure base

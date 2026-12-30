@@ -53,6 +53,7 @@ for c in "${BASE[@]}"; do
   printf 'color%d #%02x%02x%02x\n' "$i" "$r" "$g" "$b" >> "$OUT/kitty-colors.conf"
   i=$((i + 1))
 done
+terminal_dyes
 reload_kitty
 
 # ---- hyprlock, the fallback lock screen (modules/home.nix seeds this file with

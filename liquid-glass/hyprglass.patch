@@ -995,7 +995,7 @@ diff --git a/src/Globals.hpp b/src/Globals.hpp
 diff --git a/src/PluginConfig.cpp b/src/PluginConfig.cpp
 --- a/src/PluginConfig.cpp
 +++ b/src/PluginConfig.cpp
-@@ -73,6 +73,11 @@ void registerConfig(HANDLE handle) {
+@@ -73,6 +73,12 @@ void registerConfig(HANDLE handle) {
      addConfigValue<Config::Values::Bool>(handle, ConfigKeys::MANAGE_WINDOW_BLUR, true);
      addConfigValue<Config::Values::Bool>(handle, ConfigKeys::SKIP_OPAQUE_WINDOWS, true);
      addConfigValue<Config::Values::Bool>(handle, ConfigKeys::BLUR_FOLD, true);
@@ -1003,11 +1003,12 @@ diff --git a/src/PluginConfig.cpp b/src/PluginConfig.cpp
 +    addConfigValue<Config::Values::Bool>(handle, ConfigKeys::MATTER, false);
 +    addConfigValue<Config::Values::Bool>(handle, ConfigKeys::MILK, false);
 +    addConfigValue<Config::Values::String>(handle, ConfigKeys::TERMINALS, Config::STRING{});
++    addConfigValue<Config::Values::String>(handle, ConfigKeys::TERMINAL_DYES, Config::STRING{});
 +    addConfigValue<Config::Values::Bool>(handle, ConfigKeys::DRAWN_REGION, false);
      addConfigValue<Config::Values::String>(handle, ConfigKeys::DEFAULT_THEME, Config::STRING{"dark"});
      addConfigValue<Config::Values::String>(handle, ConfigKeys::DEFAULT_PRESET, Config::STRING{"default"});
  
-@@ -359,6 +364,11 @@ void initConfigPointers(HANDLE handle, SPluginConfig& config) {
+@@ -359,6 +365,12 @@ void initConfigPointers(HANDLE handle, SPluginConfig& config) {
      config.manageWindowBlur  = getStaticPtr<Config::BOOL>(handle, ConfigKeys::MANAGE_WINDOW_BLUR);
      config.skipOpaqueWindows = getStaticPtr<Config::BOOL>(handle, ConfigKeys::SKIP_OPAQUE_WINDOWS);
      config.blurFold          = getStaticPtr<Config::BOOL>(handle, ConfigKeys::BLUR_FOLD);
@@ -1015,6 +1016,7 @@ diff --git a/src/PluginConfig.cpp b/src/PluginConfig.cpp
 +    config.matter            = getStaticPtr<Config::BOOL>(handle, ConfigKeys::MATTER);
 +    config.milk              = getStaticPtr<Config::BOOL>(handle, ConfigKeys::MILK);
 +    config.terminals         = getStringPtr(handle, ConfigKeys::TERMINALS);
++    config.terminalDyes      = getStringPtr(handle, ConfigKeys::TERMINAL_DYES);
 +    config.drawnRegion       = getStaticPtr<Config::BOOL>(handle, ConfigKeys::DRAWN_REGION);
      config.xpMode            = getBoolPtr(handle, "render:xp_mode");
      config.animationsEnabled = getBoolPtr(handle, "animations:enabled");
@@ -1022,7 +1024,7 @@ diff --git a/src/PluginConfig.cpp b/src/PluginConfig.cpp
 diff --git a/src/PluginConfig.hpp b/src/PluginConfig.hpp
 --- a/src/PluginConfig.hpp
 +++ b/src/PluginConfig.hpp
-@@ -95,6 +95,11 @@ inline constexpr auto DEFAULT_PRESET      = "plugin:hyprglass:default_preset";
+@@ -95,6 +95,12 @@ inline constexpr auto DEFAULT_PRESET      = "plugin:hyprglass:default_preset";
  inline constexpr auto MANAGE_WINDOW_BLUR  = "plugin:hyprglass:manage_window_blur";
  inline constexpr auto SKIP_OPAQUE_WINDOWS = "plugin:hyprglass:skip_opaque_windows";
  inline constexpr auto BLUR_FOLD           = "plugin:hyprglass:blur_fold";
@@ -1030,11 +1032,12 @@ diff --git a/src/PluginConfig.hpp b/src/PluginConfig.hpp
 +inline constexpr auto MATTER              = "plugin:hyprglass:matter";
 +inline constexpr auto MILK                = "plugin:hyprglass:milk";
 +inline constexpr auto TERMINALS           = "plugin:hyprglass:terminals";
++inline constexpr auto TERMINAL_DYES       = "plugin:hyprglass:terminal_dyes";
 +inline constexpr auto DRAWN_REGION        = "plugin:hyprglass:drawn_region";
  
  // Performance diagnostics
  inline constexpr auto DEBUG_MODE   = "plugin:hyprglass:debug:mode";
-@@ -448,6 +453,11 @@ struct SPluginConfig {
+@@ -448,6 +454,12 @@ struct SPluginConfig {
      // Derives a smaller blur pass count from the requested radius (GlassRenderer::
      // foldBlurPasses) instead of always running blur_iterations passes at full radius.
      Config::BOOL* const*    blurFold          = nullptr;
@@ -1042,6 +1045,7 @@ diff --git a/src/PluginConfig.hpp b/src/PluginConfig.hpp
 +    Config::BOOL* const*    matter            = nullptr; // layers without panes: what they draw is the glass (liquid/field.frag)
 +    Config::BOOL* const*    milk              = nullptr; // layers of milk glass, their type a window to the wallpaper (liquid/milk.frag)
 +    StringConfigPtr         terminals;                   // window classes which are drawn in milk as well: "kitty, foot" (liquid/terminal.frag)
++    StringConfigPtr         terminalDyes;                // the colors of cells in them that are dyed glass: "#ffb074 #28292b=#ffb074"
 +    Config::BOOL* const*    drawnRegion       = nullptr; // a layer's blur region is all it draws (CGlassLayerSurface::drawnRegion())
      // Hyprland's render:xp_mode: no wallpaper or bottom layers are drawn, so
      // there is nothing for x-ray to show.

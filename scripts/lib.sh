@@ -113,6 +113,22 @@ surface_milk() { [ "$(state_get surface-mode blur)" = glass ] && [ "$(state_get 
 # (liquid-glass/Terminal.cpp) and makes it clear glass, so it is no other neutral one
 terminal_ink() { [ "$(state_get color-scheme dark)" = "light" ] && echo 10120f || echo f1f3f0; }
 
+# What stands behind selected type in milk: only a mark, the plugin puts dyed glass in its place
+terminal_mark() { [ "$(state_get color-scheme dark)" = "light" ] && echo e3e4e6 || echo 2a2b2d; }
+# The grounds of cells which the milk makes dyed glass, for the plugin (terminal_dyes in
+# config/hypr/surfaces.lua): the selection in the accent, the palette kitty has (theme-apply.sh),
+# and the added and removed lines of claude, which come in colors of their own
+terminal_dyes() {
+  local theme="$HOME/.local/state/theme" own="#7a2936 #225c2b #b3596b #38a660"
+  [ "$(state_get color-scheme dark)" = "light" ] && own="#ffa8b4 #69db7c #d1454b #2f9d44"
+  surface_milk && load_theme_colors && [ -f "$theme/kitty-colors.conf" ] || return 0
+  { printf '#%s=#%s ' "$(terminal_mark)" "$ACC"
+    awk '$1 ~ /^color([1-6]|9|1[0-4])$/ && !seen[$2]++ { printf "%s ", $2 }' "$theme/kitty-colors.conf"
+    echo "$own"
+  } > "$theme/terminal-dyes"
+  hl_eval "hl.plugin.hyprglass.config({ terminal_dyes = '$(cat "$theme/terminal-dyes")' })"
+}
+
 # Display scale and HDR from their state files, as one monitor rule
 # (display_apply in config/hypr/session.lua, which hyprland.lua uses too)
 monitor_apply() { hl_eval "dofile('$HOME/.config/hypr/session.lua') display_apply()"; }

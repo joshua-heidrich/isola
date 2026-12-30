@@ -8,7 +8,9 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cstdio>
 #include <drm_fourcc.h>
+#include <sstream>
 #include <hyprland/src/desktop/view/window/Window.hpp>
 #include <hyprland/src/desktop/view/window/WindowMetadata.hpp>
 #include <hyprland/src/protocols/core/Compositor.hpp>
@@ -33,8 +35,32 @@ in vec2 pos;
 in vec2 texcoord;
 out vec2 v_texcoord;
 flat out vec4 ground;
+uniform sampler2D lightTex;
+uniform float light;
+flat out vec3 one, two;
+const vec3 LUMA = vec3(0.2126, 0.7152, 0.0722);
+
+// A color of the wallpaper as type to be read: like a headline (milk.frag), not as strong
+vec3 air(vec3 c, vec3 mean) {
+    float y = dot(c, LUMA), ym = dot(mean, LUMA);
+    vec3  hue = (c - y) / max(y, 0.12), all = (mean - ym) / max(ym, 0.12);
+    float wide = max(hue.r, max(hue.g, hue.b)) - min(hue.r, min(hue.g, hue.b));
+    hue = mix(all * 0.7, hue, smoothstep(0.04, 0.22, wide));
+    wide = max(hue.r, max(hue.g, hue.b)) - min(hue.r, min(hue.g, hue.b));
+    hue *= min(1.6, mix(0.44, 0.85, light) / max(wide, 1e-3));
+    float tone = light > 0.5 ? mix(0.20, 0.27, y) : mix(0.84, 0.93, smoothstep(0.15, 0.85, y));
+    vec3  to = clamp(tone + hue * tone, 0.0, 1.0), l = to * to;
+    // 7.4 : 1 on the brightest pane there is (in light: on the darkest)
+    float is = dot(l, LUMA), least = 0.665, most = 0.058;
+    if (light > 0.5) return is > most ? sqrt(l * most / is) : to;
+    return is < least ? sqrt(mix(l, vec3(1.0), (least - is) / (1.0 - is))) : to;
+}
 
 void main() {
+    // (a little further apart than they are)
+    vec3 a = texelFetch(lightTex, ivec2(3, 0), 0).rgb, b = texelFetch(lightTex, ivec2(4, 0), 0).rgb, mean = texelFetch(lightTex, ivec2(1, 0), 0).rgb;
+    one = air(max(a - 0.22 * (b - a), 0.0), mean);
+    two = air(max(b + 0.22 * (b - a), 0.0), mean);
     gl_Position = vec4(proj * vec3(pos, 1.0), 1.0);
     v_texcoord  = texcoord;
     ivec2 far   = ivec2(texPx) - 3;
@@ -48,7 +74,7 @@ void main() {
 SProgram g_draw, g_tone;
 
 struct STones {
-    SP<Render::IFramebuffer> pane, ink;
+    SP<Render::IFramebuffer> pane;
     uint64_t                 taken = 0;
     float                    light = -1.0f, white = -1.0f;
 };
@@ -58,12 +84,42 @@ bool compileAll() {
     return compile(g_draw, FRAG, nullptr, VERT) && compile(g_tone, FRAG, "TONE");
 }
 
-// The pane and the light in its type depend on the place on the screen alone
+// The colors of cells which are dyed glass: "#ffb074 #28292b=#ffb074", what the terminal paints
+// and, if that is only a mark, what it stands for
+struct SDyes {
+    std::string          said;
+    std::vector<GLfloat> from, to;
+} g_dyes;
+
+void readDyes() {
+    const auto said = readStringConfig(g_pGlobalState->config.terminalDyes);
+    if (said == g_dyes.said)
+        return;
+    g_dyes = {std::string(said), {}, {}};
+    const auto color = [](const std::string& word, std::vector<GLfloat>& into) {
+        unsigned rgb = 0;
+        if (word.size() != 7 || std::sscanf(word.c_str(), "#%6x", &rgb) != 1)
+            return false;
+        for (const int shift : {16, 8, 0})
+            into.push_back(static_cast<float>(rgb >> shift & 255) / 255.0f);
+        return true;
+    };
+    std::istringstream words(g_dyes.said);
+    for (std::string word; words >> word && g_dyes.from.size() < 48;) {
+        const auto equals = word.find('=');
+        if (!color(word.substr(0, equals), g_dyes.from))
+            continue;
+        if (equals == std::string::npos || !color(word.substr(equals + 1), g_dyes.to))
+            color(word.substr(0, equals), g_dyes.to);
+    }
+}
+
+// The pane depends on the place on the screen alone
 bool tone(STones& tones, const Milk::SWallpaper& wall, const Vector2D& frame, float light, float white) {
     const int width = std::max(static_cast<int>(frame.x) / 8, 1), height = std::max(static_cast<int>(frame.y) / 8, 1);
     if (tones.pane && tones.pane->m_size == Vector2D{width, height} && tones.taken == wall.taken && tones.light == light && tones.white == white)
         return true;
-    if (!allocate(tones.pane, width, height, DRM_FORMAT_ABGR16161616F) || !allocate(tones.ink, width, height, DRM_FORMAT_ABGR16161616F))
+    if (!allocate(tones.pane, width, height, DRM_FORMAT_ABGR16161616F))
         return false;
 
     scissorOff();
@@ -78,13 +134,10 @@ bool tone(STones& tones, const Milk::SWallpaper& wall, const Vector2D& frame, fl
     glUniform1f(g_tone.at("light"), light);
     glUniform2f(g_tone.at("frame"), frame.x, frame.y);
     glUniform4f(g_tone.at("wallMap"), -wall.map.srcX0 / wall.map.fullWidth, -wall.map.srcY0 / wall.map.fullHeight, 1.0f / wall.map.fullWidth, 1.0f / wall.map.fullHeight);
-    for (int ink = 0; ink < 2; ink++) {
-        g_pHyprOpenGL->bindFramebuffer(GL_FRAMEBUFFER, fbId(ink ? tones.ink : tones.pane));
-        bindTexture(0, wall.deep->getTexture());
-        bindTexture(1, wall.light->getTexture());
-        glUniform1i(g_tone.at("ink"), ink);
-        glDrawArrays(GL_TRIANGLE_STRIP, 0, 4);
-    }
+    g_pHyprOpenGL->bindFramebuffer(GL_FRAMEBUFFER, fbId(tones.pane));
+    bindTexture(0, wall.deep->getTexture());
+    bindTexture(1, wall.light->getTexture());
+    glDrawArrays(GL_TRIANGLE_STRIP, 0, 4);
     glBindVertexArray(0);
     g_pHyprRenderer->blend(true);
     tones.taken = wall.taken;
@@ -163,12 +216,12 @@ class CTerminalElement : public IPassElement {
 
             bindTexture(0, data.texture);
             bindTexture(1, tones.pane->getTexture());
-            bindTexture(2, tones.ink->getTexture());
+            bindTexture(2, wall->light->getTexture(), GL_NEAREST);
             bindTexture(3, wall->sharp->getTexture(), GL_LINEAR_MIPMAP_LINEAR);
             g_pHyprOpenGL->setActiveTexture(GL_TEXTURE0);
             glUniform1i(g_draw.at("tex"), 0);
             glUniform1i(g_draw.at("paneTex"), 1);
-            glUniform1i(g_draw.at("inkTex"), 2);
+            glUniform1i(g_draw.at("lightTex"), 2);
             glUniform1i(g_draw.at("wallTex"), 3);
 
             // While it is resized its picture has the old size: that stays as it is, from the corner on.
@@ -191,6 +244,12 @@ class CTerminalElement : public IPassElement {
             glUniform1f(g_draw.at("quiet"), std::clamp((1.0f - data.alpha) * 10.0f, 0.0f, 1.0f));
             glUniform1f(g_draw.at("light"), light);
             glUniform1f(g_draw.at("white"), white);
+            readDyes();
+            glUniform1i(g_draw.at("dyeCount"), static_cast<GLint>(g_dyes.from.size() / 3));
+            if (!g_dyes.from.empty()) {
+                glUniform3fv(g_draw.at("dyes"), static_cast<GLsizei>(g_dyes.from.size() / 3), g_dyes.from.data());
+                glUniform3fv(g_draw.at("dyesTo"), static_cast<GLsizei>(g_dyes.to.size() / 3), g_dyes.to.data());
+            }
             // terminal_ink in scripts/lib.sh
             if (m_dark)
                 glUniform3f(g_draw.at("code"), 0xf1 / 255.0f, 0xf3 / 255.0f, 0xf0 / 255.0f);

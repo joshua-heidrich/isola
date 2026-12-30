@@ -27,6 +27,7 @@
 local STATE = os.getenv("HOME") .. "/.local/state/quickshell/surface-mode"
 local COLORS = os.getenv("HOME") .. "/.local/state/quickshell/colors.json"
 local DESIGN = os.getenv("HOME") .. "/.local/state/quickshell/bar-style"
+local DYES = os.getenv("HOME") .. "/.local/state/theme/terminal-dyes"
 local CRT_STATE = os.getenv("HOME") .. "/.local/state/quickshell/crt-filter"
 local CRT_SHADER = os.getenv("HOME") .. "/.config/hypr/crt.frag"
 
@@ -74,6 +75,7 @@ local GLASS = {
     -- glass (liquid-glass/terminal.frag). They need a ground that lets something through
     -- (surface-set.sh writes kitty's); one that is opaque is drawn as it is
     terminals = "kitty, org.ai.panel",
+    -- terminal_dyes: which cells in them are dyed glass (written by scripts/lib.sh)
     -- What the keys mean to our optics: liquid-glass/Liquid.hpp.
     -- The body: blurred enough to be calm ground for text, clear enough to
     -- know what is behind it
@@ -198,6 +200,10 @@ function surface_apply(mode)
       -- (alpha would make the whole bar layer one)
       look.layers.mask_mode = (look.milk or look.matter) and "alpha" or "contour"
       if look.milk then look.layers.live_resample_fps = 15 end
+    end
+    if look and look.milk then
+      local f = io.open(DYES, "r")
+      if f then look.terminal_dyes = f:read("*l") or ""; f:close() end
     end
     hg.config(look or { enabled = false })
     local dark, light = tints(mode)
