@@ -339,6 +339,14 @@ bool step(SWall& state) {
     if (state.missed) {
         state.share = state.choice = 1.0f;
         state.missed = state.open = false;
+    } else if (state.last == state.since) {
+        // drawn once: another picture, or the same one again
+        if (still < 0.1f) {
+            again(std::chrono::milliseconds(110));
+            return false;
+        }
+        state.share = state.choice = 1.0f;
+        state.open  = false;
     } else if (still < (video ? 0.7f : 0.1f)) {
         const float every = video ? 0.125f : 0.030f, span = std::min(passed, every * 1.5f);
         again(std::chrono::milliseconds(video ? 720 : 110));
