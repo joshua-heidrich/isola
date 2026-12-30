@@ -19,7 +19,9 @@ Flickable {
     readonly property real fullHeight: col.implicitHeight + 2 * margin
 
     width: parent.width
-    height: parent.height
+    // Milk: below the sheet there is room. (What stands outside of it would be missing while the page fades)
+    property real room: 0
+    height: Math.max(parent.height, Math.min(fullHeight, parent.height + room))
     contentWidth: width
     contentHeight: fullHeight
     boundsBehavior: Flickable.StopAtBounds

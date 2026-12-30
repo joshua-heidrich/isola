@@ -366,12 +366,13 @@ ModalSheet {
             width: parent.width - x
             height: parent.height - y
             NetPage {
+                room: Math.max(0, sheet.below - 24)
                 links: sheet.panel.links
                 current: sheet.at === "net"
                 onSpeedtestRequested: { sheet.panel.close(); sheet.panel.speedtestRequested(); }
             }
-            BluetoothPage { links: sheet.panel.links; current: sheet.at === "bt" }
-            SoundPage { devices: sheet.panel.sound; current: sheet.at === "sound" }
+            BluetoothPage { room: Math.max(0, sheet.below - 24); links: sheet.panel.links; current: sheet.at === "bt" }
+            SoundPage { room: Math.max(0, sheet.below - 24); devices: sheet.panel.sound; current: sheet.at === "sound" }
         }
 
         // ---- Appearance: on the left what it will look like ----
@@ -414,6 +415,7 @@ ModalSheet {
             height: parent.height - y
             LookPage {
                 id: look
+                room: Math.max(0, sheet.below - 24)
                 current: sheet.at === "look"
                 onNightlight: sheet.panel.toggleNightlight()
             }
