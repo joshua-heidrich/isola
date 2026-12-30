@@ -41,15 +41,15 @@ case "$mode" in
     # Milk: the plugin draws the terminal itself and reads its type off what kitty painted
     # (liquid-glass/terminal.frag). The less ground, the finer it can tell them apart. Faint
     # and dim type is a step stronger than elsewhere: it has to be read on a calm pane
-    { printf 'background_opacity 0.30\nbackground #%s\nforeground #%s\ndim_opacity 0.72\n' "$(scheme_base)" "$(terminal_ink)"
+    { printf 'background_opacity 0.30\nbackground #%s\nforeground #%s\n' "$(scheme_base)" "$(terminal_ink)"
       # A program that paints its whole page in a color of its own leaves nothing to tell its type
       # by: the grounds of the common ones are let through (neovim, tokyonight, catppuccin, gruvbox,
       # one dark), and the lines they mark (neovim, claude) become a veil. kitty takes seven
       if [ "$(state_get color-scheme dark)" = light ]; then
-        echo 'color8 #6a6f8f'
+        printf 'dim_opacity 0.90\ncolor8 #6a6f8f\n'
         echo 'transparent_background_colors #e0e2ea #e1e2e7 #eff1f5 #fbf1c7 #fafafa #c4c6cd@0.55 #f0f0f0@0.55'
       else
-        echo 'color8 #8289ad'
+        printf 'dim_opacity 0.80\ncolor8 #8289ad\n'
         echo 'transparent_background_colors #14161b #1a1b26 #1e1e2e #282828 #282c34 #2c2e33@0.55 #373737@0.55'
       fi
       echo 'text_fg_override_threshold 3 ratio'

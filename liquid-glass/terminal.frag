@@ -79,17 +79,28 @@ void main() {
         fragColor = vec4(light > 0.5 ? fit(mix(0.115, 0.150, bright) + hue * 0.17) : fit(mix(0.875, 0.945, bright) + hue * 0.30), 1.0);
         return;
     }
-    for (int i = 0; i < 6; i++) sky += behind(vec2(0.1 + 0.16 * float(i), 0.10 + 0.12 * float(i & 1)) * frame) / 6.0;
     wide = mix(wide, mean, mix(0.12, 0.35, light));
     float y   = dot(wide, LUMA), lit = clamp(ym + mix(1.0, 0.5, light) * (y - ym), 0.0, 1.0);
     vec3  own = (wide - y) / max(y, 0.10);
     own *= min(1.0, mix(1.0, 0.42, light) / max(peak(own) + peak(-own), 1e-3));
     if (light < 0.5) {
-        // A dark yellow is olive or brown: the warm light only leans the color of the sky
+        // A dark yellow is olive or brown: the coolest light there is gives the hue, wherever
+        // it shines, and the warm one only leans it
+        float all = 0.0;
+        for (int i = 0; i < 30; i++) {
+            vec3  c = behind(vec2(0.08 + 0.168 * float(i % 6), 0.08 + 0.21 * float(i / 6)) * frame);
+            float h = max(dot(c, LUMA), 0.06), w = 0.02 + max(c.b - 0.55 * c.r - 0.35 * c.g, 0.0) / h;
+            sky += w * c / h; all += w;
+        }
+        sky /= all;
         float ys = dot(sky, LUMA);
         vec3  up = (sky - ys) / max(ys, 0.10);
-        up *= min(1.0, 1.0 / max(peak(up) + peak(-up), 1e-3));
-        own = 0.80 * up + 0.35 * own;
+        float much = peak(up) + peak(-up), full = smoothstep(0.02, 0.20, much);
+        up *= min(1.0, 1.0 / max(much, 1e-3));
+        own = 0.80 * up + 0.27 * own;
+        // (two hues that face each other make a gray)
+        much = peak(own) + peak(-own);
+        own *= max(1.0, 0.75 * full / max(much, 1e-3));
         own.g = min(own.g, max(max(own.r, own.b) - 0.30 * abs(own.r - own.b), up.g));
         own -= dot(own, LUMA);
     }
@@ -202,7 +213,7 @@ void main() {
             vec3  type   = mix(gray, stain, smoothstep(0.05, 0.16, chroma));
             // What was meant to be read can be read. What was meant to be faint may stay so
             float was    = light > 0.5 ? 1.05 / (lum(c) + 0.05) : (lum(c) + 0.05) / 0.052;
-            type = stand(type, on, mix(1.0, 4.6, smoothstep(1.6, 3.0, was)));
+            type = stand(type, on, mix(1.0, light > 0.5 ? 5.4 : 5.1, smoothstep(1.6, 3.0, was)));
             type = mix(type, pane, 0.13 * quiet);
             col  = mix(pane, type, t);
         }
