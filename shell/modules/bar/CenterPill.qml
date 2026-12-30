@@ -10,6 +10,7 @@ import QtQuick
 import Quickshell
 import Quickshell.Services.Pipewire
 import "../../theme"
+import "../../liquid"
 import "../../services"
 import ".."
 
@@ -64,9 +65,18 @@ GroupPill {
     }
 
     // Crossfade stage: the regular segments and the OSD segment stacked,
-    // the stage width eases between the two
+    // the stage width eases between the two. (Milk: one goes, then the other comes, and
+    // what does not fit the pill any more is not left standing beside it)
+    component Turn: Behavior {
+        id: turn
+        SequentialAnimation {
+            PauseAnimation { duration: Theme.milk && turn.targetValue > 0 ? 40 : 0 }
+            NumberAnimation { duration: !Theme.milk ? Theme.animBase : turn.targetValue > 0 ? 110 : 55; easing.type: Easing.OutCubic }
+        }
+    }
     Item {
         id: stage
+        clip: Theme.milk && center.osdMoving
         anchors.verticalCenter: parent.verticalCenter
         width: center.volOsd ? osdSeg.implicitWidth : normalRow.implicitWidth
         height: normalRow.implicitHeight
@@ -76,9 +86,12 @@ GroupPill {
             id: normalRow
             anchors.verticalCenter: parent.verticalCenter
             spacing: 5
-            opacity: center.volOsd ? 0 : 1
+            property real there: center.volOsd ? 0 : 1
+            opacity: !Theme.milk ? there : there > 0 ? 1 : 0
+            layer.enabled: Theme.milk && there > 0 && there < 1     // (the cover: liquid/codefade.frag)
+            layer.effect: CodeFade { strength: normalRow.there; least: 0.5 }
             enabled: !center.volOsd
-            Behavior on opacity { NumberAnimation { duration: Theme.animBase; easing.type: Easing.OutCubic } }
+            Turn on there {}
 
             Seg {
                 id: launchSeg
@@ -118,7 +131,7 @@ GroupPill {
             visible: opacity > 0
             enabled: center.volOsd
             clickable: false
-            Behavior on opacity { NumberAnimation { duration: Theme.animBase; easing.type: Easing.OutCubic } }
+            Turn on opacity {}
             readonly property real v: center.sinkAudio?.volume ?? 0
             readonly property bool m: center.sinkAudio?.muted ?? false
             text: (m ? "󰝟  muted" : "󰕾  " + Math.round(v * 100) + "%")
