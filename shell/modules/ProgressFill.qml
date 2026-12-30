@@ -4,7 +4,8 @@
 // inside the bar. What is still to come keeps a faint tint, the front is a
 // clear edge that lights up towards it, and while work goes on a light runs
 // through the filled part up to that edge. At rest (password, paused) the fill
-// stands still. At the end it runs to the edge and fades. First child of the
+// stands still, and in milk also when nobody has been at the sheet for a while
+// (Theme.attended). At the end it runs to the edge and fades. First child of the
 // surface; all of it is gradients, so nothing has to be clipped.
 // =============================================================================
 import QtQuick
@@ -25,7 +26,7 @@ Rectangle {
     onTargetChanged: if (active) shown = target
     onActiveChanged: shown = active ? target : shown > 0.85 ? 1 : shown
     Component.onCompleted: shown = active ? target : 0
-    Behavior on shown { enabled: fill.visible; NumberAnimation { duration: 900; easing.type: Easing.OutCubic } }
+    Behavior on shown { enabled: fill.visible && Theme.glide; NumberAnimation { duration: 900; easing.type: Easing.OutCubic } }
 
     // How much the edge stands out: not at all when there is none
     property real edge: progress < 0 ? 0 : 1
@@ -76,7 +77,7 @@ Rectangle {
 
         anchors.fill: parent
         radius: fill.radius
-        opacity: fill.moving ? 1 : 0
+        opacity: fill.moving && Theme.glide ? 1 : 0
         visible: opacity > 0
         Behavior on opacity { NumberAnimation { duration: 400; easing.type: Easing.OutCubic } }
         gradient: Gradient {
@@ -87,7 +88,7 @@ Rectangle {
             GradientStop { position: fill.front + fill.px; color: fill.shade(0) }
         }
         SequentialAnimation on t {
-            running: fill.visible && fill.moving
+            running: fill.visible && fill.moving && Theme.glide
             loops: Animation.Infinite
             NumberAnimation { from: 0; to: 1; duration: 1900; easing.type: Easing.InOutSine }
             PauseAnimation { duration: 500 }

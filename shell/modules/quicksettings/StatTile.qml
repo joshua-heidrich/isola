@@ -15,9 +15,10 @@ Plate {
     signal clicked()
 
     property real shown: live ? part : 0
-    // (milk: a whole sheet is drawn for every step, so a trembling of one or two percent just jumps)
+    // (milk: a whole sheet is drawn for every step, so a trembling of one or two percent just jumps,
+    // and so does everything while nobody is there)
     Behavior on shown {
-        enabled: !Theme.milk || Math.abs(targetValue - tile.shown) > 0.025
+        enabled: !Theme.milk || !tile.live || Theme.attended && Math.abs(targetValue - tile.shown) > 0.025
         NumberAnimation { duration: !tile.live ? 0 : Theme.milk ? 280 : 650; easing.type: Easing.OutCubic }
     }
 
@@ -37,7 +38,7 @@ Plate {
             anchors.horizontalCenter: parent.horizontalCenter
             text: tile.value
             color: tile.tone
-            Behavior on color { ColorAnimation { duration: 400; easing.type: Easing.OutCubic } }
+            Behavior on color { enabled: Theme.glide; ColorAnimation { duration: 400; easing.type: Easing.OutCubic } }
             font { family: Theme.headFont; pixelSize: 26; bold: true }
         }
         Text {

@@ -135,7 +135,7 @@ IslandPanel {
                         icon: modelData.icon
                         label: modelData.label
                         load: SystemState[modelData.key]
-                        live: qsPanel.expanded
+                        live: qsPanel.expanded && !qsPanel.sheet      // (hidden behind the sheet it would still draw)
                         onClicked: { qsPanel.close(); qsPanel.activityRequested(modelData.key); }
                     }
                 }

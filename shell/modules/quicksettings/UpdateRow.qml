@@ -83,7 +83,7 @@ ColumnLayout {
                             centerX: 27; centerY: 27; radiusX: 22; radiusY: 22
                             startAngle: 135
                             sweepAngle: 270 * Math.max(0.01, row.upd.ring)
-                            Behavior on sweepAngle { NumberAnimation { duration: 700; easing.type: Easing.OutCubic } }
+                            Behavior on sweepAngle { enabled: Theme.glide; NumberAnimation { duration: 700; easing.type: Easing.OutCubic } }
                         }
                     }
                 }
@@ -103,7 +103,7 @@ ColumnLayout {
                     Behavior on color { ColorAnimation { duration: Theme.animBase; easing.type: Easing.OutCubic } }
                     font { family: Theme.font; pixelSize: glyph ? 20 : 16; bold: true }
                     SequentialAnimation on opacity {
-                        running: row.upd.waiting
+                        running: row.upd.waiting && Theme.glide
                         loops: Animation.Infinite
                         onStopped: ringText.opacity = 1
                         NumberAnimation { to: 0.35; duration: 800; easing.type: Easing.InOutQuad }
