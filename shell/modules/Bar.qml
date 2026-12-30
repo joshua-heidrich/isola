@@ -161,11 +161,14 @@ Scope {
             onLoaded: if (name !== "") bar.registerPill(name, item)
             // Hidden while its island is open: that IS the pill then
             readonly property bool away: name !== "" && bar.hiddenPill === name
-            opacity: away ? 0 : 1
+            opacity: Theme.milk ? there : away ? 0 : 1
             enabled: !(away && Looks.drawn)
             // (two panes of milk on top of each other are not one: the box takes over at once
             // and gives it back at the pace it goes itself)
-            Behavior on opacity { enabled: !(Theme.milk && slot.away); NumberAnimation { duration: Theme.animFast; easing.type: Easing.OutCubic } }
+            property real there: 1
+            onAwayChanged: { back.stop(); if (away) there = 0; else back.start(); }
+            NumberAnimation { id: back; target: slot; property: "there"; to: 1; duration: Theme.animFast; easing.type: Easing.OutCubic }
+            Behavior on opacity { enabled: !Theme.milk; NumberAnimation { duration: Theme.animFast; easing.type: Easing.OutCubic } }
         }
 
         function home(name, r, part) {
