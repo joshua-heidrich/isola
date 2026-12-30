@@ -236,7 +236,7 @@ Scope {
                 property real pictures: island.expanded ? 1 : 0
                 visible: !Theme.milk || there > 0
                 layer.enabled: Theme.milk && there < 1
-                layer.effect: CodeFade { strength: slot.there }
+                layer.effect: CodeFade { strength: slot.there; least: 0.3 }      // (below that it would hide the words of the pill)
                 Behavior on there {
                     SequentialAnimation {
                         PauseAnimation { duration: island.opening ? 12 : 0 }

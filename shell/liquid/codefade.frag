@@ -13,6 +13,5 @@ layout(binding = 1) uniform sampler2D source;
 
 void main() {
     vec4 d = texture(source, qt_TexCoord0);
-    float whole = smoothstep(0.985, 0.996, d.a) * step(least, strength);
-    fragColor = d * mix(strength, 1.0, whole) * qt_Opacity;
+    fragColor = d * mix(strength, step(least, strength), smoothstep(0.985, 0.996, d.a)) * qt_Opacity;
 }
