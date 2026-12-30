@@ -52,6 +52,7 @@ std::array<float, 4> mapOf(const GlassRenderer::SSampleMap& map) {
 
 // The small passes, only around what changed
 bool film(Render::CRenderContext& ctx, const SDraw& data, const CRegion& damage, float scale, float light, float white) {
+    const SCheck check("milk film");
     auto&     f = data.film;
     const int w = static_cast<int>(data.box.w), h = static_cast<int>(data.box.h);
     const auto at = [](int size, int by) { return std::max((size + by - 1) / by, 1); };
@@ -138,6 +139,7 @@ bool film(Render::CRenderContext& ctx, const SDraw& data, const CRegion& damage,
 
 // `source` holds the whole monitor as it is before any window
 void capture(Render::CRenderContext& ctx, const PHLMONITOR& monitor, const SP<Render::IFramebuffer>& source) {
+    const SCheck check("wallpaper");
     auto& state = g_walls[monitor->m_id];
     auto& wall  = state.picture;
     if (!compileAll())
@@ -282,6 +284,7 @@ void forget(MONITORID monitor) {
 }
 
 void soften(Render::CRenderContext& ctx, const SPyramid& pyramid, SP<Render::IFramebuffer>& deep, const SP<Render::IFramebuffer>& caller) {
+    const SCheck check("soften");
     const auto& from = pyramid.steps[3];
     if (!from || !from->getTexture() || !compileAll())
         return;
@@ -351,6 +354,7 @@ CBox sampleBox(PHLMONITOR monitor, const CBox& behind) {
 }
 
 bool draw(Render::CRenderContext& ctx, const SDraw& data, const SResolveContext& settings) {
+    const SCheck check("milk");
     if (!data.target || !data.drawn || !data.drawn->getTexture() || !compileAll())
         return false;
     const auto monitor = ctx.m_data.pMonitor.lock();

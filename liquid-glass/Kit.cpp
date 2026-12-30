@@ -73,4 +73,13 @@ bool allocate(SP<Render::IFramebuffer>& framebuffer, int width, int height, DRMF
     return true;
 }
 
+#ifdef ISOLA_GL_CHECK
+static void drain(const char* where, const char* when) {
+    for (GLenum error = glGetError(); error != GL_NO_ERROR; error = glGetError())
+        Log::logger->log(Log::ERR, std::format("[hyprglass] GLCHECK {} {}: 0x{:x}", when, where, static_cast<unsigned>(error)));
+}
+SCheck::SCheck(const char* name) : where(name) { drain(where, "before"); }
+SCheck::~SCheck() { drain(where, "in"); }
+#endif
+
 } // namespace Liquid::Kit

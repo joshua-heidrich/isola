@@ -1145,7 +1145,15 @@ diff --git a/src/main.cpp b/src/main.cpp
      // the failure notification waits for the config: see notifyRenderPassAddHookFailure()
      g_pGlobalState->renderPassAddSymbolFound = renderPassAddAddress != nullptr;
  
-@@ -1151,6 +1195,11 @@ APICALL EXPORT void PLUGIN_EXIT() {
+@@ -1131,6 +1175,7 @@ APICALL EXPORT void PLUGIN_EXIT() {
+     pass.removeAllOfType("CGlassSubsurfacePassElement");
+     pass.removeAllOfType("CGlassSubsurfaceCompositeElement");
+     pass.removeAllOfType("CGlassSnapshotElement");
++    pass.removeAllOfType("CGlassWallpaperElement");
+     g_pGlobalState->backgroundSnapshots.clear();
+ 
+     Diagnostics::shutdown();
+@@ -1151,6 +1196,11 @@ APICALL EXPORT void PLUGIN_EXIT() {
          g_pGlobalState->renderPassAddHook = nullptr;
      }
  

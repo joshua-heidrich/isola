@@ -87,6 +87,7 @@ bool enabled() {
 
 void buildPyramid(Render::CRenderContext& ctx, const SP<Render::IFramebuffer>& sample, const GlassRenderer::SSampleMap& map, SPyramid& pyramid, float spread,
                   const SP<Render::IFramebuffer>& source, const SP<Render::IFramebuffer>& caller) {
+    const SCheck check("pyramid");
     if (!sample || !sample->getTexture() || !source || !caller || !compileAll())
         return;
 
@@ -153,6 +154,7 @@ void buildPyramid(Render::CRenderContext& ctx, const SP<Render::IFramebuffer>& s
 }
 
 bool draw(Render::CRenderContext& ctx, const SDraw& data, const GlassRenderer::SSampleMap& map, const SResolveContext& settings) {
+    const SCheck check("pane");
     if (!data.sample || !data.sample->getTexture() || !data.pyramid || !data.pyramid->ready() || !data.target || !compileAll())
         return false;
 
@@ -326,6 +328,7 @@ CBox workBox(const CRegion& parts, const CBox& box) {
 }
 
 bool solve(Render::CRenderContext& ctx, const SMatterDraw& data, const CRegion& damage, float scale, float white) {
+    const SCheck check("solve");
     const CBox box   = workBox(data.parts, data.box);
     const bool moved = box != g_work.box || !sameRegion(data.parts, g_work.parts);
     if (!moved && !data.changed && g_work.owner == data.owner && g_work.fade == data.alpha && g_work.white == white)
@@ -506,6 +509,7 @@ bool solve(Render::CRenderContext& ctx, const SMatterDraw& data, const CRegion& 
 // What the desk gives to all of the layer, before it is drawn
 bool breathe(Render::CRenderContext& ctx, const SMatterDraw& data, const CRegion& damage, const Vector2D& uvOffset, const Vector2D& uvScale, const std::array<float, 4>& valid, float scale,
              float light, float white) {
+    const SCheck check("air");
     const int w = static_cast<int>(data.box.w), h = static_cast<int>(data.box.h);
     if (!allocate(g_work.air[0], 3, 1, DRM_FORMAT_ABGR16161616F) || !allocate(g_work.air[1], (w + 7) / 8, (h + 7) / 8, DRM_FORMAT_ABGR16161616F) ||
         !allocate(g_work.air[2], (w + 3) / 4, (h + 3) / 4, DRM_FORMAT_ABGR16161616F))
@@ -577,6 +581,7 @@ bool restless() {
 }
 
 bool drawMatter(Render::CRenderContext& ctx, const SMatterDraw& data, const GlassRenderer::SSampleMap& map, const SResolveContext& settings) {
+    const SCheck check("matter");
     if (!data.sample || !data.sample->getTexture() || !data.pyramid || !data.pyramid->ready() || !data.target || !data.drawn || data.parts.empty() ||
         !compile(g_field, FIELD_FRAG, nullptr) || !compile(g_tiles, FIELD_FRAG, nullptr, TILES_VERT) || !compile(g_matter, MATTER_FRAG, nullptr) || !compile(g_air, AIR_FRAG, nullptr))
         return false;
@@ -691,12 +696,17 @@ bool drawMatter(Render::CRenderContext& ctx, const SMatterDraw& data, const Glas
 }
 
 void destroy() {
+    const SCheck check("destroy");
+    // textures and framebuffers are given back to the context they came from
+    if (g_pHyprOpenGL)
+        g_pHyprOpenGL->makeEGLCurrent();
     for (auto* program : {&g_pyramid, &g_window, &g_layer, &g_field, &g_tiles, &g_air, &g_matter}) {
         if (program->shader)
             program->shader->destroy();
         *program = {};
     }
     g_work = {};
+    g_waves.clear();
     Milk::destroy();
 }
 

@@ -45,6 +45,18 @@ void bindTexture(int unit, const SP<Render::ITexture>& texture, GLint minFilter 
 // Makes it that size and format; false when it cannot be had. New ones are empty
 bool allocate(SP<Render::IFramebuffer>& framebuffer, int width, int height, DRMFormat format);
 
+// Test builds (-DISOLA_GL_CHECK) log every GL error of the scope it stands in. The driver
+// waits for an answer, so ordinary builds have none of it
+struct SCheck {
+#ifdef ISOLA_GL_CHECK
+    const char* where;
+    explicit SCheck(const char* name);
+    ~SCheck();
+#else
+    explicit SCheck(const char*) {}
+#endif
+};
+
 // Projection of a pass over a whole framebuffer
 inline constexpr std::array<float, 9> FULLSCREEN = {2.0f, 0.0f, 0.0f, 0.0f, 2.0f, 0.0f, -1.0f, -1.0f, 1.0f};
 
