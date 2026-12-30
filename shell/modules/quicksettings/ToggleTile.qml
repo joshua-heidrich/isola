@@ -22,7 +22,9 @@ Plate {
     implicitHeight: Theme.liquid ? 88 : Theme.milk ? 84 : 74
     radius: Theme.cardRadius
     color: on && !Theme.milk ? tone : Theme.card
-    Opening { on: tile.on; color: tile.tone; from: 0.40 * tile.height }
+    Opening { id: opening; on: tile.on; color: tile.tone; from: 0.40 * tile.height }
+    // (milk: written in full as long as there is clear glass below it, and only then paler again)
+    readonly property bool inked: Theme.milk ? on || opening.way > 0.2 : on
     Behavior on color { ColorAnimation { duration: Theme.animBase; easing.type: Easing.OutCubic } }
     scale: area.pressed ? 0.94 : 1
     Behavior on scale { Spring { kind: "press" } }
@@ -52,7 +54,7 @@ Plate {
                 colorizationColor: Qt.rgba(glyph.color.r, glyph.color.g, glyph.color.b, 1)
                 opacity: glyph.color.a
             }
-            color: tile.on ? Theme.accentFg : Theme.idle
+            color: tile.inked ? Theme.accentFg : Theme.idle
             Behavior on color { ColorAnimation { duration: Theme.animBase; easing.type: Easing.OutCubic } }
             font { family: Theme.font; pixelSize: Theme.liquid ? 46 : Theme.milk ? 28 : 24 }
             SequentialAnimation {
@@ -64,7 +66,7 @@ Plate {
         Text {
             anchors.horizontalCenter: parent.horizontalCenter
             text: tile.label
-            color: tile.on ? Theme.accentFg : tile.glyphic ? Theme.text : Theme.textDim
+            color: tile.inked ? Theme.accentFg : tile.glyphic ? Theme.text : Theme.textDim
             Behavior on color { ColorAnimation { duration: Theme.animBase; easing.type: Easing.OutCubic } }
             font { family: Theme.eyebrowFont; pixelSize: Theme.fontEyebrow; bold: tile.on || tile.glyphic }
         }

@@ -51,7 +51,8 @@ Plate {
         opacity: seg.index >= 0 ? 1 : 0
         Behavior on x { enabled: thumb.glides && !Theme.milk; Spring { kind: "snappy" } }
         Behavior on opacity { NumberAnimation { duration: Theme.animBase; easing.type: Easing.OutCubic } }
-        HoverGlow { watch: seg; onAccent: !seg.quiet; reach: 150 }
+        // (milk: that of the whole pill lies below it already, and type on two of them is not read)
+        HoverGlow { watch: seg; onAccent: !seg.quiet; reach: 150; active: !Theme.milk }
         // Glass: no capsule, a stroke of glass under the choice
         Underline { host: thumb; tone: seg.quiet ? Theme.text : Theme.accent; reach: 0.34 * thumb.width }
     }
