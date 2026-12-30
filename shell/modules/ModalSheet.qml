@@ -74,12 +74,15 @@ PanelWindow {
 
         Rectangle {
             anchors.centerIn: parent
-            anchors.verticalCenterOffset: Theme.milk ? modal.unit * (modal.top + (modal.sheetHeight - modal.roomY) / 2) : 0
+            // (from the height it has right now: from the one it is going to have, its upper end would jump)
+            readonly property real begin: (modal.low ? 0.42 * (modal.roomY - height + 2 * modal.headroom) : 124) - modal.headroom
+            anchors.verticalCenterOffset: Theme.milk ? modal.unit * (begin + (height - modal.roomY) / 2) : 0
             width: modal.sheetWidth
             height: modal.sheetHeight
             // Only once it is open: the window gets its real size a moment
             // after it appears, and the sheet must not grow into that
-            Behavior on height { enabled: surface.opacity === 1; Spring { kind: "sheet" } }
+            // (milk is opaque from the first frame on: there it is open once what is on it has come)
+            Behavior on height { enabled: Theme.milk ? modal.open && way.words === 1 : surface.opacity === 1; Spring { kind: "sheet" } }
             radius: Theme.islandRadius
             color: Looks.current?.panel || Theme.milk ? "transparent" : Theme.sheetBg
             clip: !Theme.milk
