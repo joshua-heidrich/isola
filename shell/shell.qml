@@ -106,7 +106,8 @@ ShellRoot {
         overlayOpen: root.islandOpen
         readonly property bool modalOpen: monitor.shown || shortcuts.shown || speedTest.shown || softwareUpdate.shown || wallpaperPicker.shown
             || (quickSettings.shown && quickSettings.sheet)
-        coveredBySheet: Theme.milk && modalOpen
+        // (with a second screen the sheet may stand on that one)
+        coveredBySheet: Theme.milk && modalOpen && Quickshell.screens.length === 1
         sheetOpen: !Theme.liquid && modalOpen
             || powerConfirm.action !== "" || (authPrompt.active && !authPrompt.inSheet)
         notifStore: notifStore
