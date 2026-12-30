@@ -15,14 +15,14 @@ Item {
         anchors { left: parent.left; right: parent.right; verticalCenter: parent.verticalCenter }
         height: Theme.liquid ? 2 : parent.height
         radius: 4
-        color: Theme.trace(Theme.text, 0.10)
+        color: Theme.milk ? Theme.chip : Theme.trace(Theme.text, 0.10)
     }
     Plate {
         kind: "fill"
         width: Math.max(parent.height, parent.width * Math.max(0, Math.min(1, meter.frac)))
         height: parent.height
         radius: 4
-        color: meter.fill
+        color: Theme.milk ? Theme.window(meter.fill) : meter.fill
         Behavior on width { enabled: Theme.glide; NumberAnimation { duration: 450; easing.type: Easing.OutCubic } }
         Behavior on color { enabled: Theme.glide; ColorAnimation { duration: 300; easing.type: Easing.OutCubic } }
     }

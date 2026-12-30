@@ -54,7 +54,7 @@ ColumnLayout {
                     width: 46
                     height: 46
                     radius: Theme.corner(23)
-                    color: row.upd.fillTone
+                    color: Theme.milk ? "transparent" : row.upd.fillTone
                     opacity: row.upd.fillActive ? 1 : 0
                     scale: row.upd.fillActive ? 1 : 0.8
                     Behavior on color { ColorAnimation { duration: 400; easing.type: Easing.OutCubic } }

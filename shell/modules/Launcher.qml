@@ -337,7 +337,11 @@ IslandPanel {
             Layout.fillWidth: true
             implicitHeight: Theme.liquid ? 92 : 52
             radius: Theme.pill
-            color: Theme.veil(Theme.textDim, 0.10)
+            // Milk: what is written stands on clear glass
+            readonly property bool written: Theme.milk && input.text !== ""
+            id: field
+            color: written ? Theme.fill : Theme.veil(Theme.textDim, 0.10)
+            Behavior on color { enabled: Theme.milk; ColorAnimation { duration: Theme.animBase; easing.type: Easing.OutCubic } }
 
         RowLayout {
             anchors.fill: parent
@@ -348,7 +352,7 @@ IslandPanel {
             Text {
                 text: launcher.mode === "clipboard" ? "󱉫"
                     : (launcher.aiActive ? "󰚩" : "󰍉")
-                color: launcher.aiActive ? Theme.accent : Theme.textDim
+                color: field.written ? Theme.onDye : launcher.aiActive ? Theme.accent : Theme.textDim
                 Behavior on color { ColorAnimation { duration: Theme.animBase; easing.type: Easing.OutCubic } }
                 font.pixelSize: Theme.liquid ? 40 : 22
                 font.family: Theme.font
@@ -362,7 +366,7 @@ IslandPanel {
                     ? "Search clipboard…"
                     : Settings.ai ? "Search apps or ask AI…" : "Search apps…"
                 placeholderTextColor: Theme.textDim
-                color: Theme.text
+                color: field.written ? Theme.onDye : Theme.text
                 font.pixelSize: Theme.liquid ? 40 : 18
                 font.family: Theme.font
                 focus: true

@@ -60,6 +60,7 @@ ColumnLayout {
             unitBase: chart.unitBase
             capacity: chart.capacity
             lineWidth: 3
+            open: Theme.milk
         }
     }
 

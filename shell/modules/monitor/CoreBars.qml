@@ -97,14 +97,14 @@ ColumnLayout {
                                     anchors { top: parent.top; bottom: parent.bottom; horizontalCenter: parent.horizontalCenter }
                                     width: Theme.liquid ? 2 : parent.width
                                     radius: width / 2
-                                    color: Theme.trace(Theme.text, 0.07)
+                                    color: Theme.milk ? Theme.chip : Theme.trace(Theme.text, 0.07)
                                 }
                                 Rectangle {
                                     id: level
                                     anchors { left: parent.left; right: parent.right; bottom: parent.bottom }
                                     height: parent.width + (parent.height - parent.width) * thread.v
                                     radius: width / 2
-                                    color: Theme.trace(Theme.accent, 0.55 + 0.45 * Math.sqrt(thread.v))
+                                    color: Theme.milk ? Theme.fill : Theme.trace(Theme.accent, 0.55 + 0.45 * Math.sqrt(thread.v))
                                     // (milk: a whole sheet is drawn for every step, so trembling just jumps)
                                     Behavior on height {
                                         enabled: !Theme.milk || Theme.attended && Math.abs(targetValue - level.height) > 9

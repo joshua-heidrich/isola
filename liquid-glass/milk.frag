@@ -438,7 +438,9 @@ vec3 through(vec3 q, float low, vec2 at, float above) {
     vec2  to = abs(at + slope * BENDS * scale);
     to = frame - 1.0 - abs(frame - 1.0 - to);
     // Under type the picture goes out of focus, the closer the more: nothing there is as small as a letter
-    float frost = FROST * smoothstep(0.0, 0.13, texture(farTex, v_texcoord).r);
+    // (a large sign needs none of it, and a halo is all it would do there)
+    vec4  type  = texture(farTex, v_texcoord);
+    float frost = FROST * smoothstep(0.0, 0.13, type.r - type.a);
     float lod   = mix(0.8, 5.6, frost);
     vec2  wide  = vec2(0.45, 0.2) * exp2(lod) * step(1.0, lod) / frame, uv = to / frame;
     vec3  seen  = vec3(0.0);
@@ -616,9 +618,9 @@ void main() {
     line = max(line, lean);
     // type on a dyed chip: in the dark that is a light glass, and the ink on it dark, whatever it is painted in
     // (measured by the type itself: where both fade in together it is dark from the start, and never white first)
-    float inked = (1.0 - light) * smoothstep(0.35, 0.65, c.dyed / clamp(most, 0.10, 1.0)) * (1.0 - large);
-    line *= 1.0 - inked; lean *= 1.0 - inked; loud *= 1.0 - inked;
-    dye = mix(dye, vec3(1.0), max(large, line * (1.0 - lean)));
+    float onDye = smoothstep(0.35, 0.65, c.dyed / clamp(most, 0.10, 1.0)), inked = (1.0 - light) * onDye;
+    dye = mix(dye, vec3(1.0), max(max(large, line * (1.0 - lean)), special * onDye));
+    line *= 1.0 - onDye; lean *= 1.0 - onDye; loud *= 1.0 - onDye; large *= 1.0 - onDye;
 
     // ---- the shadow ----
     float shade = pow(fallen, 1.4) * mix(0.62, 0.30, light) * (1.0 - c.pane);

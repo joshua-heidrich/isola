@@ -242,6 +242,9 @@ Singleton {
         if (milk && at < 1) return at < 0.5 ? type(warm, 1) : type(Qt.color("#ff8a2b"), 1);
         return at !== undefined ? glass(status(at)) : action === "logout" ? accent : text;
     }
+    // Milk: the sign itself, and the disc behind it. To lock is not to leave: that one is not tinted
+    function exitSign(action) { return action === "lock" ? figure : loud(leaving(action)); }
+    function exitDisc(action) { return action === "lock" ? open : says(leaving(action)); }
 
     // Surface of the cards and quiet buttons in the quick settings: a deeper
     // shade of the accent, laid on thinly. A light gray (textDim) over the

@@ -29,9 +29,9 @@ Item {
     // both edges
     readonly property string line: {
         if (n < 2 || width <= 0) return "";
-        const p = [{ x: 0, y: py(0) }];
+        const edge = Theme.milk ? 16 : 0, p = [{ x: edge, y: py(0) }];
         for (let i = 0; i < n; i++) p.push({ x: px(i), y: py(i) });
-        p.push({ x: width, y: py(n - 1) });
+        p.push({ x: width - edge, y: py(n - 1) });
         let d = "M " + p[0].x + " " + p[0].y;
         for (let i = 0; i < p.length - 1; i++) {
             const a = p[Math.max(0, i - 1)], b = p[i], c = p[i + 1], e = p[Math.min(p.length - 1, i + 2)];
@@ -41,6 +41,13 @@ Item {
         return d;
     }
     readonly property int floor: lineTop + swing + 26
+    // Around the area under it. A window has round corners
+    readonly property string foot: {
+        const w = width, r = 16, l = py(n - 1), f = py(0);
+        return !Theme.milk ? " L " + w + " " + floor + " L 0 " + floor + " Z"
+            : " Q " + w + " " + l + " " + w + " " + (l + r) + " L " + w + " " + (floor - r) + " Q " + w + " " + floor + " " + (w - r) + " " + floor
+            + " L " + r + " " + floor + " Q 0 " + floor + " 0 " + (floor - r) + " L 0 " + (f + r) + " Q 0 " + f + " " + r + " " + f + " Z";
+    }
 
     implicitHeight: floor + (wet ? 26 : 0)
 
@@ -56,18 +63,21 @@ Item {
             width: strip.width
             height: strip.floor
             preferredRendererType: Shape.CurveRenderer
+            LinearGradient {
+                id: fade
+                x1: 0; y1: strip.lineTop; x2: 0; y2: strip.floor
+                GradientStop { position: 0; color: Theme.liquid ? Theme.fog(Theme.solidAccent, 1) : Theme.trace(Theme.accent, 0.26) }
+                GradientStop { position: 1; color: Theme.liquid ? Theme.fog(Theme.solidAccent, 0) : Theme.trace(Theme.accent, 0) }
+            }
             ShapePath {
                 strokeColor: "transparent"
                 strokeWidth: -1
-                fillGradient: LinearGradient {
-                    x1: 0; y1: strip.lineTop; x2: 0; y2: strip.floor
-                    GradientStop { position: 0; color: Theme.liquid ? Theme.fog(Theme.solidAccent, 1) : Theme.trace(Theme.accent, Theme.milk ? 0.08 : 0.26) }
-                    GradientStop { position: 1; color: Theme.liquid ? Theme.fog(Theme.solidAccent, 0) : Theme.trace(Theme.accent, 0) }
-                }
-                PathSvg { path: strip.line === "" ? "" : strip.line + " L " + strip.width + " " + strip.floor + " L 0 " + strip.floor + " Z" }
+                fillColor: Theme.fill
+                fillGradient: Theme.milk ? null : fade      // (milk: the area is a window, its edge the line)
+                PathSvg { path: strip.line === "" ? "" : strip.line + strip.foot }
             }
             ShapePath {
-                strokeColor: Theme.accent
+                strokeColor: Theme.milk ? "transparent" : Theme.accent
                 strokeWidth: Theme.liquid ? 6 : 3
                 fillColor: "transparent"
                 capStyle: ShapePath.RoundCap

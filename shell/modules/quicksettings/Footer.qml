@@ -89,13 +89,33 @@ RowLayout {
         Layout.preferredHeight: Theme.milk ? 56 : 52
         Repeater {
             model: [["󰌾", "lock"], ["󰗽", "logout"], ["󰤄", "suspend"], ["󰜉", "reboot"], ["󰐥", "poweroff"]]
-            IconSeg {
+            Loader {
                 required property var modelData
-                width: exits.each
-                icon: modelData[0]
-                idleColor: Theme.milk ? Theme.blend(Theme.text, litColor, Theme.lightBase ? 0.4 : 0.65) : Theme.text
-                litColor: Theme.milk ? Theme.leaving(modelData[1]) : Theme.text
-                onClicked: footer.power(modelData[1])
+                sourceComponent: Theme.milk ? disc : bare
+                Component {
+                    id: bare
+                    IconSeg {
+                        width: exits.each; height: exits.height
+                        icon: modelData[0]
+                        onClicked: footer.power(modelData[1])
+                    }
+                }
+                Component {
+                    id: disc
+                    Item {
+                        width: exits.each; height: exits.height
+                        ExitSign {
+                            anchors.centerIn: parent
+                            width: 60
+                            action: modelData[1]
+                            icon: modelData[0]
+                            hot: over.containsMouse
+                            scale: over.pressed ? 0.9 : over.containsMouse ? 1.08 : 1
+                            Behavior on scale { Spring { kind: "press" } }
+                        }
+                        MouseArea { id: over; anchors.fill: parent; hoverEnabled: true; onClicked: footer.power(modelData[1]) }
+                    }
+                }
             }
         }
     }

@@ -14,13 +14,14 @@ Plate {
     property string label: ""
     property string logo: ""            // an SVG instead of the glyph
     property bool on: false
+    property color tone: Theme.fill     // what it is made of while on
     signal clicked()
 
     Layout.fillWidth: true
     Layout.preferredWidth: 1
     implicitHeight: Theme.liquid ? 88 : Theme.milk ? 84 : 74
     radius: Theme.cardRadius
-    color: on ? Theme.fill : Theme.card
+    color: on ? tone : Theme.card
     Behavior on color { ColorAnimation { duration: Theme.animBase; easing.type: Easing.OutCubic } }
     scale: area.pressed ? 0.94 : 1
     Behavior on scale { Spring { kind: "press" } }

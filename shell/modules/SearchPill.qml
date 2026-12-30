@@ -26,7 +26,9 @@ Plate {
     implicitWidth: 480
     implicitHeight: 56
     radius: Theme.pill
-    color: input.activeFocus
+    // Milk: what is written stands on clear glass
+    readonly property bool written: Theme.milk && input.text !== ""
+    color: written ? Theme.fill : input.activeFocus
         ? Theme.veil(Theme.text, 0.12)
         : Theme.veil(Theme.text, 0.07)
     Behavior on color { ColorAnimation { duration: Theme.animBase; easing.type: Easing.OutCubic } }
@@ -41,7 +43,7 @@ Plate {
 
         Text {
             text: "󰍉"
-            color: input.activeFocus || input.text !== "" ? Theme.accent : Theme.textDim
+            color: pill.written ? Theme.onDye : input.activeFocus || input.text !== "" ? Theme.accent : Theme.textDim
             Behavior on color { ColorAnimation { duration: Theme.animBase; easing.type: Easing.OutCubic } }
             font { family: Theme.font; pixelSize: Theme.islandFontSize + 2 }
         }
@@ -62,7 +64,7 @@ Plate {
             background: null
             placeholderText: pill.placeholder
             placeholderTextColor: Theme.textDim
-            color: Theme.text
+            color: pill.written ? Theme.onDye : Theme.text
             font { family: Theme.font; pixelSize: Theme.fontBody }
             Keys.onPressed: ev => pill.keyPressed(ev)
         }
@@ -70,7 +72,7 @@ Plate {
         Text {
             id: clearIcon
             text: "󰅖"
-            color: Theme.textDim
+            color: pill.written ? Theme.onDye : Theme.textDim
             opacity: input.text !== "" ? 1 : 0
             Behavior on opacity { NumberAnimation { duration: Theme.animFast; easing.type: Easing.OutCubic } }
             font { family: Theme.font; pixelSize: Theme.fontBody }

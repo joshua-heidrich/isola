@@ -45,6 +45,10 @@ if [[ -n "$HEX" ]]; then
   matugen color hex "$HEX" -m "$MODE" -q "${SCHEME[@]}" || true
 fi
 
+# In the default look red says stop. For an accent as red as that the palette
+# also names the next strong color of the wallpaper (Theme.qml, ownAccent)
+"$HOME/.config/isola/scripts/accent-next.py" "$WALL" "$MODE" || true
+
 # Apply the palette to all components (Hyprland borders, hyprglass tint,
 # kitty, hyprlock, btop, Discord, GTK)
 "$HOME/.config/isola/scripts/theme-apply.sh" || true

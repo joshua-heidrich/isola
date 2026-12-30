@@ -27,6 +27,8 @@ Item {
     property bool flow: !Theme.milk
     property color stroke: Theme.accent
     property real lineWidth: 2.5
+    // Milk: the area under the line is clear glass, and its edge the line
+    property bool open: false
 
     // The round maximum the data asks for, and the one drawn right now
     readonly property real targetMax: {
@@ -39,7 +41,7 @@ Item {
 
     // Vertical mapping shared with the chart grid: the line stays inside
     readonly property real padTop: lineWidth + 1
-    readonly property real padBottom: lineWidth / 2 + 1
+    readonly property real padBottom: open ? 6 : lineWidth / 2 + 1     // (nothing is a thin strip, not nothing)
     function yAt(frac) { return height - padBottom - (height - padTop - padBottom) * Math.min(1, Math.max(0, frac)); }
 
     readonly property real dx: width / Math.max(1, capacity - 2)
@@ -78,6 +80,12 @@ Item {
         sourceComponent: Shape {
             id: shape
             preferredRendererType: Shape.CurveRenderer
+            LinearGradient {
+                id: fade
+                y2: spark.height
+                GradientStop { position: 0; color: Qt.alpha(spark.stroke, 0.26 * spark.stroke.a) }
+                GradientStop { position: 1; color: Qt.alpha(spark.stroke, 0) }
+            }
             // The curve, and with `closed` the area under it
             function trace(vals, closed) {
                 if (vals.length < 2 || width <= 0) return "";
@@ -111,16 +119,13 @@ Item {
             ShapePath {
                 strokeColor: "transparent"
                 strokeWidth: -1
-                fillGradient: LinearGradient {
-                    y2: spark.height
-                    GradientStop { position: 0; color: Qt.alpha(spark.stroke, 0.26 * spark.stroke.a) }
-                    GradientStop { position: 1; color: Qt.alpha(spark.stroke, 0) }
-                }
+                fillColor: Theme.window(spark.stroke)
+                fillGradient: spark.open ? null : fade
                 PathSvg { path: shape.trace(spark.values, true) }
             }
             ShapePath {
-                strokeColor: spark.stroke
-                strokeWidth: spark.lineWidth
+                strokeColor: spark.open ? "transparent" : spark.stroke
+                strokeWidth: spark.open ? -1 : spark.lineWidth
                 fillColor: "transparent"
                 capStyle: ShapePath.RoundCap
                 joinStyle: ShapePath.RoundJoin

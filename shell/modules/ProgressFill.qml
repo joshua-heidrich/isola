@@ -45,7 +45,21 @@ Rectangle {
     visible: opacity > 0
     Behavior on opacity { NumberAnimation { duration: fill.active ? 300 : 700; easing.type: Easing.InOutCubic } }
 
-    gradient: Gradient {
+    // Milk: up to where the work is the surface is a window. Whatever is written there turns to ink by
+    // itself (milk.frag)
+    color: "transparent"
+    Item {
+        visible: Theme.milk
+        width: fill.width * fill.front; height: fill.height
+        clip: true
+        Rectangle {
+            width: fill.width; height: fill.height; radius: fill.radius
+            color: Qt.colorEqual(fill.tone, Theme.accent) ? Theme.fill : Theme.says(fill.tone)
+        }
+    }
+    gradient: Theme.milk ? null : shading
+    Gradient {
+        id: shading
         orientation: Gradient.Horizontal
         GradientStop { position: 0; color: fill.shade(0.32) }
         GradientStop { position: Math.min(fill.lip, fill.front - fill.px / 2); color: fill.shade(0.36) }
@@ -78,7 +92,7 @@ Rectangle {
         anchors.fill: parent
         radius: fill.radius
         opacity: fill.moving && Theme.glide ? 1 : 0
-        visible: opacity > 0
+        visible: opacity > 0 && !Theme.milk
         Behavior on opacity { NumberAnimation { duration: 400; easing.type: Easing.OutCubic } }
         gradient: Gradient {
             orientation: Gradient.Horizontal

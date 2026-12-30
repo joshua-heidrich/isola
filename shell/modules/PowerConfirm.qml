@@ -116,26 +116,34 @@ Scope {
                         id: milk
                         transform: Translate { y: 16 * way.lift }
                         // (still what it was while it leaves)
-                        readonly property color tone: pc.shown === "lock" ? Theme.figure : Theme.loud(Theme.leaving(pc.shown))
                         readonly property bool noted: pc.shown === "reboot" && pc.restartNote !== ""
-                        readonly property real all: sign.height + 72 + word.height + 38 + hint.height + (noted ? 24 + note.height : 0)
+                        readonly property real all: face0 + 72 + word.height + 38 + hint.height + (noted ? 24 + note.height : 0)
+                        readonly property real face0: Theme.lightBase ? 340 : sign.height     // what stands above the word
                         function mid(w) { return Math.round((width - w) / 2 * Screen.devicePixelRatio) / Screen.devicePixelRatio; }
                         Item {
                             id: spot
                             anchors.horizontalCenter: parent.horizontalCenter
-                            y: Math.round((parent.height - milk.all) / 2 - (260 - sign.height) / 2)
+                            y: Math.round((parent.height - milk.all) / 2 - (260 - milk.face0) / 2)
                             width: 260; height: 260
                             scale: 0.6
                             Component.onCompleted: scale = 1
                             Behavior on scale { Spring { kind: "sheet" } }
                             TextMetrics { id: size; font { family: Theme.font; pixelSize: 200 } text: pc.shownAction.icon }
+                            // In the light the color is behind the sign (ExitSign.qml)
+                            Rectangle {
+                                visible: Theme.lightBase
+                                anchors.centerIn: parent
+                                width: 340; height: 340; radius: 170
+                                color: Theme.exitDisc(pc.shown)
+                                scale: sign.scale
+                            }
                             InkText {
                                 id: sign
                                 anchors.centerIn: parent
                                 // As high as the others, however the font drew it
                                 text: pc.shownAction.icon
-                                color: milk.tone
-                                font.pixelSize: Math.round(260 * 200 / Math.max(1, size.tightBoundingRect.height, size.tightBoundingRect.width))
+                                color: Theme.exitSign(pc.shown)
+                                font.pixelSize: Math.round((Theme.lightBase ? 170 : 260) * 200 / Math.max(1, size.tightBoundingRect.height, size.tightBoundingRect.width))
                                 scale: (over.pressed ? 0.93 : over.containsMouse ? 1.07 : 1)
                                 Behavior on scale { Spring { kind: "press" } }
                             }
@@ -143,9 +151,9 @@ Scope {
                         }
                         InkText {
                             id: word
-                            x: milk.mid(width); y: spot.y + 130 + sign.height / 2 + 72
+                            x: milk.mid(width); y: spot.y + 130 + milk.face0 / 2 + 72
                             text: ({ lock: "Lock", logout: "Log out", suspend: "Sleep", reboot: "Restart", poweroff: "Power off" })[pc.shown] ?? ""
-                            color: pc.shown === "lock" ? Theme.headline : Theme.lean(Theme.leaving(pc.shown))
+                            color: pc.shown === "lock" || Theme.lightBase ? Theme.headline : Theme.lean(Theme.leaving(pc.shown))
                             font { family: Theme.headFont; pixelSize: 68; bold: true }
                         }
                         InkText {

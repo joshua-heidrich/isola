@@ -152,7 +152,7 @@ ModalSheet {
                 y: stay.implicitHeight + sheet.gap
                 Column {
                     Pair {
-                        ToggleTile { icon: "󰔎"; label: "Night light"; on: SystemState.nightlightOn; onClicked: sheet.panel.toggleNightlight() }
+                        ToggleTile { icon: "󰔎"; label: "Night light"; tone: Theme.says(Theme.warm); on: SystemState.nightlightOn; onClicked: sheet.panel.toggleNightlight() }
                         ToggleTile { icon: "󰅶"; label: "Caffeine"; on: SystemState.caffeineOn; onClicked: sheet.panel.toggleCaffeine() }
                     }
                     Pair {

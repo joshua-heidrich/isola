@@ -49,19 +49,11 @@ WIFI = "M2.6 9.6 C8 4 16 4 21.4 9.6 M6.2 13.6 C9.6 10.4 14.4 10.4 17.8 13.6 @ 12
 BOX = "M12 2.8 L20.4 7.4 V16.6 L12 21.2 L3.6 16.6 V7.4 Z "
 MOON = "F M20.4 14.2 C12.6 17 6.6 10.8 9.6 3.4 C5.6 4.8 3 8.2 3 12.2 C3 17.2 7 21 12 21 C15.8 21 19 18.4 20.4 14.2 Z"
 LOOP = "M6 13.6 V10 C6 7.6 7.2 6.4 9.6 6.4 H19.6 M16.2 3 L19.8 6.4 L16.2 9.8 M18 10.4 V14 C18 16.4 16.8 17.6 14.4 17.6 H4.4 M7.8 14.2 L4.2 17.6 L7.8 21"
-def again(r=8.2, start=28, end=292, head=4.7, x=12, y=12.7):
-    """Clockwise around and into the head of an arrow, which stands across its way"""
-    at = lambda d, q=r: (x + q * math.cos(math.radians(d)), y + q * math.sin(math.radians(d)))
-    path, n, k = "M%.3f %.3f " % at(start), 4, 0
-    for i in range(n):
-        a, b = (start + (end - start) * j / n for j in (i, i + 1))
-        k = 4 / 3 * math.tan(math.radians(b - a) / 4) * r
-        (ax, ay), (bx, by) = at(a), at(b)
-        ta, tb = math.radians(a), math.radians(b)
-        path += "C%.3f %.3f %.3f %.3f %.3f %.3f " % (ax - k * math.sin(ta), ay + k * math.cos(ta), bx + k * math.sin(tb), by - k * math.cos(tb), bx, by)
-    (px, py), t = at(end), math.radians(end)
-    tip = (px - 1.25 * head * math.sin(t), py + 1.25 * head * math.cos(t))
-    return path + "F M%.3f %.3f L%.3f %.3f L%.3f %.3f Z" % (*at(end, r - 0.86 * head), *tip, *at(end, r + 0.86 * head))
+def again(r=8.3, start=46, end=318, x=11.2, y=12.6, tip=(21.0, 10.2), barb=7.4):
+    """Clockwise around and into an open arrow, like that of the way out"""
+    at = lambda d: "%.3f %.3f" % (x + r * math.cos(math.radians(d)), y + r * math.sin(math.radians(d)))
+    way = " L".join(at(start + (end - start) * i / 60) for i in range(61))
+    return f"M{way} L{tip[0] - 0.3:.3f} {tip[1] - 0.3:.3f} M{tip[0]} {tip[1] - barb:.3f} V{tip[1]} H{tip[0] - barb:.3f}"
 AGAIN = again()
 NOTE = "M9.2 17.4 V5.8 L20.2 3.6 V15.4 @ 6.4 17.4 3 @ 17.4 15.4 3"
 SKIP = "F M4.6 4.6 L15 12 L4.6 19.4 Z M19.4 5 V19"
@@ -125,6 +117,9 @@ SIGNS = {
     0xF08EA: "F M7 3.4 H15.4 C18.6 3.4 20.4 5 21 8.2 H16 V9.8 H7 Z M11.5 9.8 V21", 0xF0E51: "R 2.4 3.6 19.2 13.4 3.4 M9 21 H15 M12 17 V21 M6.6 9.6 V7.8 H9 M17.4 11 V12.8 H15",
     0xF126B: "R 7.6 5.6 12.8 15.6 3.2 M11 3 H6 C4.4 3 3.6 3.8 3.6 5.4 V16.6 M11.2 10.8 H16.8 M11.2 15 H16.8",
 }
+
+# Signs of strokes that stand next to solid ones, the ways to leave: they need more of a body to weigh as much
+HEAVY = {0xF0425: 1.18, 0xF0709: 1.05, 0xF05FD: 1.15}
 
 
 # --------------------------------------------------------------- geometry ----
@@ -290,7 +285,7 @@ def build(source, target, style, letters, w):
     font["cmap"].tables.append(full)
     for code, path in SIGNS.items():
         name = f"sign{code:05X}"
-        font["glyf"][name] = outline(sign(path, w))
+        font["glyf"][name] = outline(sign(path, w * HEAVY.get(code, 1)))
         font["hmtx"][name] = (600, min((x for x, _ in font["glyf"][name].coordinates), default=0))
         full.cmap[code] = name
     font.setGlyphOrder(font["glyf"].glyphOrder)     # which has grown by the signs

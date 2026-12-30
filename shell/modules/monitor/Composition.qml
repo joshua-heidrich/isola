@@ -19,6 +19,8 @@ ColumnLayout {
 
     readonly property real gap: 4
     function tint(p) {
+        // Milk: what is in use is a window, what could be given back a denser chip
+        if (Theme.milk) return p.alpha > 0.6 ? Theme.fill : p.alpha > 0 ? Theme.chosen : Theme.chip;
         return p.alpha > 0 ? Theme.trace(Theme.accent, p.alpha)
             : Theme.trace(Theme.text, 0.10);
     }

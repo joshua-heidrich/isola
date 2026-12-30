@@ -72,19 +72,35 @@ IslandPanel {
                     required property int index
                     readonly property bool isSelected: content.selected === index
                     readonly property bool danger: index >= 3
-                    readonly property color tone: Theme.leaving(modelData.action)
                     spacing: 10
 
                     // Circular button: quiet track when idle, accent/danger
                     // fill with a spring when selected
+                    ExitSign {
+                        visible: Theme.milk
+                        Layout.alignment: Qt.AlignHCenter
+                        implicitWidth: 72; implicitHeight: 72
+                        width: 72
+                        action: btn.modelData.action
+                        icon: btn.modelData.icon
+                        hot: btn.isSelected
+                        scale: over.pressed ? 0.88 : btn.isSelected ? 1.1 : 1
+                        Behavior on scale { Spring { kind: "press" } }
+                        MouseArea {
+                            id: over
+                            anchors.fill: parent
+                            hoverEnabled: true
+                            onEntered: content.selected = btn.index
+                            onClicked: menu.run(btn.modelData)
+                        }
+                    }
                     Plate {
+                        visible: !Theme.milk
                         Layout.alignment: Qt.AlignHCenter
                         implicitWidth: 66
                         implicitHeight: 66
                         radius: Theme.pill
-                        color: Theme.milk && btn.isSelected
-                            ? (btn.modelData.action !== "lock" ? Theme.says(btn.tone) : Theme.lightBase ? Theme.chip : Theme.chosen)
-                            : btn.isSelected
+                        color: btn.isSelected
                             ? (btn.danger ? Theme.dangerFill : Theme.fill)
                             : Theme.veil(Theme.textDim, 0.10)
                         Behavior on color { ColorAnimation { duration: Theme.animBase; easing.type: Easing.OutCubic } }
@@ -94,12 +110,7 @@ IslandPanel {
                         Text {
                             anchors.centerIn: parent
                             text: btn.modelData.icon
-                            // Milk: a breath of its color, and all of it as the ground once chosen
-                            // (in the dark it keeps that color: the material inks it dark there, and on the way to
-                            // `onDye` it would turn white first)
-                            color: Theme.milk ? (!btn.isSelected || !Theme.lightBase && btn.modelData.action !== "lock" ? Theme.blend(Theme.text, btn.tone, Theme.lightBase ? 0.4 : 0.65)
-                                    : btn.modelData.action === "lock" ? Theme.text : Theme.onDye)
-                                : btn.isSelected
+                            color: btn.isSelected
                                 ? (btn.danger ? Theme.dangerFg : Theme.accentFg)
                                 : Theme.idle
                             Behavior on color { ColorAnimation { duration: Theme.animBase; easing.type: Easing.OutCubic } }
