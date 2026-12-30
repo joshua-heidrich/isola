@@ -589,7 +589,7 @@ void main() {
             }
         float k = 0.0;          // the color of the ground right here
         bool  known = base >= 0.0;
-        float bed1 = base, under = dyeing(base, r), near = 1.0;
+        float under = dyeing(base, r), near = 1.0;
         if (base >= 0.0) {
             // (eight bits: under type little is left to tell by)
             float blur = min(0.012 + 0.0065 / max((1.0 - thick) * (COAT * base - DYE * r), 0.004), 0.45);
@@ -626,8 +626,8 @@ void main() {
         for (int i = 0; i < 8; i++) {
             vec4  o = ring[i];
             if (o.a > 0.9965) continue;
-            float m  = peak(o.rgb), below = (1.0 - o.a) / max(1.0 - m, 0.004), oi = min(dyeing(base, below), clamp(m / DYE, 0.0, 1.0));
-            under += dyeing(bed1, below); near += 1.0;
+            float m  = peak(o.rgb), by = dyeing(base, (1.0 - o.a) / max(1.0 - m, 0.004)), oi = min(by, clamp(m / DYE, 0.0, 1.0));
+            under += by; near += 1.0;
             float ki = c.dyed > 0.0 ? max(DYE * oi * (1.0 - STEP * lit), min(k, m)) : 0.0;
             float type = clamp((m - ki) / (TYPE * (1.0 - ki)), 0.0, 1.0);
             if (type > most) { most = type; dye = o.rgb; }
