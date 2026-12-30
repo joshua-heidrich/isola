@@ -34,7 +34,7 @@ Item {
         return maxCap > 0 ? Math.min(maxCap, m) : m;
     }
     property real shownMax: targetMax
-    Behavior on shownMax { NumberAnimation { duration: Theme.milk ? 280 : 500; easing.type: Easing.OutCubic } }
+    Behavior on shownMax { enabled: Theme.glide; NumberAnimation { duration: Theme.milk ? 280 : 500; easing.type: Easing.OutCubic } }
 
     // Vertical mapping shared with the chart grid: the line stays inside
     readonly property real padTop: lineWidth + 1

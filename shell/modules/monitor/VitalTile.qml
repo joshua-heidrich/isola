@@ -70,7 +70,7 @@ Item {
                 text: tile.value
                 font.pixelSize: Theme.liquid ? 46 : 32
                 color: Theme.milk ? tile.ink : tile.on ? (Theme.liquid ? Theme.accent : Theme.text) : Theme.liquid ? Theme.text : Theme.veil(Theme.text, 0.82)
-                Behavior on color { ColorAnimation { duration: Theme.animBase; easing.type: Easing.OutCubic } }
+                Behavior on color { enabled: Theme.glide; ColorAnimation { duration: Theme.animBase; easing.type: Easing.OutCubic } }
             }
             DimText { text: tile.detail; color: tile.inkDim; Layout.fillWidth: true }
         }

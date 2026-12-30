@@ -23,7 +23,7 @@ Item {
         height: parent.height
         radius: 4
         color: meter.fill
-        Behavior on width { NumberAnimation { duration: 450; easing.type: Easing.OutCubic } }
-        Behavior on color { ColorAnimation { duration: 300; easing.type: Easing.OutCubic } }
+        Behavior on width { enabled: Theme.glide; NumberAnimation { duration: 450; easing.type: Easing.OutCubic } }
+        Behavior on color { enabled: Theme.glide; ColorAnimation { duration: 300; easing.type: Easing.OutCubic } }
     }
 }

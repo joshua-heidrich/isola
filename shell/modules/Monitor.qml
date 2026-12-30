@@ -215,6 +215,18 @@ Scope {
                 NumberAnimation { target: rails; property: "opacity"; to: 1; duration: 160; easing.type: Easing.OutCubic }
             }
 
+            HoverHandler {
+                enabled: Theme.milk
+                onPointChanged: { Theme.attended = true; rest.restart(); }
+            }
+            Timer {
+                id: rest
+                interval: 1500
+                running: Theme.milk
+                onTriggered: Theme.attended = false
+                Component.onDestruction: Theme.attended = true
+            }
+
             RowLayout {
                 anchors.fill: parent
                 anchors.margins: win.pad

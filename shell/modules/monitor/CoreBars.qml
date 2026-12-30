@@ -107,7 +107,7 @@ ColumnLayout {
                                     color: Theme.trace(Theme.accent, 0.55 + 0.45 * Math.sqrt(thread.v))
                                     // (milk: a whole sheet is drawn for every step, so trembling just jumps)
                                     Behavior on height {
-                                        enabled: !Theme.milk || Math.abs(targetValue - level.height) > 9
+                                        enabled: !Theme.milk || Theme.attended && Math.abs(targetValue - level.height) > 9
                                         NumberAnimation { duration: Theme.milk ? 220 : 700; easing.type: Easing.OutCubic }
                                     }
                                     Behavior on color { enabled: !Theme.milk; ColorAnimation { duration: 700; easing.type: Easing.OutCubic } }

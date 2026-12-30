@@ -63,6 +63,11 @@ Singleton {
     function ice(c) { return milk ? type(c, quiet) : liquid ? Qt.rgba(c.r, c.g, c.b, iceA) : c; }
     // The ground of a card, a chip, a field: in scenes there is none
     function veil(c, a) { return milk ? Qt.alpha(chip, chip.a * Math.min(1, 5 * a)) : liquid ? Qt.rgba(c.r, c.g, c.b, 0) : Qt.rgba(c.r, c.g, c.b, a); }
+    // Milk: every step of a value on a sheet draws the whole sheet. Values glide while somebody is
+    // at it, and step when nobody has moved the pointer for a while (Monitor.qml)
+    property bool attended: true
+    readonly property bool glide: !milk || attended
+
     // milk.frag knows these numbers: PANE, CHIP, DYED, TYPE
     readonly property color pane: Qt.rgba(0, 0, 0, 0.30)
     readonly property color chip: Qt.rgba(0, 0, 0, 0.2857)
