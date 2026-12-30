@@ -67,7 +67,7 @@ Item {
         radius: Theme.pill
         color: Theme.milk ? Theme.cardTrack : Theme.trace(Theme.text, 0.16)
 
-        HoverGlow { watch: bar; reach: 110; active: bar.able && !bar.dragging }
+        HoverGlow { watch: bar; reach: 110; active: bar.able && !bar.dragging && !Theme.milk }     // (milk: the bar itself grows, and is type)
 
         Rectangle {
             height: parent.height
@@ -76,7 +76,7 @@ Item {
             color: Theme.accent
             opacity: bar.playing || bar.hot ? 1 : 0.6
             Behavior on opacity { NumberAnimation { duration: 2 * Theme.animSheet; easing.type: Easing.OutCubic } }
-            HoverGlow { watch: bar; onAccent: true; reach: 110; active: bar.able && !bar.dragging }
+            HoverGlow { watch: bar; onAccent: true; reach: 110; active: bar.able && !bar.dragging && !Theme.milk }     // (milk: the bar itself grows, and is type)
             EdgeGlow { anchors.fill: parent; on: bar.dragging; edge: width; inner: 8; tint: "#ffffff"; strength: 0.9 }
         }
     }

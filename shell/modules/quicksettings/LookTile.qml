@@ -91,7 +91,7 @@ Item {
             width: 88; height: 54
             Lines { x: 13; y: 14 }
         }
-        HoverGlow { onAccent: true; reach: 90 }
+        HoverGlow { onAccent: true; onPicture: true; reach: 90 }
     }
     Text {
         anchors { horizontalCenter: parent.horizontalCenter; bottom: parent.bottom }

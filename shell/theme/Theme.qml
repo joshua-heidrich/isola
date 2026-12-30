@@ -68,35 +68,42 @@ Singleton {
     property bool attended: true
     readonly property bool glide: !milk || attended
 
-    // milk.frag knows these numbers: PANE, CHIP, DYED, TYPE
+    // milk.frag knows these numbers, and more so the ratio of color to alpha of each
     readonly property color pane: Qt.rgba(0, 0, 0, 0.30)
     readonly property color chip: Qt.rgba(0, 0, 0, 0.2857)
     readonly property color chosen: Qt.rgba(0, 0, 0, 0.49)  // one chip as dense as two: chosen, but without a color
     readonly property real quiet: 0.62   // type that steps back
+    // Special kinds of type are told by a channel that is 0. No other type has one, and nothing
+    // that fades, blends or is rounded to eight bits on the way comes by there
     // Digits and signs large enough to hold a picture: milk.frag looks right through
     // them. From about 80 px on, extra bold
-    readonly property color figure: milk ? Qt.rgba(1, 1, 0.94, 0.9) : text
+    readonly property color figure: milk ? Qt.rgba(1, 0, 0, 0.9) : text
     // A headline, 24 to 60 px: one slow run of the wallpaper's light along the line
-    readonly property color headline: milk ? Qt.rgba(1, 0.94, 1, 0.9) : text
-    // Type on a dyed chip: dark there, also in the dark
-    readonly property color onDye: Qt.rgba(1, 0.94, 0.94, 0.9)
-    // A headline that leans toward a color
-    function lean(c) {
-        if (!milk) return c;
-        const m = Math.max(c.r, c.g, c.b, 0.02), low = Math.min(c.r, c.g, c.b) / m;
-        if (low > 0.9) return headline;
-        const f = v => 0.90 + 0.10 * (v / m - low) / (1 - low);
+    readonly property color headline: milk ? Qt.rgba(0, 1, 0, 0.9) : text
+    // Type on a dyed chip: the material inks it dark, whatever it is painted in
+    readonly property color onDye: Qt.rgba(1, 1, 1, 0.9)
+    // A headline that leans toward a color, and a sign as large as a figure, through which the
+    // wallpaper is seen in that color: the highest channel is 1, the lowest 0, and the one
+    // between them says the hue, in the lower half for the one, in the upper one for the other
+    function lean(c) { return milk ? hued(c, 0.14, 0.32, headline) : c; }
+    function loud(c) { return milk ? hued(c, 0.56, 0.44, figure) : c; }
+    function hued(c, from, span, gray) {
+        const m = Math.max(c.r, c.g, c.b, 0.02), low = Math.min(c.r, c.g, c.b);
+        if (m - low < 0.08 * m) return gray;
+        const f = v => v === low ? 0 : v === m ? 1 : from + span * (v - low) / (m - low);
         return Qt.rgba(f(c.r), f(c.g), f(c.b), 0.9);
     }
     // A color at full strength: its brightest channel is 1
     function type(c, strength) {
-        const m = Math.max(c.r, c.g, c.b);
-        return m < 0.02 ? Qt.rgba(1, 1, 1, 0.9 * strength) : Qt.rgba(c.r / m, c.g / m, c.b / m, 0.9 * strength);
+        const m = Math.max(c.r, c.g, c.b), f = v => Math.max(v / m, 0.14);
+        return m < 0.02 ? Qt.rgba(1, 1, 1, 0.9 * strength) : Qt.rgba(f(c.r), f(c.g), f(c.b), 0.9 * strength);
     }
-    // The same for a sign as large as a figure: the wallpaper is seen through the color
-    function loud(c) { const m = Math.max(c.r, c.g, c.b, 0.02); return milk ? Qt.rgba(c.r / m, c.g / m, c.b / m, 0.86) : c; }
-    // A chip dyed in it
-    function dye(c) { const m = Math.max(c.r, c.g, c.b, 0.02); return Qt.rgba(0.35 * c.r / m, 0.35 * c.g / m, 0.35 * c.b / m, 0.5714); }
+    // A chip dyed in it. Never quite gray: its color tells it from the edge of a white letter
+    function dye(c) {
+        const m = Math.max(c.r, c.g, c.b, 0.02), low = Math.min(c.r, c.g, c.b) / m;
+        const f = v => 0.2593 * (low > 0.84 ? 1 - 0.16 * (1 - v / m) / (1 - low) : Math.max(v / m, 0.14));
+        return low > 0.98 ? Qt.rgba(0.218, 0.238, 0.2593, 0.7714) : Qt.rgba(f(c.r), f(c.g), f(c.b), 0.7714);
+    }
     // A track, a grid line: something thin that has to stay
     function trace(c, a) { return milk ? type(c, Math.min(0.62, 1.5 * a)) : liquid ? Qt.rgba(c.r, c.g, c.b, 0.06 + 0.44 * Math.min(0.6, 1.9 * a)) : Qt.rgba(c.r, c.g, c.b, a); }
     // A color that only glows on the desk: `a` is 0..1

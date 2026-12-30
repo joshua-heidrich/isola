@@ -40,8 +40,8 @@ Shape {
     }
 
     anchors.fill: parent
-    // (milk: a full chip, on another one the material knows the two of them by how dense they are)
-    opacity: !lit ? 0 : pressed || Theme.milk && !onAccent ? 1 : 0.8
+    // (milk: one more chip on whatever is there, a dyed one as well: milk.frag reads every step of it)
+    opacity: !lit ? 0 : pressed || Theme.milk ? 1 : 0.8
     visible: opacity > 0 && !Theme.liquid      // glass: the pointer lights the glass itself
     Behavior on opacity { NumberAnimation { duration: glow.lit ? Theme.animFast : 2 * Theme.animSheet; easing.type: Easing.OutCubic } }
     preferredRendererType: Shape.CurveRenderer
@@ -59,7 +59,7 @@ Shape {
     ShapePath {
         strokeColor: "transparent"
         strokeWidth: -1
-        fillColor: glow.onAccent ? Qt.rgba(1, 1, 1, 0.12) : Theme.chip
+        fillColor: Theme.chip
         fillGradient: Theme.milk ? null : light
         PathRectangle { width: glow.width; height: glow.height; radius: Math.min(glow.radius, glow.width / 2, glow.height / 2) }
     }

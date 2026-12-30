@@ -23,6 +23,7 @@ Rectangle {
     property real offset: 0             // where it lies in `watch`, when it moves about in there
     property real reach: 130            // from the pointer to where it ends
     property bool onAccent: false       // the surface is filled: light it in white
+    property bool onPicture: false      // milk: the surface has colors of its own, no code
     property color tint: onAccent ? "#ffffff" : Theme.accent
     property real strength: onAccent ? 0.48 : 0.38
     readonly property bool lit: active && aimed && sense.lit
@@ -40,8 +41,8 @@ Rectangle {
 
     anchors.fill: parent
     radius: parent?.radius ?? 0
-    // (milk: a full chip, on another one the material knows the two of them by how dense they are)
-    opacity: !lit ? 0 : sense.pressed || Theme.milk && !onAccent ? 1 : 0.8
+    // (milk: one more chip on whatever is there, a dyed one as well: milk.frag reads every step of it)
+    opacity: !lit ? 0 : sense.pressed || Theme.milk && !onPicture ? 1 : 0.8
     visible: opacity > 0 && !Theme.liquid      // glass: the pointer lights the glass itself
     Behavior on opacity { NumberAnimation { duration: glow.lit || !glow.active ? Theme.animFast
         : sense.hovered && !glow.aimed ? Theme.animBase : 2 * Theme.animSheet; easing.type: Easing.OutCubic } }
@@ -56,7 +57,7 @@ Rectangle {
         const a = level(pos(k) * width);
         return Qt.rgba(tint.r, tint.g, tint.b, a);
     }
-    color: !Theme.milk ? "transparent" : onAccent ? Qt.rgba(1, 1, 1, 0.12) : Theme.chip
+    color: !Theme.milk ? "transparent" : onPicture ? Qt.rgba(1, 1, 1, 0.12) : Theme.chip
     gradient: Theme.milk ? null : light
     Gradient {
         id: light
