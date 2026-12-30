@@ -58,9 +58,10 @@ ModalSheet {
         transform: Translate { x: leaf.on ? 0 : leaf.way; Behavior on x { Spring { kind: "smooth" } } }
         // (milk: the one before goes first, or type lies on type for a moment)
         Behavior on there {
+            id: turn        // (targetValue: `on` may not have reached the durations yet)
             SequentialAnimation {
-                PauseAnimation { duration: Theme.milk && leaf.on && leaf.there === 0 ? 50 : 0 }
-                NumberAnimation { duration: leaf.on ? Theme.animBase : Theme.animFast; easing.type: Easing.OutCubic }
+                PauseAnimation { duration: Theme.milk && turn.targetValue > 0 && leaf.there === 0 ? 50 : 0 }
+                NumberAnimation { duration: turn.targetValue > 0 ? Theme.animBase : Theme.animFast; easing.type: Easing.OutCubic }
             }
         }
     }
