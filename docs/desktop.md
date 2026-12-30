@@ -277,6 +277,11 @@ instead of gliding. `hyprctl -j hyprglass stats` counts frames; with
 The build checks the shaders with glslang: one that the driver rejects would only
 show as a notice and the classic glass.
 
+Milk reads what a control is from the color the shell paints, and a fade passes through
+mixtures of two such codes. One that means something else is a flash of a few frames.
+`nix build .#checks.x86_64-linux.milk-fades -L` runs the fades between the states of a
+control through `milk.frag`, without a graphics card. New codes in `Theme.qml` belong in there too.
+
 A new hyprglass release: bump the version in `modules/hyprglass.nix`; if the
 patch no longer applies, redo it on the new sources.
 
