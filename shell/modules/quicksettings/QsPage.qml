@@ -5,6 +5,7 @@
 import QtQuick
 import QtQuick.Layouts
 import "../../theme"
+import "../../liquid"
 
 Flickable {
     id: page
@@ -25,10 +26,13 @@ Flickable {
     interactive: contentHeight > height + 1
 
     enabled: current
-    visible: opacity > 0
-    opacity: current ? 1 : 0
+    visible: there > 0
+    property real there: current ? 1 : 0
+    opacity: Theme.milk ? 1 : there
+    layer.enabled: Theme.milk && there > 0 && there < 1     // (pictures: liquid/codefade.frag)
+    layer.effect: CodeFade { strength: page.there; least: 0.5 }
     x: current ? 0 : (root ? -70 : 70) * (Theme.milk ? 0.35 : 1)
-    Behavior on opacity { enabled: page.animated; NumberAnimation { duration: page.current ? Theme.animBase : Theme.animFast; easing.type: Easing.OutCubic } }
+    Behavior on there { enabled: page.animated; NumberAnimation { duration: page.current ? Theme.animBase : Theme.animFast; easing.type: Easing.OutCubic } }
     Behavior on x { enabled: page.animated; Spring { kind: "smooth" } }
     onCurrentChanged: if (current) contentY = 0
 

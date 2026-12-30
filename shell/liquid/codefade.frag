@@ -13,5 +13,9 @@ layout(binding = 1) uniform sampler2D source;
 
 void main() {
     vec4 d = texture(source, qt_TexCoord0);
-    fragColor = d * mix(strength, step(least, strength), smoothstep(0.985, 0.996, d.a)) * qt_Opacity;
+    // (the soft edge of a picture belongs to it: left behind alone it would be a thin line)
+    vec2  px = vec2(dFdx(qt_TexCoord0.x), dFdy(qt_TexCoord0.y)) * 1.5;
+    float whole = max(d.a, max(max(texture(source, qt_TexCoord0 + vec2(px.x, 0.0)).a, texture(source, qt_TexCoord0 - vec2(px.x, 0.0)).a),
+                               max(texture(source, qt_TexCoord0 + vec2(0.0, px.y)).a, texture(source, qt_TexCoord0 - vec2(0.0, px.y)).a)));
+    fragColor = d * mix(strength, step(least, strength), smoothstep(0.985, 0.996, whole)) * qt_Opacity;
 }
