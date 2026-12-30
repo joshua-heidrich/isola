@@ -100,13 +100,14 @@ Item {
         id: tools
         anchors { left: parent.left; right: parent.right; top: parent.top }
         spacing: 10
+        readonly property bool tight: width < 1200     // a small screen: the chips come first
         Repeater {
             model: list.scopes
             delegate: Plate {
                 id: chip
                 required property var modelData
                 readonly property bool on: list.scope === modelData.k
-                implicitWidth: chipRow.implicitWidth + 44
+                implicitWidth: chipRow.implicitWidth + (tools.tight ? 34 : 44)
                 implicitHeight: 56
                 radius: Theme.pill
                 color: on ? Theme.fill : list.cardBg
@@ -143,7 +144,8 @@ Item {
         Item { Layout.fillWidth: true }
         SearchPill {
             id: search
-            placeholder: "Search packages…"
+            placeholder: tools.tight ? "Search…" : "Search packages…"
+            Layout.preferredWidth: tools.tight ? Math.max(200, tools.width - 835) : implicitWidth
             onTextChanged: list.query = text.trim()
             onKeyPressed: ev => {
                 if (ev.key !== Qt.Key_Escape) return;

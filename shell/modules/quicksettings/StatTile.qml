@@ -15,7 +15,11 @@ Plate {
     signal clicked()
 
     property real shown: live ? part : 0
-    Behavior on shown { NumberAnimation { duration: tile.live ? 650 : 0; easing.type: Easing.OutCubic } }
+    // (milk: a whole sheet is drawn for every step, so a trembling of one or two percent just jumps)
+    Behavior on shown {
+        enabled: !Theme.milk || Math.abs(targetValue - tile.shown) > 0.025
+        NumberAnimation { duration: !tile.live ? 0 : Theme.milk ? 280 : 650; easing.type: Easing.OutCubic }
+    }
 
     Layout.fillWidth: true
     Layout.preferredWidth: 1

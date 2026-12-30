@@ -55,6 +55,7 @@ StackLayout {
             Layout.fillWidth: true
             usage: rails.cpu.cores
             layout: rails.cpu.layout ?? []
+            barHeight: Theme.milk ? Math.min(190, Math.max(100, 0.24 * rails.height)) : 190
         }
         RowLayout {
             Layout.fillWidth: true

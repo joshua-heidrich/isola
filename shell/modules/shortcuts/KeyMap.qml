@@ -20,7 +20,8 @@ Item {
         stdout: StdioCollector {
             onStreamFinished: {
                 try {
-                    const all = JSON.parse(text).keyboards, main = all.find(k => k.main) ?? all[0];
+                    const any = JSON.parse(text).keyboards, real = any.filter(k => !k.name.startsWith("hl-virtual"));
+                    const all = real.length > 0 ? real : any, main = all.find(k => k.main) ?? all[0];
                     map.layout = main.layout.split(",")[main.active_layout_index] || "us";
                 } catch (e) {}
             }

@@ -100,12 +100,17 @@ ColumnLayout {
                                     color: Theme.trace(Theme.text, 0.07)
                                 }
                                 Rectangle {
+                                    id: level
                                     anchors { left: parent.left; right: parent.right; bottom: parent.bottom }
                                     height: parent.width + (parent.height - parent.width) * thread.v
                                     radius: width / 2
                                     color: Theme.trace(Theme.accent, 0.55 + 0.45 * Math.sqrt(thread.v))
-                                    Behavior on height { NumberAnimation { duration: Theme.milk ? 280 : 700; easing.type: Easing.OutCubic } }
-                                    Behavior on color { ColorAnimation { duration: Theme.milk ? 280 : 700; easing.type: Easing.OutCubic } }
+                                    // (milk: a whole sheet is drawn for every step, so trembling just jumps)
+                                    Behavior on height {
+                                        enabled: !Theme.milk || Math.abs(targetValue - level.height) > 9
+                                        NumberAnimation { duration: Theme.milk ? 220 : 700; easing.type: Easing.OutCubic }
+                                    }
+                                    Behavior on color { enabled: !Theme.milk; ColorAnimation { duration: 700; easing.type: Easing.OutCubic } }
                                 }
                             }
                         }
