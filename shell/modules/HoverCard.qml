@@ -59,7 +59,7 @@ Shape {
     ShapePath {
         strokeColor: "transparent"
         strokeWidth: -1
-        fillColor: Theme.chip
+        fillColor: Theme.milk ? Theme.hoverOn(glow.parent) : Theme.chip
         fillGradient: Theme.milk ? null : light
         PathRectangle { width: glow.width; height: glow.height; radius: Math.min(glow.radius, glow.width / 2, glow.height / 2) }
     }

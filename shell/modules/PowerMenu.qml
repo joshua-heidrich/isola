@@ -95,7 +95,9 @@ IslandPanel {
                             anchors.centerIn: parent
                             text: btn.modelData.icon
                             // Milk: a breath of its color, and all of it as the ground once chosen
-                            color: Theme.milk ? (!btn.isSelected ? Theme.blend(Theme.text, btn.tone, Theme.lightBase ? 0.4 : 0.65)
+                            // (in the dark it keeps that color: the material inks it dark there, and on the way to
+                            // `onDye` it would turn white first)
+                            color: Theme.milk ? (!btn.isSelected || !Theme.lightBase && btn.modelData.action !== "lock" ? Theme.blend(Theme.text, btn.tone, Theme.lightBase ? 0.4 : 0.65)
                                     : btn.modelData.action === "lock" ? Theme.text : Theme.onDye)
                                 : btn.isSelected
                                 ? (btn.danger ? Theme.dangerFg : Theme.accentFg)

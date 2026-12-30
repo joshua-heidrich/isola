@@ -71,6 +71,12 @@ Singleton {
     // milk.frag knows these numbers, and more so the ratio of color to alpha of each
     readonly property color pane: Qt.rgba(0, 0, 0, 0.30)
     readonly property color chip: Qt.rgba(0, 0, 0, 0.2857)
+    // The pointer's own chip on a surface. In the light one chip is brighter than the pane and two are darker:
+    // on a surface that is less than one it only fills that up, or it would flash bright on its way
+    function hoverOn(under) {
+        const a = under?.color?.a ?? 0;
+        return lightBase && a > 0.01 && a < chip.a - 0.02 ? Qt.rgba(0, 0, 0, 1 - (1 - chip.a) / (1 - a)) : chip;
+    }
     readonly property color chosen: Qt.rgba(0, 0, 0, 0.49)  // one chip as dense as two: chosen, but without a color
     readonly property real quiet: 0.62   // type that steps back
     // Special kinds of type are told by a channel that is 0. No other type has one, and nothing

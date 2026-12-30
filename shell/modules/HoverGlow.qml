@@ -57,7 +57,7 @@ Rectangle {
         const a = level(pos(k) * width);
         return Qt.rgba(tint.r, tint.g, tint.b, a);
     }
-    color: !Theme.milk ? "transparent" : onPicture ? Qt.rgba(1, 1, 1, 0.12) : Theme.chip
+    color: !Theme.milk ? "transparent" : onPicture ? Qt.rgba(1, 1, 1, 0.12) : Theme.hoverOn(parent)
     gradient: Theme.milk ? null : light
     Gradient {
         id: light
