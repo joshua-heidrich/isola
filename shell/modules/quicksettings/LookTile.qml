@@ -4,8 +4,8 @@
 //   crt          a little CRT whose tube lights up while the filter is on
 //   tinted/pure  contrast of the opaque surfaces as a split disc: themed
 //                colors, or pure black and white
-//   pills        a piece of the bar: capsules with signs. The other looks
-//                draw themselves (`look`)
+//   pills        a piece of the bar: capsules with signs; scenes a large
+//                figure without any. The other looks draw themselves (`look`)
 //   glass/blur/solid/flat  a mini window over a wallpaper blob: clear glass
 //                shows the blob sharp behind a lit rim, blur shows it
 //                frosted, solid cuts it off inside an accent frame, flat
@@ -91,6 +91,15 @@ Item {
                         }
                     }
                 }
+            }
+            // Scenes: no capsule, one large figure on the open desk
+            Text {
+                visible: lt.kind === "scenes"
+                anchors.centerIn: parent
+                text: "29"
+                color: lt.on ? Theme.accent : Theme.textDim
+                Behavior on color { ColorAnimation { duration: Theme.animBase; easing.type: Easing.OutCubic } }
+                font { family: Theme.font; pixelSize: 54; weight: Font.ExtraBold; letterSpacing: -4 }
             }
             // In glass a surface is a drop of its material: clear, frozen,
             // opaque in a ring, opaque

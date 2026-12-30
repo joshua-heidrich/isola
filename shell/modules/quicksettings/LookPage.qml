@@ -93,9 +93,9 @@ QsPage {
                 required property string modelData
                 kind: modelData
                 look: Looks.load(modelData)
-                visible: modelData === "pills" || look !== null
-                label: look?.label ?? "Pills"
-                on: Theme.barStyle === modelData
+                visible: label !== ""
+                label: Looks.label(modelData)
+                on: Looks.on(modelData)
                 onClicked: page.run("bar-style.sh", modelData)
             }
         }

@@ -456,8 +456,8 @@ Scene {
         }
         Line {
             name: "Design"
-            options: s.d.page === "look" ? Looks.names.filter(n => n === "pills" || Looks.load(n)).map(n => ({ key: n, label: n === "pills" ? "Isola" : Looks.load(n).label })) : []
-            current: Theme.barStyle
+            options: s.d.page === "look" ? Looks.names.filter(n => Looks.label(n)).map(n => ({ key: n, label: Looks.label(n) })) : []
+            current: Looks.names.find(n => Looks.on(n)) ?? ""
             onPicked: k => s.d.look.run("bar-style.sh", k)
         }
         Line { name: "Theme"; options: [{ key: "dark", label: "Dark" }, { key: "light", label: "Light" }]; current: Theme.lightScheme ? "light" : "dark"; onPicked: k => s.d.look.pickTheme(k) }

@@ -14,7 +14,8 @@ import "../circus"
 // The looks of the shell. A look is a folder with a Look.qml: its bar, its
 // fonts and colors (Theme.skin), and how islands, sheets and the surfaces in
 // them are drawn. Built in are ../tiles, ../glyphs, ../village, ../galaxy and ../circus;
-// "pills" is the shell without one, and so are "scenes", which the glass draws (Theme.liquid). More can lie in ~/.config/isola/looks/<name>/ - they import
+// "pills" is the shell without one, and so is "scenes", which only the glass can
+// draw (Theme.liquid). More can lie in ~/.config/isola/looks/<name>/ - they import
 // the shell's modules as qs.theme, qs.services, qs.tiles ...
 // =============================================================================
 Singleton {
@@ -38,6 +39,10 @@ Singleton {
         if (c.status !== Component.Ready) { console.warn("Look " + look + ": " + c.errorString()); return null; }
         return loaded[look] = c.createObject(root);
     }
+    // What it is called; "" for one that cannot be had
+    function label(look) { return look === "pills" ? "Isola" : look === "scenes" ? "Scenes" : load(look)?.label ?? ""; }
+    // Is it the chosen one? Without glass the scenes are the plain shell
+    function on(look) { return Theme.barStyle === look || look === "pills" && Theme.barStyle === "scenes" && Theme.surfaceMode !== "glass"; }
     function use(look) { current = load(look); name = current || look === "scenes" ? look : "pills"; }
 
     Process {

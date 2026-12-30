@@ -46,6 +46,7 @@ import Quickshell.Wayland
 import Quickshell.Hyprland
 import "./theme"
 import "./scenes"
+import "./services"
 import "./modules"
 import "./modules/auth"
 
@@ -84,7 +85,7 @@ ShellRoot {
     }
     function aim(p, pill, part) {
         p.homeRect = bar.pillHome(pill, part);
-        p.anchorRect = Theme.barStyle !== "pills" ? bar.pillHome(pill) : Qt.rect(0, 0, 0, 0);
+        p.anchorRect = Looks.drawn ? bar.pillHome(pill) : Qt.rect(0, 0, 0, 0);
         return bar.pillRect(pill, part);
     }
     function launcherToggle() {
