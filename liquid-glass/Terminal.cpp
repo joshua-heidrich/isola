@@ -324,6 +324,14 @@ class CTerminalElement : public IPassElement {
     }
 };
 
+// The windows drawn like this, and in which scheme. One that closes has lost its decoration (and
+// maybe its client) when Hyprland keeps its last picture to fade it out: that is milk glass still
+struct SSeen {
+    PHLWINDOWREF window;
+    bool         dark;
+};
+std::vector<SSeen> g_seen;
+
 bool listed(const std::string& classes, const std::string& name) {
     for (size_t from = 0; from < classes.size();) {
         const size_t to   = std::min(classes.find(',', from), classes.size());
@@ -353,13 +361,27 @@ bool takes(const PHLWINDOW& window) {
 UP<IPassElement> replace(UP<IPassElement>& element) {
     const auto& data    = static_cast<CSurfacePassElement*>(element.get())->m_data;
     const auto  monitor = data.pMonitor.lock();
-    if (!data.mainSurface || data.popup || !data.pWindow || !data.texture || !monitor || !takes(data.pWindow))
+    if (!data.mainSurface || data.popup || !data.pWindow || !data.texture || !monitor)
         return nullptr;
     auto& ctx = g_pHyprRenderer->context();
     if (RenderGuards::isForeignRender(ctx) && !ctx.m_renderingSnapshot)
         return nullptr;
+    const auto seen = std::ranges::find_if(g_seen, [&](const auto& one) { return one.window == data.pWindow; });
+    bool       dark = false;
+    if (takes(data.pWindow)) {
+        dark = glassDecorationFor(data.pWindow)->isThemeDark();
+        if (seen != g_seen.end())
+            seen->dark = dark;
+        else {
+            std::erase_if(g_seen, [](const auto& one) { return one.window.expired(); });
+            g_seen.push_back({data.pWindow, dark});
+        }
+    } else if (seen != g_seen.end() && ctx.m_renderingSnapshot && !glassDecorationFor(data.pWindow) && Milk::enabled())
+        dark = seen->dark;
+    else
+        return nullptr;
     Milk::want(monitor);
-    return makeUnique<CTerminalElement>(std::move(element), glassDecorationFor(data.pWindow)->isThemeDark());
+    return makeUnique<CTerminalElement>(std::move(element), dark);
 }
 
 void forget(MONITORID monitor) {
@@ -373,6 +395,7 @@ void destroy() {
         *program = {};
     }
     g_tones.clear();
+    g_seen.clear();
 }
 
 } // namespace Liquid::Terminal
