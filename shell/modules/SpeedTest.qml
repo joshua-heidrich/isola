@@ -17,6 +17,7 @@ import QtQuick.Layouts
 import Quickshell
 import Quickshell.Wayland
 import "../theme"
+import "../liquid"
 import "./monitor"
 import "./speedtest"
 
@@ -105,11 +106,13 @@ Scope {
         : stopped ? "Not measured to the end"
         : "Measured at " + finishedAt + "  ·  against fast.com"
 
+    Linger { id: linger; on: st.shown }
     LazyLoader {
-        active: st.shown && !Theme.liquid     // glass: scenes/SpeedScene.qml
+        active: linger.live && !Theme.liquid     // glass: scenes/SpeedScene.qml
 
         ModalSheet {
             id: win
+            open: st.shown
             sign: "speed"
             WlrLayershell.namespace: Theme.clearType ? "glass-sheet" : "speed-test"
 

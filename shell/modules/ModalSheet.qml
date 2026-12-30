@@ -34,6 +34,8 @@ PanelWindow {
     readonly property real below: Theme.milk ? Math.max(0, roomY - top - sheetHeight) : 0
     property string sign: ""          // what it is about, for a look that draws it
     default property alias content: sheetBody.data
+    // Milk: false while it is on its way out, for the window that stays that long (liquid/Linger.qml)
+    property bool open: true
     signal dismissed()
     signal focusRequested()
 
@@ -41,20 +43,21 @@ PanelWindow {
     color: "transparent"
     exclusionMode: ExclusionMode.Ignore
     WlrLayershell.layer: WlrLayer.Overlay
-    WlrLayershell.keyboardFocus: WlrKeyboardFocus.Exclusive
+    WlrLayershell.keyboardFocus: open ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
+    mask: open ? null : nothing
+    Region { id: nothing }
+    onOpenChanged: if (open) focusRequested()
 
     Item {
         id: surface
         anchors.fill: parent
         focus: true
-        opacity: 0
+        opacity: Theme.milk ? 1 : 0
         Component.onCompleted: {
             opacity = 1;
             modal.focusRequested();
         }
         Behavior on opacity { NumberAnimation { duration: Theme.animSheet; easing.type: Easing.OutCubic } }
-        // Milk: all of it comes as one, the material reads off how far it is (Milk.cpp, MILK_VERT)
-        layer.enabled: Theme.milk && opacity < 1
 
         Keys.onPressed: ev => {
             if (ev.key === Qt.Key_Escape) { modal.dismissed(); ev.accepted = true; }
@@ -82,8 +85,9 @@ PanelWindow {
             clip: !Theme.milk
 
             // Arrives from slightly small, like the power confirm, no overshoot
-            property real arrival: 0.94
+            property real arrival: Theme.milk ? 1 : 0.94
             scale: arrival * modal.unit
+            transform: Translate { y: Theme.milk ? 16 * modal.unit * way.lift : 0 }
             Component.onCompleted: arrival = 1
             Behavior on arrival { Spring { kind: "sheet" } }
             Backing { sign: modal.sign; sheet: true; full: Qt.size(modal.sheetWidth, modal.sheetHeight); radius: parent.radius }
@@ -97,4 +101,6 @@ PanelWindow {
             }
         }
     }
+
+    Arrival { id: way; Component.onCompleted: open = Qt.binding(() => modal.open) }
 }

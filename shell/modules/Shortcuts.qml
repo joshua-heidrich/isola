@@ -15,6 +15,7 @@ import Quickshell
 import Quickshell.Io
 import Quickshell.Wayland
 import "../theme"
+import "../liquid"
 import "shortcuts"
 
 Scope {
@@ -92,11 +93,13 @@ Scope {
         return cols;
     }
 
+    Linger { id: linger; on: sc.shown }
     LazyLoader {
-        active: sc.shown && !Theme.liquid     // glass: scenes/ShortcutScene.qml
+        active: linger.live && !Theme.liquid     // glass: scenes/ShortcutScene.qml
 
         ModalSheet {
             id: win
+            open: sc.shown
             sign: "shortcuts"
             WlrLayershell.namespace: Theme.clearType ? "glass-sheet" : "shortcuts"
 

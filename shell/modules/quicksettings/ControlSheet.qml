@@ -13,6 +13,7 @@ import QtQuick
 import QtQuick.Layouts
 import Quickshell.Wayland
 import "../../theme"
+import "../../liquid"
 import "../../services"
 import ".."
 
@@ -48,11 +49,14 @@ ModalSheet {
         id: leaf
         property bool on: false
         property real way: 18
-        visible: opacity > 0
+        visible: there > 0
         enabled: on
-        opacity: on ? 1 : 0
+        property real there: on ? 1 : 0
+        opacity: Theme.milk ? 1 : there
+        layer.enabled: Theme.milk && there > 0 && there < 1     // (pictures: codefade.frag)
+        layer.effect: CodeFade { strength: leaf.there; least: 0.5 }
         transform: Translate { x: leaf.on ? 0 : leaf.way; Behavior on x { Spring { kind: "smooth" } } }
-        Behavior on opacity { NumberAnimation { duration: leaf.on ? Theme.animBase : Theme.animFast; easing.type: Easing.OutCubic } }
+        Behavior on there { NumberAnimation { duration: leaf.on ? Theme.animBase : Theme.animFast; easing.type: Easing.OutCubic } }
     }
     component Card: NavCard {
         property string leads: "-"

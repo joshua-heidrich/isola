@@ -125,8 +125,9 @@ Scope {
         onLoadFailed: { picker.currentLive = ""; picker.wantsLive = false; }
     }
 
+    Linger { id: linger; on: picker.shown }
     LazyLoader {
-        active: picker.shown && !Theme.liquid     // glass: scenes/WallpaperScene.qml
+        active: linger.live && !Theme.liquid     // glass: scenes/WallpaperScene.qml
 
         PanelWindow {
             id: win
@@ -135,7 +136,8 @@ Scope {
             exclusionMode: ExclusionMode.Ignore
             WlrLayershell.namespace: Theme.clearType ? "glass-sheet" : "wallpaper-picker"
             WlrLayershell.layer: WlrLayer.Overlay
-            WlrLayershell.keyboardFocus: WlrKeyboardFocus.Exclusive
+            WlrLayershell.keyboardFocus: picker.shown ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
+            Arrival { id: way; z: 1; Component.onCompleted: open = Qt.binding(() => picker.shown) }
 
             readonly property int count: grid.count
 
@@ -156,7 +158,7 @@ Scope {
 
             HyprlandFocusGrab {
                 windows: [ win ]
-                active: true
+                active: picker.shown
                 onCleared: picker.shown = false
             }
 
@@ -169,12 +171,9 @@ Scope {
                 anchors.fill: parent
                 focus: true
 
-                // Milk: all of it comes as one, the material reads off how far it is (Milk.cpp, MILK_VERT)
                 property real arrived: 0
                 Component.onCompleted: arrived = 1
                 Behavior on arrived { NumberAnimation { duration: Theme.animSheet; easing.type: Easing.OutCubic } }
-                opacity: Theme.milk ? arrived : 1
-                layer.enabled: Theme.milk && arrived < 1
 
                 Keys.onPressed: ev => {
                     const cols = grid.columns;
@@ -206,7 +205,8 @@ Scope {
                     readonly property real tall: header.height + 36 + Math.ceil(win.count / grid.columns) * grid.cellHeight
                     readonly property real above: tall < 0.7 * win.height ? 0.42 * (win.height - tall)
                         : 124 * Math.max(1, Math.min(1.3, win.width / 2360, win.height / 1328))
-                    property real entrance: 0.97
+                    property real entrance: Theme.milk ? 1 : 0.97
+                    transform: Translate { y: Theme.milk ? 16 * way.lift : 0 }
                     opacity: Theme.milk ? 1 : (entrance - 0.97) / 0.03     // (milk: it comes with its sheet)
                     scale: entrance
                     Component.onCompleted: entrance = 1
@@ -260,7 +260,7 @@ Scope {
                             SequentialAnimation {
                                 PauseAnimation { duration: Math.min(360, popIn.ViewTransition.index * 18) }
                                 ParallelAnimation {
-                                    NumberAnimation { property: "opacity"; from: 0; to: 1; duration: Theme.animSheet; easing.type: Easing.OutCubic }
+                                    NumberAnimation { property: "opacity"; from: Theme.milk ? 1 : 0; to: 1; duration: Theme.animSheet; easing.type: Easing.OutCubic }
                                     Spring { property: "scale"; from: 0.94; to: 1; kind: "sheet" }
                                 }
                             }
@@ -334,7 +334,7 @@ Scope {
                                         cache: true
                                         smooth: true
                                         opacity: status === Image.Ready ? 1 : 0
-                                        Behavior on opacity { NumberAnimation { duration: Theme.animBase; easing.type: Easing.OutCubic } }
+                                        Behavior on opacity { enabled: !Theme.milk; NumberAnimation { duration: Theme.animBase; easing.type: Easing.OutCubic } }
                                     }
 
                                     // A live one shows what it does
@@ -347,7 +347,7 @@ Scope {
                                             asynchronous: true
                                             cache: false
                                             opacity: status === Image.Ready ? 1 : 0
-                                            Behavior on opacity { NumberAnimation { duration: Theme.animBase; easing.type: Easing.OutCubic } }
+                                            Behavior on opacity { enabled: !Theme.milk; NumberAnimation { duration: Theme.animBase; easing.type: Easing.OutCubic } }
                                         }
                                     }
 

@@ -153,6 +153,7 @@ Scope {
         visible: island.shown && !island.sheet
         readonly property rect reach: island.staged && island.shown ? Qt.rect(0, 0, width, height) : island.reach
         readonly property bool focused: island.expanded
+        readonly property real pictures: slot.pictures      // (Bar.qml hands it to the material)
 
         // Invisible scrim: clicking outside the panel closes it. It starts
         // below the bar strip so the other trigger pills stay clickable and
@@ -229,7 +230,20 @@ Scope {
                 // The content materializes: it fades in while settling from
                 // slightly small at the top edge, and leaves quickly so the
                 // collapsing box doesn't drag it along
-                opacity: island.expanded ? 1 : 0
+                opacity: Theme.milk || island.expanded ? 1 : 0
+                // Milk: type fades here, pictures in the material (liquid/Arrival.qml)
+                property real there: island.expanded ? 1 : 0
+                property real pictures: island.expanded ? 1 : 0
+                visible: !Theme.milk || there > 0
+                layer.enabled: Theme.milk && there < 1
+                layer.effect: CodeFade { strength: slot.there }
+                Behavior on there {
+                    SequentialAnimation {
+                        PauseAnimation { duration: island.opening ? 12 : 0 }
+                        NumberAnimation { duration: island.opening ? 120 : 55; easing.type: island.opening ? Easing.InOutQuad : Easing.OutQuad }
+                    }
+                }
+                Behavior on pictures { NumberAnimation { duration: island.opening ? 160 : 50; easing.type: island.opening ? Easing.InOutQuad : Easing.OutQuad } }
                 scale: island.expanded ? 1 : 0.94
                 transformOrigin: Item.Top
                 Behavior on opacity {

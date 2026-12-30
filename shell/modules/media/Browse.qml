@@ -7,6 +7,7 @@ import QtQuick
 import QtQuick.Effects
 import Quickshell
 import "../../theme"
+import "../../liquid"
 import "../../services"
 import ".."
 
@@ -144,9 +145,12 @@ Item {
             currentIndex: -1
             highlightFollowsCurrentItem: true
             highlightMoveDuration: Theme.animSheet
-            opacity: browse.asking ? 0 : 1
-            visible: opacity > 0
-            Behavior on opacity { NumberAnimation { duration: Theme.animBase; easing.type: Easing.OutCubic } }
+            property real there: browse.asking ? 0 : 1
+            opacity: Theme.milk ? 1 : there
+            layer.enabled: Theme.milk && there > 0 && there < 1     // (pictures: codefade.frag)
+            layer.effect: CodeFade { strength: grid.there; least: 0.5 }
+            visible: there > 0
+            Behavior on there { NumberAnimation { duration: Theme.animBase; easing.type: Easing.OutCubic } }
             delegate: PlaylistTile {
                 required property var modelData
                 required property int index
@@ -167,9 +171,12 @@ Item {
             // Keeps the rows that stay, and with them the place in the list
             model: ScriptModel { values: browse.rows }
             highlightMoveDuration: Theme.animBase
-            opacity: !browse.asking ? 0 : Spotify.searching ? 0.55 : 1
-            visible: opacity > 0
-            Behavior on opacity { NumberAnimation { duration: Theme.animBase; easing.type: Easing.OutCubic } }
+            property real there: !browse.asking ? 0 : Spotify.searching ? 0.55 : 1
+            opacity: Theme.milk ? 1 : there
+            layer.enabled: Theme.milk && there > 0 && there < 1     // (pictures: codefade.frag)
+            layer.effect: CodeFade { strength: list.there; least: 0.5 }
+            visible: there > 0
+            Behavior on there { NumberAnimation { duration: Theme.animBase; easing.type: Easing.OutCubic } }
             onAtYEndChanged: if (atYEnd && count > 0) Spotify.loadMore()
             delegate: SongRow {
                 required property var modelData

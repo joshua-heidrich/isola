@@ -45,7 +45,7 @@ Item {
                 fillMode: Image.PreserveAspectCrop
                 asynchronous: true
                 opacity: status === Image.Ready ? 1 : 0
-                Behavior on opacity { NumberAnimation { duration: Theme.animBase; easing.type: Easing.OutCubic } }
+                Behavior on opacity { enabled: !Theme.milk; NumberAnimation { duration: Theme.animBase; easing.type: Easing.OutCubic } }
             }
         }
         ColumnLayout {

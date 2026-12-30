@@ -19,6 +19,7 @@ import QtQuick
 import QtQuick.Layouts
 import Quickshell
 import "../theme"
+import "../liquid"
 import "../scenes"
 import "./notifications"
 
@@ -234,7 +235,10 @@ IslandPanel {
                             readonly property real fullH: cards.y + cards.height + 8 * grp.lips * grp.lipP
                             width: parent.width
                             height: (fullH + 10) * presence
-                            opacity: presence
+                            property real there: presence
+                            opacity: Theme.milk ? 1 : there
+                            layer.enabled: Theme.milk && there > 0 && there < 1     // (pictures: codefade.frag)
+                            layer.effect: CodeFade { strength: grp.there; least: 0.5 }
                             clip: true
 
                             // ---- Fanned out: app name, fold back, clear the stack ----
@@ -295,7 +299,10 @@ IslandPanel {
 
                                         width: cards.width
                                         height: Math.max(0, (card.implicitHeight + (front ? 0 : 8)) * p)
-                                        opacity: Math.min(1, p)
+                                        property real there: Math.min(1, p)
+                                        opacity: Theme.milk ? 1 : there
+                                        layer.enabled: Theme.milk && there > 0 && there < 1     // (pictures: codefade.frag)
+                                        layer.effect: CodeFade { strength: slot.there; least: 0.5 }
                                         clip: true
 
                                         NotificationCard {

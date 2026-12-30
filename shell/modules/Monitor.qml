@@ -26,6 +26,7 @@ import Quickshell
 import Quickshell.Io
 import Quickshell.Wayland
 import "../theme"
+import "../liquid"
 import "./monitor"
 import "./monitor/Format.js" as Fmt
 
@@ -172,11 +173,13 @@ Scope {
         selectedPid = -1;
     }
 
+    Linger { id: linger; on: mon.shown }
     LazyLoader {
-        active: mon.shown && !Theme.liquid     // glass: scenes/MonitorScene.qml
+        active: linger.live && !Theme.liquid     // glass: scenes/MonitorScene.qml
 
         ModalSheet {
             id: win
+            open: mon.shown
             sign: "activity"
             WlrLayershell.namespace: Theme.clearType ? "glass-sheet" : "activity"
 

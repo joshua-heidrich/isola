@@ -213,7 +213,7 @@ IslandPanel {
                         fillMode: Image.PreserveAspectCrop
                         asynchronous: true
                         opacity: status === Image.Ready ? 1 : 0
-                        Behavior on opacity { NumberAnimation { duration: 160; easing.type: Easing.OutCubic } }
+                        Behavior on opacity { enabled: !Theme.milk; NumberAnimation { duration: 160; easing.type: Easing.OutCubic } }
                     }
                 }
             }
@@ -379,9 +379,12 @@ IslandPanel {
             player: media.player
             active: media.browsing
             enabled: media.browsing
-            opacity: media.browsing ? 1 : 0
-            visible: opacity > 0
-            Behavior on opacity { NumberAnimation { duration: Theme.animBase; easing.type: Easing.OutCubic } }
+            property real there: media.browsing ? 1 : 0
+            opacity: Theme.milk ? 1 : there
+            layer.enabled: Theme.milk && there > 0 && there < 1     // (pictures: codefade.frag)
+            layer.effect: CodeFade { strength: browse.there; least: 0.5 }
+            visible: there > 0
+            Behavior on there { NumberAnimation { duration: Theme.animBase; easing.type: Easing.OutCubic } }
         }
     }
 }

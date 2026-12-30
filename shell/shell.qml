@@ -141,6 +141,8 @@ ShellRoot {
             : (powerMenu.covers || quickSettings.covers) ? "right"
             : notifCenter.covers ? "center"
             : ""
+        openPill: [[launcher, "center"], [calendarPanel, "center"], [weatherPanel, "center"], [mediaPanel, "center"], [notifCenter, "center"],
+            [capturePanel, "capture"], [passwordsPanel, "capture"], [powerMenu, "right"], [quickSettings, "right"]].find(x => x[0].expanded && !x[0].sheet)?.[1] ?? ""
         hiddenParts: [[calendarPanel, "calendar"], [weatherPanel, "weather"], [mediaPanel, "media"], [notifCenter, "notifications"], [launcher, "launcher"],
             [capturePanel, "capture"], [passwordsPanel, "passwords"], [powerMenu, "settings"],
             [quickSettings, ["net", "bt"].includes(quickSettings.startPage) ? quickSettings.startPage : "settings"], ...root.stages.map(x => [x, x.part])]

@@ -22,6 +22,7 @@ GroupPill {
     signal weatherRequested()
     signal mediaRequested()
     signal notificationsRequested()
+    readonly property Item cover: mediaSeg.cover       // (Bar.qml, mark)
 
     // Notification backend for the bell's count and glow
     property var notifStore: null
@@ -105,7 +106,7 @@ GroupPill {
                 onClicked: center.notificationsRequested()
             }
             Sep {}
-            MediaSeg { onClicked: center.mediaRequested() }
+            MediaSeg { id: mediaSeg; onClicked: center.mediaRequested() }
         }
 
         Seg {

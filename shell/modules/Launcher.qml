@@ -16,6 +16,7 @@ import QtQuick.Layouts
 import Quickshell
 import Quickshell.Io
 import "../theme"
+import "../liquid"
 import "../scenes"
 import "../services"
 import "./launcher"
@@ -444,9 +445,12 @@ IslandPanel {
                 id: list
                 anchors.fill: parent
                 clip: true
-                visible: opacity > 0
-                opacity: launcher.gridApps || launcher.catApps || launcher.aiActive ? 0 : 1
-                Behavior on opacity { NumberAnimation { duration: 100; easing.type: Easing.OutCubic } }
+                visible: there > 0
+                property real there: launcher.gridApps || launcher.catApps || launcher.aiActive ? 0 : 1
+                opacity: Theme.milk ? 1 : there
+                layer.enabled: Theme.milk && there > 0 && there < 1     // (pictures: codefade.frag)
+                layer.effect: CodeFade { strength: list.there; least: 0.5 }
+                Behavior on there { NumberAnimation { duration: 100; easing.type: Easing.OutCubic } }
                 currentIndex: 0
                 model: filteredModel
                 boundsBehavior: Flickable.StopAtBounds
@@ -564,9 +568,12 @@ IslandPanel {
                 id: grid
                 anchors.fill: parent
                 clip: contentHeight > height + 1
-                visible: opacity > 0
-                opacity: launcher.gridApps ? 1 : 0
-                Behavior on opacity { NumberAnimation { duration: 100; easing.type: Easing.OutCubic } }
+                visible: there > 0
+                property real there: launcher.gridApps ? 1 : 0
+                opacity: Theme.milk ? 1 : there
+                layer.enabled: Theme.milk && there > 0 && there < 1     // (pictures: codefade.frag)
+                layer.effect: CodeFade { strength: grid.there; least: 0.5 }
+                Behavior on there { NumberAnimation { duration: 100; easing.type: Easing.OutCubic } }
                 cellWidth: width / launcher.gridCols
                 cellHeight: launcher.gridCellH
                 currentIndex: 0
@@ -590,9 +597,12 @@ IslandPanel {
                 id: cats
                 anchors.fill: parent
                 clip: true
-                visible: opacity > 0
-                opacity: launcher.catApps ? 1 : 0
-                Behavior on opacity { NumberAnimation { duration: 100; easing.type: Easing.OutCubic } }
+                visible: there > 0
+                property real there: launcher.catApps ? 1 : 0
+                opacity: Theme.milk ? 1 : there
+                layer.enabled: Theme.milk && there > 0 && there < 1     // (pictures: codefade.frag)
+                layer.effect: CodeFade { strength: cats.there; least: 0.5 }
+                Behavior on there { NumberAnimation { duration: 100; easing.type: Easing.OutCubic } }
                 contentWidth: width
                 contentHeight: catColumn.implicitHeight
                 boundsBehavior: Flickable.StopAtBounds

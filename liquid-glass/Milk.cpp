@@ -25,28 +25,27 @@ namespace {
 const char* const MILK_FRAG =
 #include "milk.frag.inc"
     ;
-// A sheet comes and goes as a whole, and half there none of its codes could be read. Its corner is
-// always bare: what is missing there of a pane (0.30) is missing everywhere
+// What is half there cannot be read: a picture at half its strength is type to the letter. So the
+// shell paints all of it at full strength, also on its way, and says in the corner of its surface
+// how far it is (Arrival.qml): an opaque mark, 8 logical px, red the milk, green what is on it, blue
+// the pictures. Where the mark is, milk.frag draws what belongs there
 const char* const MILK_VERT = R"GLSL(#version 300 es
 precision highp float;
 uniform mat3 proj;
 uniform sampler2D drawnTex;
 uniform float fade;          // the layer's own alpha
-uniform highp float sheet;
 in vec2 pos;
 in vec2 texcoord;
 out vec2 v_texcoord;
 flat out highp float faded;
+flat out highp vec4 way;
 
 void main() {
     gl_Position = vec4(proj * vec3(pos, 1.0), 1.0);
     v_texcoord  = texcoord;
     faded       = fade;
-    if (sheet > 0.5) {
-        float there = texelFetch(drawnTex, ivec2(3), 0).a / (fade * 0.30);
-        // (it comes in steps of 1/255. Rather a step too low: a picture has to come out as whole)
-        if (there < 0.98) faded *= max(there - 0.5 / (255.0 * fade * 0.30), 0.01);
-    }
+    vec4 mark   = texelFetch(drawnTex, ivec2(3), 0) / fade;
+    way         = mark.a > 0.99 ? vec4(mark.rgb, 1.0) : vec4(1.0, 1.0, 1.0, 0.0);
 }
 )GLSL";
 const char* const LIGHT_FRAG =
@@ -91,7 +90,7 @@ bool film(Render::CRenderContext& ctx, const SDraw& data, const CRegion& damage,
     f.box = data.box;
 
     CRegion region = fresh ? CRegion(data.box) : damage.copy();
-    CRegion source = region.copy().expand(16.0 * std::max(scale, 1.0f)).add(CBox{data.box.x, data.box.y, 8, 8}).intersect(data.box); // (its corner: MILK_VERT)
+    CRegion source = region.copy().expand(16.0 * std::max(scale, 1.0f)).intersect(data.box).add(CBox{0, 0, 8, 8}); // (the corner: MILK_VERT)
     region.translate(-data.box.pos());
 
     scissorOff();

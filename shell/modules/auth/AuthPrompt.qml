@@ -163,9 +163,10 @@ Scope {
         }
     }
     LazyLoader {
-        active: auth.active && !auth.inSheet && !Theme.liquid
+        active: linger.live && !Theme.liquid
 
         ModalSheet {
+            open: linger.on
             WlrLayershell.namespace: Theme.clearType ? "glass-sheet" : "auth-prompt"
             sheetWidth: 640
             sheetHeight: col.implicitHeight + 88

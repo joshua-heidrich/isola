@@ -16,12 +16,14 @@ import QtQuick.Shapes
 import Quickshell.Widgets
 import ".."
 import "../../theme"
+import "../../liquid"
 import "../../services"
 
 Rectangle {
     id: seg
 
     signal clicked()
+    readonly property alias cover: disc       // (Bar.qml, mark)
 
     readonly property var player: SystemState.player
     readonly property string title: SystemState.playerTitle
@@ -116,9 +118,12 @@ Rectangle {
             x: 8
             anchors.verticalCenter: parent.verticalCenter
             spacing: 10
-            opacity: seg.open ? 1 : 0
-            visible: opacity > 0
-            Behavior on opacity { NumberAnimation { duration: Theme.animBase; easing.type: Easing.OutCubic } }
+            property real there: seg.open ? 1 : 0
+            opacity: Theme.milk ? 1 : there
+            layer.enabled: Theme.milk && there > 0 && there < 1     // (pictures: codefade.frag)
+            layer.effect: CodeFade { strength: now.there; least: 0.5 }
+            visible: there > 0
+            Behavior on there { NumberAnimation { duration: Theme.animBase; easing.type: Easing.OutCubic } }
 
             // The disc: cover inside its progress ring
             Item {
@@ -128,7 +133,9 @@ Rectangle {
                 height: 32
                 scale: seg.open ? 1 : 0.6
                 Behavior on scale { Spring { kind: "pop" } }
-                opacity: seg.playing ? 1 : 0.55
+                // Paused: weaker. (Milk: under a shade, a picture there is never half there)
+                readonly property real rest: seg.playing ? 1 : 0.55
+                opacity: Theme.milk ? 1 : rest
                 Behavior on opacity { NumberAnimation { duration: 2 * Theme.animSheet; easing.type: Easing.OutCubic } }
 
                 Shape {
@@ -173,6 +180,13 @@ Rectangle {
                         asynchronous: true
                         retainWhileLoading: true
                         mipmap: true
+                    }
+                    Rectangle {
+                        anchors.fill: parent
+                        visible: Theme.milk && opacity > 0
+                        color: "black"
+                        opacity: seg.playing ? 0 : 0.4
+                        Behavior on opacity { NumberAnimation { duration: 2 * Theme.animSheet; easing.type: Easing.OutCubic } }
                     }
                 }
             }

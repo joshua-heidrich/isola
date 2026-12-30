@@ -20,6 +20,7 @@ import QtQuick
 import QtQuick.Layouts
 import Quickshell
 import "../theme"
+import "../liquid"
 import "../scenes"
 import "../services"
 import "./quicksettings"
@@ -60,9 +61,10 @@ IslandPanel {
     focusTarget: content
     // Milk: a sheet over the whole screen (ControlSheet.qml)
     sheet: Theme.milk
+    Linger { id: linger; on: qsPanel.shown }
     LazyLoader {
-        active: qsPanel.sheet && qsPanel.shown
-        ControlSheet { panel: qsPanel }
+        active: qsPanel.sheet && linger.live
+        ControlSheet { panel: qsPanel; open: qsPanel.shown }
     }
     cascade: pageItem.column
 

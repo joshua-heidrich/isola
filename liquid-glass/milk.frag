@@ -32,8 +32,10 @@ uniform float white;         // linear framebuffers (HDR): the value of SDR whit
 in vec2 v_texcoord;
 #ifdef TONE
 const float faded = 1.0;
+const vec4  way   = vec4(1.0, 1.0, 1.0, 0.0);
 #else
-flat in highp float faded;   // how much of the whole layer is there (Milk.cpp, MILK_VERT)
+flat in highp float faded;   // the layer's own alpha
+flat in highp vec4  way;     // how far it has come: milk, what is on it, pictures; is there a mark (Milk.cpp, MILK_VERT)
 #endif
 layout(location = 0) out vec4 fragColor;
 layout(location = 1) out vec4 fragCopy;   // for screen sharing: always gamma encoded
@@ -51,6 +53,9 @@ float peak(vec3 c) { return max(c.r, max(c.g, c.b)); }
 vec4 painted(vec2 uv) {
     return min(textureLod(drawnTex, uv, 0.0) / faded, 1.0);
 }
+
+// The mark itself, with what its edge could touch
+bool marked(vec2 at, float scale) { return way.w > 0.5 && max(at.x, at.y) < 9.0 * scale; }
 
 float lum(vec3 c) { return dot(pow(max(c, 0.0), vec3(2.2)), LUMA); }
 
@@ -122,6 +127,7 @@ void main() {
         float hold = m > 0.02 ? smoothstep(0.985, 0.965, low / m) * step(0.88, low / m) : 0.0;
         hold = max(hold, step(0.945, c.type) * step(c.type, 0.965) * step(low, 0.85 * m));
         fragColor = vec4(c.type * (1.0 - c.picture), max(c.pane, c.picture), max(c.chip, c.dyed), c.type * hold);
+        if (marked(uv * vec2(textureSize(drawnTex, 0)), reach)) fragColor = vec4(0.0, sheet, 0.0, 0.0);
     } else if (mode == 1) {     // 1/8
         fragColor = 0.25 * (texture(tex, v_texcoord + texel * vec2(-0.75, -0.75)) + texture(tex, v_texcoord + texel * vec2(0.75, -0.75))
                           + texture(tex, v_texcoord + texel * vec2(-0.75, 0.75)) + texture(tex, v_texcoord + texel * vec2(0.75, 0.75)));
@@ -314,15 +320,40 @@ bool second(float m, float ground) { return (ground > 0.634 && ground < 0.665 ||
 // What runs on past the lower edge of a sheet fades into the page
 float leaving(float y) { return sheet * smoothstep(sizePx.y - 150.0 * scale, sizePx.y - 14.0 * scale, y); }
 
-void show(vec3 c) { fragCopy = vec4(c * faded, faded); fragColor = vec4(encode(c) * faded, faded); }
+// A sheet comes in this order: the desk goes out of focus and takes the tone of the milk, and only
+// on finished milk what is on it. `c`: a pixel of it as it will be; returns how much of it is there
+float arrive(inout vec3 c) {
+    if (sheet < 0.5 || way.w < 0.5) return faded;
+    c = mix(texture(paneTex, v_texcoord).rgb, c, way.y);
+    if (way.x < 1.0) {
+        vec2 uv = (v_texcoord * sizePx + origin) / frame;
+        c = mix(min(decode(textureLod(wallTex, uv, 5.5 * sqrt(way.x)).rgb), 1.0), c, way.x);
+    }
+    return faded * smoothstep(0.0, 0.45, way.x);
+}
+
+void show(vec3 c) { float there = arrive(c); fragCopy = vec4(c * there, there); fragColor = vec4(encode(c) * there, there); }
+
+// Pictures have a progress of their own. In the bar it is that of the open island; the
+// cover in the pill, whose place is the green of the mark, has nothing to do with it
+float pictured(vec2 at) {
+    bool pill = at.y < 66.0 * scale && abs(at.x - way.y * frame.x) < 26.0 * scale;
+    return way.w > 0.5 && (sheet > 0.5 || !pill) ? way.z : 1.0;
+}
 
 // Most of what is drawn is a pane, a chip or a picture with nothing on it, or nothing at all: a few
 // reads. With BARE that is all this draws, and it leaves the rest out, for a second pass
 bool plain, even;
 bool bare(vec2 px, vec4 d, vec4 film) {
     float thick = peak(d.rgb);
+    if (marked(px + origin, scale)) {
+        if (sheet > 0.5) show(texture(paneTex, v_texcoord).rgb);
+        else fragColor = fragCopy = vec4(0.0);
+        return true;
+    }
+    if (sheet > 0.5 && way.y <= 0.0) { show(texture(paneTex, v_texcoord).rgb); return true; }
     if (d.a > 0.9985) {     // the inside of a picture
-        float gone = leaving(px.y);
+        float gone = max(leaving(px.y), 1.0 - pictured(px + origin));
         show(gone > 0.0 ? mix(d.rgb, texture(paneTex, v_texcoord).rgb, gone) : d.rgb);
         return true;
     }
@@ -613,14 +644,15 @@ void main() {
         }
         ground += (hash(gl_FragCoord.xy) - 0.5) / 255.0;
         // (a pane is painted black: at the edge of a picture all the color there is comes from the picture)
-        if (c.picture > 0.0) ground = framed ? ground * (1.0 - c.picture) + min(d.rgb, vec3(c.picture)) : mix(ground, clamp(d.rgb / c.picture, 0.0, 1.0), c.picture);
+        if (c.picture > 0.0) ground = mix(ground, framed ? ground * (1.0 - c.picture) + min(d.rgb, vec3(c.picture)) : mix(ground, clamp(d.rgb / c.picture, 0.0, 1.0), c.picture), pictured(at + origin));
         if (sheet > 0.5) ground = mix(ground, tone.rgb, leaving(px.y));
         float whole = max(solid, c.type);
         col   = clamp(ground, 0.0, 1.0) * whole + col * (1.0 - whole);
         alpha = whole + shade * (1.0 - whole);
     }
-    alpha = clamp(alpha, 0.0, 1.0) * faded;
-    vec3 shown = col * faded;
+    float there = arrive(col);
+    alpha = clamp(alpha, 0.0, 1.0) * there;
+    vec3 shown = col * there;
     fragCopy  = vec4(shown, alpha);
     fragColor = vec4(alpha > 0.001 ? encode(shown / alpha) * alpha : vec3(0.0), white > 0.0 && solid <= 0.0 ? 1.0 - pow(1.0 - alpha, 2.2) : alpha);
 }

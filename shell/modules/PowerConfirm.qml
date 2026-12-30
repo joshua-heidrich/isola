@@ -54,7 +54,9 @@ Scope {
             exclusionMode: ExclusionMode.Ignore
             WlrLayershell.namespace: Theme.clearType ? "glass-sheet" : "power-confirm"
             WlrLayershell.layer: WlrLayer.Overlay
-            WlrLayershell.keyboardFocus: WlrKeyboardFocus.Exclusive
+            WlrLayershell.keyboardFocus: linger.on || Theme.liquid ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
+
+            Arrival { id: way; z: 1; Component.onCompleted: open = Qt.binding(() => linger.on) }
 
             // Glass: a scene, the sign grows out of the middle of the desk
             QtObject {
@@ -81,13 +83,12 @@ Scope {
                 anchors.fill: parent
                 visible: !Theme.liquid
                 focus: !Theme.liquid
-                opacity: 0
+                opacity: Theme.milk ? 1 : 0
                 Component.onCompleted: {
                     opacity = 1;
                     if (!Theme.liquid) forceActiveFocus();
                 }
                 Behavior on opacity { NumberAnimation { duration: Theme.animSheet; easing.type: Easing.OutCubic } }
-                layer.enabled: Theme.milk && opacity < 1     // (as in ModalSheet)
 
                 Keys.onPressed: ev => {
                     if (ev.key === Qt.Key_Escape) pc.cancel();
@@ -113,6 +114,7 @@ Scope {
                     active: Theme.milk
                     sourceComponent: Item {
                         id: milk
+                        transform: Translate { y: 16 * way.lift }
                         // (still what it was while it leaves)
                         readonly property color tone: pc.shown === "lock" ? Theme.figure : Theme.loud(Theme.leaving(pc.shown))
                         readonly property bool noted: pc.shown === "reboot" && pc.restartNote !== ""

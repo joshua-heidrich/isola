@@ -74,8 +74,11 @@ Rectangle {
         return false;
     }
 
+    // Milk: 0 while the box of an island stands in for its ground (Bar.qml, Slot)
+    property real pane: 1
+
     radius: 999
-    color: Theme.bg
+    color: Theme.milk ? Qt.alpha(Theme.bg, Theme.bg.a * pane) : Theme.bg
     implicitHeight: grpRow.implicitHeight
     // A little breathing room at the outer left/right edges - except
     // next to a filled edge segment, which forms the pill cap itself

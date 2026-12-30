@@ -30,6 +30,7 @@ import Quickshell
 import Quickshell.Io
 import Quickshell.Wayland
 import "../theme"
+import "../liquid"
 import "../services"
 import "./monitor"
 import "./update"
@@ -452,11 +453,13 @@ Scope {
         }
     }
 
+    Linger { id: linger; on: upd.shown }
     LazyLoader {
-        active: upd.shown && !Theme.liquid     // glass: scenes/SystemScene.qml
+        active: linger.live && !Theme.liquid     // glass: scenes/SystemScene.qml
 
         ModalSheet {
             id: win
+            open: upd.shown
             sign: "system"
             WlrLayershell.namespace: Theme.clearType ? "glass-sheet" : "software-update"
 

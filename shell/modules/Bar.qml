@@ -43,6 +43,7 @@ Scope {
     // Name of the pill whose island is currently expanded (the pill hides,
     // because the island box IS the pill during the morph)
     property string hiddenPill: ""
+    property string openPill: ""        // the same, but only until its island begins to close
     // Glass: only what was clicked is gone, until its scene has closed
     property var hiddenParts: []        // glass: what is flying through its scene
     // Bound by the shell: true while any island overlay is open. Drives the
@@ -86,6 +87,12 @@ Scope {
         // Signs as high as the bar: an island starts lower
         const inset = Looks.current?.inset ?? 0;
         return at.mapToItem(null, 0, inset, at.width, at.height - 2 * inset);
+    }
+
+    // The middle of the little cover in the media pill
+    function coverAt() {
+        const it = pillItems.center?.cover;
+        return it ? it.mapToItem(null, it.width / 2, 0).x : 0;
     }
 
     // The pill's resting place: pillRect without the shift an open island
@@ -167,13 +174,26 @@ Scope {
             onLoaded: if (name !== "") bar.registerPill(name, item)
             // Hidden while its island is open: that IS the pill then
             readonly property bool away: name !== "" && bar.hiddenPill === name
-            opacity: Theme.milk ? there : away ? 0 : 1
-            enabled: !(away && Looks.drawn)
-            // (two panes of milk on top of each other are not one: the box takes over at once
-            // and gives it back at the pace it goes itself)
-            property real there: 1
-            onAwayChanged: { back.stop(); if (away) there = 0; else back.start(); }
-            NumberAnimation { id: back; target: slot; property: "there"; to: 1; duration: Theme.animFast; easing.type: Easing.OutCubic }
+            opacity: Theme.milk ? (there > 0 ? 1 : 0) : away ? 0 : 1
+            enabled: !(away && (Looks.drawn || Theme.milk))
+            // Milk: two panes on top of each other are not one, so the box takes over the ground at
+            // once and gives it back at the pace it goes itself. What stands on it fades while the
+            // content of the island is already coming, and is back before the box has landed
+            property real ground: 1
+            onAwayChanged: { back.stop(); if (away) ground = 0; else back.start(); }
+            NumberAnimation { id: back; target: slot; property: "ground"; to: 1; duration: Theme.animFast; easing.type: Easing.OutCubic }
+            Binding { target: slot.item; property: "pane"; value: slot.ground; when: Theme.milk && slot.item?.pane !== undefined }
+            readonly property bool emptied: Theme.milk && name !== "" && bar.openPill === name
+            property real there: emptied ? 0 : 1
+            Behavior on there {
+                id: turn        // (targetValue: `emptied` may not have reached the durations yet)
+                SequentialAnimation {
+                    PauseAnimation { duration: turn.targetValue > 0 ? 40 : 0 }
+                    NumberAnimation { duration: turn.targetValue > 0 ? 110 : 55; easing.type: Easing.OutQuad }
+                }
+            }
+            layer.enabled: Theme.milk && there > 0 && there < 1
+            layer.effect: CodeFade { strength: slot.there; least: 0.5 }
             Behavior on opacity { enabled: !Theme.milk; NumberAnimation { duration: Theme.animFast; easing.type: Easing.OutCubic } }
         }
 
@@ -215,6 +235,7 @@ Scope {
             width: Theme.milk ? 0 : win.width
             height: Theme.milk ? 0 : Theme.barHeight
             // Milk: pill by pill, so that the glass knows what has a window behind it
+            Region { width: mark.visible ? 8 : 0; height: mark.visible ? 8 : 0 }
             Part { at: wsPills }
             Part { at: centerPill }
             Part { at: toolsPill }
@@ -283,7 +304,7 @@ Scope {
             // own scrim only covers the screen below the strip.
             MouseArea {
                 anchors.fill: parent
-                enabled: bar.overlayOpen
+                enabled: bar.overlayOpen && !Theme.milk
                 onClicked: bar.dismissRequested()
             }
 
@@ -395,9 +416,30 @@ Scope {
             }
         }
 
-        // Island overlays render here, above the strip but in the same window
+        // Island overlays render here, above the strip but in the same window. (Milk: below it, there
+        // the pill's content fades over the box that takes its place)
+        MouseArea {
+            z: -2
+            width: win.width; height: Theme.barHeight
+            enabled: Theme.milk && bar.overlayOpen
+            onClicked: bar.dismissRequested()
+        }
+        // How far the pictures of the open island are, for the material (liquid/Arrival.qml)
+        Rectangle {
+            id: mark
+            readonly property var open: islandHost.children.filter(c => c.visible && c.pictures !== undefined)
+            readonly property real way: (open.find(c => c.focused) ?? open[0])?.pictures ?? 1
+            width: 8; height: 8
+            antialiasing: false
+            visible: Theme.milk && way < 1
+            // (green: where the pill's own cover stands, which is not the island's)
+            property real cover: 0
+            onVisibleChanged: if (visible) cover = bar.coverAt() / win.width
+            color: Qt.rgba(1, cover, way, 1)
+        }
         Item {
             id: islandHost
+            z: Theme.milk ? -1 : 0
             anchors.fill: parent
             // All islands that are shown; two overlap while one replaces the other
             readonly property rect reach: {
