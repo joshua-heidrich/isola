@@ -156,9 +156,16 @@ Scope {
                 grid.positionViewAtIndex(picker.selectedIndex, GridView.Contain);
             }
 
+            // Not in the first moment: a sheet that comes back while it still leaves takes the
+            // keyboard anew, and that would count as a click elsewhere
+            Timer { id: settled; property bool done: false; interval: 200; onTriggered: done = true; Component.onCompleted: start() }
+            Connections {
+                target: picker
+                function onShownChanged() { settled.done = false; if (picker.shown) settled.restart(); }
+            }
             HyprlandFocusGrab {
                 windows: [ win ]
-                active: picker.shown
+                active: picker.shown && settled.done
                 onCleared: picker.shown = false
             }
 

@@ -85,6 +85,9 @@ IslandPanel {
             if (ev.key === Qt.Key_Space && media.player) {
                 media.player.togglePlaying();
                 ev.accepted = true;
+            } else if (ev.key === Qt.Key_Escape && media.browsing) {
+                media.closeBrowse();     // back to the song first, the next one closes
+                ev.accepted = true;
             } else if (media.canBrowse && !media.browsing && /^[^\s\x00-\x1f\x7f]$/.test(ev.text)
                        && !(ev.modifiers & (Qt.ControlModifier | Qt.AltModifier | Qt.MetaModifier))) {
                 media.openBrowse(ev.text);
