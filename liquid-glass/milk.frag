@@ -320,6 +320,8 @@ float hash(vec2 p) {
     return fract((q.x + q.y) * q.z);
 }
 
+float least3(vec3 c) { return min(c.r, min(c.g, c.b)); }
+
 // The hue of a dye at full strength
 vec3 pure(vec3 c) {
     float high = peak(c), low = min(c.r, min(c.g, c.b));
@@ -616,7 +618,9 @@ void main() {
         c.type = clamp((thick - k) / (TYPE * (1.0 - k)), 0.0, 1.0);
         most   = c.type;
         // (the color of the dye without the type on it, which is white there: a trace of it would close a window)
-        stained = max(d.rgb - TYPE * c.type, 0.0) * (1.0 - smoothstep(0.02, 0.30, c.type)) * c.dyed;
+        // (white is in all three channels: never more of it than there is in the lowest. A step too much, and
+        // a dye that comes in loses its smallest channel and with it its hue)
+        stained = max(d.rgb - min(TYPE * c.type, least3(d.rgb)), 0.0) * (1.0 - smoothstep(0.02, 0.30, c.type)) * c.dyed;
         for (int i = 0; i < 8; i++) {
             vec4  o = ring[i];
             if (o.a > 0.9965) continue;
@@ -624,7 +628,7 @@ void main() {
             float ki = c.dyed > 0.0 ? max(DYE * oi * (1.0 - STEP * lit), min(k, m)) : 0.0;
             float type = clamp((m - ki) / (TYPE * (1.0 - ki)), 0.0, 1.0);
             if (type > most) { most = type; dye = o.rgb; }
-            stained += max(o.rgb - TYPE * type, 0.0) * (1.0 - smoothstep(0.02, 0.30, type)) * oi;
+            stained += max(o.rgb - min(TYPE * type, least3(o.rgb)), 0.0) * (1.0 - smoothstep(0.02, 0.30, type)) * oi;
         }
         stained += bed.rgb * 0.02;
         // (and the type its own color, without that of the dye under it)
