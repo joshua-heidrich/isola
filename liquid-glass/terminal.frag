@@ -234,7 +234,7 @@ int find(ivec2 p, vec4 d, out bool area, out vec4 from, out float up, out float 
             int thick = 1;
             for (int i = 1; i < 4 && same(d, cell(p + ivec2(0, i))); i++) thick++;
             for (int i = 1; i < 4 && same(d, cell(p - ivec2(0, i))); i++) thick++;
-            sure = thick > 3;
+            sure = thick > 4;
         }
         // (the heart of a bold letter is solid too, but a ground is as tall or as wide as a letter)
         int body = int(9.0 * scale);
@@ -390,7 +390,7 @@ void main() {
                 if (which < FIGURE) glass = fit(mix(glass, yg * (1.0 + mix(0.85, 0.42, light) * (to - yt) / max(yt, mix(0.2, 0.75, light))), 0.7));
                 glass *= pow(min(1.0, mix(which == REVERSE ? 0.145 : 0.105, 1.0, light) / max(lum(glass), 1e-4)), 1.0 / 2.2);
                 float under = lum(glass), full = peak(front) - min(front.r, min(front.g, front.b));
-                vec3  type  = stand(mix(light > 0.5 ? ink * 0.8 : mix(ink, vec3(1.0), 0.3), front, smoothstep(0.08, 0.20, full)), under, 4.7);
+                vec3  type  = stand(mix(light > 0.5 ? ink * 0.8 : mix(ink, vec3(1.0), 0.3), front, smoothstep(0.08, 0.20, full)), under, mix(4.8, 5.1, light));
                 col = mix(glass, type, share);
                 // Its outer corners are round
                 float round = 5.0 * scale;
