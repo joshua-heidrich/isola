@@ -231,6 +231,21 @@ vec3 lit(int ground, vec3 tint, float x, vec2 own) {
     return shown(up ? vec3(mix(0.33, 0.47, x), h * clamp(c * 0.85, 0.05, 0.115)) : vec3(mix(0.80, 0.90, x), h * clamp(c * 0.6, 0.045, 0.09)));
 }
 
+// Plain type, in Lab: `l` is what the picture is there, `over`: brighter than its ground
+vec3 type(vec3 l, bool over, float much) {
+    // (what has a color keeps it in the light: only a cloud is white)
+    if (!over) {
+        // (what has no color would be gray ink on a pale page)
+        vec2 all = texelFetch(rangeTex, ivec2(1, 0), 0).xy;
+        l.yz = mix(all * 0.55, l.yz, smoothstep(0.02, 0.10, length(l.yz)));
+    }
+    float most = (over ? 0.13 : 0.12) * much, is = length(l.yz);
+    float top  = mix(0.99, 0.91, min(much, 1.0) * smoothstep(0.03, 0.18, is));
+    // (rosy type beside a red that means something: there it is paler)
+    most *= 1.0 - 0.40 * smoothstep(0.75, 0.97, dot(l.yz / max(is, 1e-4), vec2(0.94, 0.34)));
+    return vec3(over ? mix(mix(0.84, 0.77, min(much, 1.2)), top, l.x) : mix(0.24, mix(0.41, 0.48, min(much, 1.2)), l.x), capped(l.yz * (over ? 1.3 : 1.15) * much, max(most, 1e-4)));
+}
+
 void main() {
     vec2  px    = v_texcoord * sizePx, at = px + origin;
     vec2  size  = max(radius, 0.001) + vec2(0.0), q = abs(px - 0.5 * sizePx) - 0.5 * sizePx + size;
@@ -296,19 +311,8 @@ void main() {
                         if (what == 3) lab = over ? vec3(mix(0.36, 0.50, l.x), lab.yz * 0.55) : vec3(mix(0.76, 0.85, l.x), lab.yz * 0.45);
                         else if (full < 0.5) lab.x = mix(over ? 0.34 : 0.86, lab.x, 2.0 * full);
                     } else {
-                        // (what has a color keeps it in the light: only a cloud is white)
-                        if (!over) {
-                            // (what has no color would be gray ink on a pale page)
-                            vec2 all = texelFetch(rangeTex, ivec2(1, 0), 0).xy;
-                            l.yz = mix(all * 0.55, l.yz, smoothstep(0.02, 0.10, length(l.yz)));
-                        }
-                        float most = (over ? 0.13 : 0.12) * much, is = length(l.yz);
-                        float top  = mix(0.99, 0.91, min(much, 1.0) * smoothstep(0.03, 0.18, is));
-                        lab = over ? vec3(mix(mix(0.84, 0.77, min(much, 1.2)), top, l.x), 0.0, 0.0) : vec3(mix(0.24, mix(0.41, 0.48, min(much, 1.2)), l.x), 0.0, 0.0);
-                        // (rosy type beside a red that means something: there it is paler)
-                        most *= 1.0 - 0.40 * smoothstep(0.75, 0.97, dot(l.yz / max(is, 1e-4), vec2(0.94, 0.34)));
+                        lab = type(l, over, much);
                         if (bold) lab.x += over ? 0.02 : -0.04;
-                        lab.yz = capped(l.yz * (over ? 1.3 : 1.15) * much, max(most, 1e-4));
                         lab.x  = mix(over ? 0.60 : 0.55, lab.x, smoothstep(0.0, 0.95, far));
                     }
                     c = stand(lab, on, what == 3 ? 1.6 : area ? mix(1.3, over ? 3.2 : 2.1, smoothstep(0.0, 0.5, full)) : mix(4.75, over ? 7.6 : 8.7, smoothstep(0.55, 0.9, far)), over);
@@ -320,6 +324,11 @@ void main() {
                     lab.x  = (over ? clamp(mine.x, 0.69, 0.77) : area ? clamp(mine.x + 0.16, 0.62, 0.72) : clamp(mine.x, 0.45, 0.53)) + (l.x - 0.5) * swing;
                     vec2 h = normalize(mine.yz / c0 + mix(0.05, 0.03, light) * l.yz / (length(l.yz) + 0.08));
                     lab.yz = h * clamp(c0 * 1.3, 0.145 * smoothstep(0.02, 0.07, c0), 0.21) * mix(1.1, area ? (over ? 0.75 : 0.95) : 1.0, smoothstep(0.55, 1.0, l.x));
+                    if (!area) {
+                        // (a color the picture has as well steps back from the type beside it)
+                        float beside = 1.0 - smoothstep(0.075, 0.135, length(lab - type(l, over, much)));
+                        lab = vec3(lab.x + (over ? -0.08 : 0.0) * beside, lab.yz * (1.0 + 0.30 * beside));
+                    }
                     if (dim) lab.x += over ? -0.08 : 0.06, lab.yz *= 0.85;
                     c = stand(lab, on, area ? (over ? 3.2 : 2.1) : dim ? 4.75 : mix(4.95, 5.4, light), over);
                 }
