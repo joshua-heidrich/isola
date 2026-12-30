@@ -164,20 +164,17 @@ Scope {
                 Component.onCompleted: amount = 1
                 Behavior on amount { NumberAnimation { duration: Theme.animSheet; easing.type: Easing.OutCubic } }
             }
-            // Deep scrim; a click anywhere outside a tile dismisses
-            Rectangle {
-                anchors.fill: parent
-                color: Theme.milk ? Theme.sheetBg : Theme.scrim
-                opacity: 0
-                Component.onCompleted: opacity = 1
-                Behavior on opacity { NumberAnimation { duration: Theme.animSheet; easing.type: Easing.OutCubic } }
-                MouseArea { anchors.fill: parent; onClicked: picker.shown = false }
-            }
-
             Item {
                 id: keyCatcher
                 anchors.fill: parent
                 focus: true
+
+                // Milk: all of it comes as one, the material reads off how far it is (milk.frag, begin())
+                property real arrived: 0
+                Component.onCompleted: arrived = 1
+                Behavior on arrived { NumberAnimation { duration: Theme.animSheet; easing.type: Easing.OutCubic } }
+                opacity: Theme.milk ? arrived : 1
+                layer.enabled: Theme.milk && arrived < 1
 
                 Keys.onPressed: ev => {
                     const cols = grid.columns;
@@ -193,6 +190,14 @@ Scope {
                     ev.accepted = true;
                 }
 
+                // Deep scrim; a click anywhere outside a tile dismisses
+                Rectangle {
+                    anchors.fill: parent
+                    color: Theme.milk ? Theme.sheetBg : Theme.scrim
+                    opacity: Theme.milk ? 1 : keyCatcher.arrived
+                    MouseArea { anchors.fill: parent; onClicked: picker.shown = false }
+                }
+
                 // The page: soft entrance from 97% and transparent
                 Item {
                     id: page
@@ -202,7 +207,7 @@ Scope {
                     readonly property real above: tall < 0.7 * win.height ? 0.42 * (win.height - tall)
                         : 124 * Math.max(1, Math.min(1.3, win.width / 2360, win.height / 1328))
                     property real entrance: 0.97
-                    opacity: (entrance - 0.97) / 0.03
+                    opacity: Theme.milk ? 1 : (entrance - 0.97) / 0.03     // (milk: it comes with its sheet)
                     scale: entrance
                     Component.onCompleted: entrance = 1
                     Behavior on entrance { Spring { kind: "sheet" } }

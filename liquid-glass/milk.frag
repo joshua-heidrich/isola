@@ -27,6 +27,7 @@ precision highp float;
 
 uniform sampler2D drawnTex;  // what the shell painted, framebuffer coordinates
 uniform float fade;          // the layer's own alpha
+uniform float sheet;         // 1: it covers the screen
 uniform float white;         // linear framebuffers (HDR): the value of SDR white. 0: gamma encoded
 
 in vec2 v_texcoord;
@@ -42,11 +43,22 @@ vec3 encode(vec3 c) { return white > 0.0 ? pow(max(c, 0.0), vec3(2.2)) * white :
 
 float peak(vec3 c) { return max(c.r, max(c.g, c.b)); }
 
+// A sheet comes and goes as a whole, and half there none of its codes could be read. Its corner is
+// always bare: what is missing there of a pane is missing everywhere
+float faded = 1.0;
+void begin() {
+    faded = fade;
+    if (sheet < 0.5) return;
+    float there = texelFetch(drawnTex, ivec2(3), 0).a / (fade * PANE);
+    // (it comes in steps of 1/255. Rather a step too low: a picture has to come out as whole)
+    if (there < 0.98) faded *= max(there - 0.5 / (255.0 * fade * PANE), 0.01);
+}
+
 // Premultiplied and in gamma, as the shell blended it
 vec4 painted(vec2 uv) {
     vec4 d = textureLod(drawnTex, uv, 0.0);
     if (white > 0.0) d.rgb = decode(d.rgb / max(d.a, 1e-4)) * d.a;
-    return min(d / fade, 1.0);
+    return min(d / faded, 1.0);
 }
 
 float lum(vec3 c) { return dot(pow(max(c, 0.0), vec3(2.2)), LUMA); }
@@ -105,6 +117,7 @@ vec3 smoothly(sampler2D tex, vec2 uv) {
 
 void main() {
     if (mode == 0) {            // 1/4: type, pane, chip
+        begin();
         vec2 uv = v_texcoord * uvScale + uvOffset;
         vec4 d = 0.25 * (painted(uv + texel * vec2(-1.0, -1.0)) + painted(uv + texel * vec2(1.0, -1.0))
                        + painted(uv + texel * vec2(-1.0, 1.0)) + painted(uv + texel * vec2(1.0, 1.0)));
@@ -173,7 +186,6 @@ uniform vec4  wallMap, liveMap; // framebuffer px -> their UV: offset, scale
 uniform vec2  live;          // from this y on (box px) windows count, and how softly that begins. x < 0: nowhere
 uniform float light;         // the scheme
 uniform float chip;          // 0: a pane, 1: a chip on it
-uniform float sheet;         // 1: it covers the screen
 
 void main() {
     vec2 px = v_texcoord * sizePx, at = px + origin;
@@ -259,7 +271,6 @@ uniform vec2  origin;        // and where it lies in the framebuffer, px
 uniform vec2  frame;         // the framebuffer
 uniform float scale;
 uniform float light;         // the scheme
-uniform float sheet;         // 1: it covers the screen
 
 float hash(vec2 p) {
     vec3 q = fract(vec3(p.xyx) * 0.1031);
@@ -302,24 +313,58 @@ vec3 stand(vec3 c, float on, float ratio) {
     return pow(l, vec3(1.0 / 2.2));
 }
 
+// What runs on past the lower edge of a sheet fades into the page
+float leaving(float y) { return sheet * smoothstep(sizePx.y - 150.0 * scale, sizePx.y - 14.0 * scale, y); }
+
+void show(vec3 c) { fragCopy = vec4(c * faded, faded); fragColor = vec4(encode(c) * faded, faded); }
+
+// Most of what is drawn is a pane, a chip or a picture with nothing on it, or nothing at all: a few
+// reads. With BARE that is all this draws, and it leaves the rest out, for a second pass
+bool plain, even;
+bool bare(vec2 px, vec4 d, vec4 film) {
+    float thick = peak(d.rgb);
+    if (d.a > 0.9985) {     // the inside of a picture
+        float gone = leaving(px.y);
+        show(gone > 0.0 ? mix(d.rgb, texture(paneTex, v_texcoord).rgb, gone) : d.rgb);
+        return true;
+    }
+    // (a chip may be of any strength: then it is the same all around)
+    float own  = clamp((d.a - PANE - 0.004) / (CHIP - PANE - 0.008), 0.0, 1.0);
+    // (a layer that fades has fewer steps to say it in)
+    float off = 0.006 + 0.002 / faded, chips = 0.004 + 0.012 * (1.0 / faded - 1.0);
+    even  = fwidth(d.a) < 0.003 && abs(film.b - own) < 0.02;
+    plain = thick < 0.004 && (abs(d.a - PANE) < off || abs(d.a - CHIP) < off || even && d.a > PANE && d.a < CHIP);
+    if (sheet > 0.5 && plain && film.g > 0.985) {
+        bool pane = film.b < chips && abs(d.a - PANE) < off, chip = film.b > 0.994 - chips && abs(d.a - CHIP) < off && texture(farTex, v_texcoord).b > 0.999 - chips;
+        if (pane || chip) {
+            vec3 c = texture(paneTex, v_texcoord).rgb;
+            if (chip) c = mix(texture(chipTex, v_texcoord).rgb, c, leaving(px.y));
+            show(c + (hash(gl_FragCoord.xy) - 0.5) / 255.0);
+            return true;
+        }
+    }
+    if (d.a < 0.004 && texture(farTex, v_texcoord - vec2(0.0, 9.0 * scale / sizePx.y)).g < 0.004) { fragColor = fragCopy = vec4(0.0); return true; }
+    return false;
+}
+
+#ifdef BARE
+
 void main() {
+    begin();
+    vec2 px = v_texcoord * sizePx;
+    if (!bare(px, painted((px + origin) / frame), texture(filmTex, v_texcoord))) discard;
+}
+
+#else
+
+void main() {
+    begin();
     vec2 px = v_texcoord * sizePx, at = px + origin, uv = at / frame;
     vec4 d  = painted(uv);
     vec4 film = texture(filmTex, v_texcoord);
-    float thick  = peak(d.rgb);
-    // Most of a pane is just that
-    // (a chip may be of any strength: then it is the same all around)
-    float own    = clamp((d.a - PANE - 0.004) / (CHIP - PANE - 0.008), 0.0, 1.0);
-    bool  even   = fwidth(d.a) < 0.003 && abs(film.b - own) < 0.02;
-    bool  plain  = thick < 0.004 && (abs(d.a - PANE) < 0.008 || abs(d.a - CHIP) < 0.008 || even && d.a > PANE && d.a < CHIP);
-    if (sheet > 0.5 && plain && film.b < 0.004 && film.g > 0.985 && abs(d.a - PANE) < 0.008) {   // nothing on it
-        vec3 c = texture(paneTex, v_texcoord).rgb + (hash(gl_FragCoord.xy) - 0.5) / 255.0;
-        fragCopy  = vec4(c * fade, fade);
-        fragColor = vec4(encode(c) * fade, fade);
-        return;
-    }
+    if (bare(px, d, film)) return;
+    float thick = peak(d.rgb);
     float fallen = plain ? 0.0 : texture(farTex, v_texcoord - vec2(0.0, 9.0 * scale / sizePx.y)).g;
-    if (d.a < 0.004 && fallen < 0.004) { fragColor = fragCopy = vec4(0.0); return; }
 
     Code  c = read(d);
     vec4  source = texelFetch(lightTex, ivec2(0, 0), 0);
@@ -330,29 +375,44 @@ void main() {
     // can only be read beside it
     float most = c.type;
     vec3  dye  = d.rgb;
-    vec4  bare = d;
+    vec4  below = d;
     Code  under = c;
-    float beside = 1.0;    // the ground next to a picture, where there is least of the picture
-    Code  next = c;
+    vec4  next = vec4(1.0);    // the ground next to a picture, where there is least of the picture
+    float lowest = c.type;
     bool  framed = false;
     bool  sure   = c.dyed > 0.97 && c.type < 0.20;    // knows its ground itself, also at the edge of the chip
     bool  filled  = c.dyed > 0.97;
+    float ends   = 0.0;                               // whether a pane or a chip ends close by
     float around = 1.0;                               // the least chip there is beside it
     float least  = c.type;                            // of the type on a dyed chip
     if (!plain && c.picture < 1.0) {
         vec4 stained = vec4(0.0);
+        // (all read at once, and nothing below branches: this is the most frequent work there is)
+        vec2 step = 1.9 * scale / frame, wide = step * 0.9239, slim = step * 0.3827;
+        vec4 ring[8] = vec4[8](painted(uv + wide.xy * vec2(1.0, 0.0) + slim * vec2(0.0, 1.0)), painted(uv + slim * vec2(1.0, 0.0) + wide * vec2(0.0, 1.0)),
+                               painted(uv - slim * vec2(1.0, 0.0) + wide * vec2(0.0, 1.0)), painted(uv - wide * vec2(1.0, 0.0) + slim * vec2(0.0, 1.0)),
+                               painted(uv - wide * vec2(1.0, 0.0) - slim * vec2(0.0, 1.0)), painted(uv - slim * vec2(1.0, 0.0) - wide * vec2(0.0, 1.0)),
+                               painted(uv + slim * vec2(1.0, 0.0) - wide * vec2(0.0, 1.0)), painted(uv + wide * vec2(1.0, 0.0) - slim * vec2(0.0, 1.0)));
         for (int i = 0; i < 8; i++) {
-            float turn = float(i) * 0.7854 + 0.39;
-            vec4  o  = painted((at + vec2(cos(turn), sin(turn)) * 1.9 * scale) / frame);
-            Code  oc = read(o);
-            if (o.a < beside) { beside = o.a; next = oc; }
-            if (oc.picture > 0.5) { framed = true; continue; }
-            if (oc.type > most) { most = oc.type; dye = o.rgb; }
-            around = min(around, max(oc.chip, oc.dyed));
-            if (oc.dyed > 0.9) least = min(least, oc.type);
-            if (!sure && oc.type < under.type - 0.02) { under = oc; bare = o; }
-            if (oc.dyed > 0.9 && oc.type < 0.2) stained = o;
+            vec4  o    = ring[i];
+            bool  legible = o.a <= 0.9965;    // (otherwise a picture)
+            // read(), but only what is asked for here
+            float m    = peak(o.rgb), ground = 1.0 - (1.0 - o.a) / max(1.0 - m, 0.004);
+            float chip = clamp((ground - PANE - 0.004) / (CHIP - PANE - 0.008), 0.0, 1.0), dyed = clamp((ground - CHIP) / (DYED - CHIP), 0.0, 1.0);
+            float type = clamp((m - DYE * dyed) / (TYPE * (1.0 - DYE * dyed)), 0.0, 1.0);
+            next   = o.a < next.a ? o : next;
+            framed = framed || !legible;
+            dye    = legible && type > most ? o.rgb : dye;
+            most   = legible ? max(most, type) : most;
+            around = legible ? min(around, chip) : around;
+            ends   = legible ? max(ends, 1.0 - min((white > 0.0 ? o.a : ground) / (PANE - 0.004), max(chip, type))) : ends;
+            least  = legible && dyed > 0.9 ? min(least, type) : least;
+            stained = legible && dyed > 0.9 && type < 0.2 ? o : stained;
+            bool lower = legible && !sure && type < lowest - 0.02;
+            below  = lower ? o : below;
+            lowest = lower ? type : lowest;
         }
+        if (lowest < c.type) under = read(below);
         // (a cover has a soft edge: its outermost, faintest pixels are further away from it)
         if (!framed && most < 0.5 && c.type > 0.003)
             for (int i = 0; i < 8; i++) {
@@ -365,10 +425,14 @@ void main() {
         if (stained.a > 0.0 && !filled && most < 0.35 && thick > 0.006 && thick < peak(stained.rgb) - 0.01) {   // the edge of a dyed chip
             c.dyed = clamp(thick / peak(stained.rgb), 0.0, 1.0);
             c.chip = max(around, c.dyed); c.type = 0.0;
-            bare = stained; under = read(stained);
+            below = stained; under = read(stained);
         }
         // the edge of a picture looks like type of its color
-        if (framed) { c.picture = clamp((d.a - beside) / max(1.0 - beside, 1e-3), 0.0, 1.0); c.type = 0.0; c.chip = next.chip; c.dyed = next.dyed; c.pane = max(c.pane, next.pane); }
+        if (framed) {
+            Code by = read(next);
+            c.picture = clamp((d.a - next.a) / max(1.0 - next.a, 1e-3), 0.0, 1.0);
+            c.type = 0.0; c.chip = by.chip; c.dyed = by.dyed; c.pane = max(c.pane, by.pane);
+        }
     }
     // The light of the pointer on a dyed chip, a breath of color all over it: no type, the glass is lit
     float lit = 0.0;
@@ -417,7 +481,7 @@ void main() {
         }
         if (c.dyed > 0.0) {
             // The color of the type that says the same, and the milk still shows through
-            vec3 on = max(bare.rgb - under.type * TYPE, 0.0) + 1e-4;
+            vec3 on = max(below.rgb - under.type * TYPE, 0.0) + 1e-4;
             // (a second chip on a chip, or the light of the pointer: no color, only one step further)
             float bland = smoothstep(0.13, 0.07, peak(on));
             on = light > 0.5 ? pure(on) : on / peak(on);
@@ -436,7 +500,7 @@ void main() {
         // ---- the edge ----
         // One hairline, bright where it faces the brightest place of the wallpaper
         bool rimmed = film.g < 0.985 || film.b > 0.015 && film.b < 0.985 && !(plain && even);
-        if (rimmed && !framed && c.type < 0.9) {
+        if (rimmed && !framed && c.type < 0.9 && (plain || ends > 0.01)) {
             float low = 1.0, lowChip = 1.0, chip = max(c.chip, c.dyed);
             vec2  slope = vec2(0.0), slopeChip = vec2(0.0);
             for (int i = 0; i < 8; i++) {
@@ -531,17 +595,17 @@ void main() {
         }
         ground += (hash(gl_FragCoord.xy) - 0.5) / 255.0;
         // (a pane is painted black: at the edge of a picture all the color there is comes from the picture)
-        // (what runs on past the screen's lower edge fades into the page)
         if (c.picture > 0.0) ground = framed ? ground * (1.0 - c.picture) + min(d.rgb, vec3(c.picture)) : mix(ground, clamp(d.rgb / c.picture, 0.0, 1.0), c.picture);
-        if (sheet > 0.5) ground = mix(ground, tone.rgb, smoothstep(sizePx.y - 150.0 * scale, sizePx.y - 14.0 * scale, px.y));
+        if (sheet > 0.5) ground = mix(ground, tone.rgb, leaving(px.y));
         float whole = max(solid, c.type);
         col   = clamp(ground, 0.0, 1.0) * whole + col * (1.0 - whole);
         alpha = whole + shade * (1.0 - whole);
     }
-    alpha = clamp(alpha, 0.0, 1.0) * fade;
-    vec3 shown = col * fade;
+    alpha = clamp(alpha, 0.0, 1.0) * faded;
+    vec3 shown = col * faded;
     fragCopy  = vec4(shown, alpha);
     fragColor = vec4(alpha > 0.001 ? encode(shown / alpha) * alpha : vec3(0.0), white > 0.0 && solid <= 0.0 ? 1.0 - pow(1.0 - alpha, 2.2) : alpha);
 }
 
+#endif
 #endif

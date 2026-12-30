@@ -29,7 +29,7 @@ const char* const LIGHT_FRAG =
 #include "light.frag.inc"
     ;
 
-SProgram g_milk, g_film, g_tone, g_light;
+SProgram g_milk, g_bare, g_film, g_tone, g_light;
 
 struct SWall {
     SWallpaper picture;
@@ -42,7 +42,7 @@ std::unordered_map<MONITORID, SWall> g_walls;
 std::array<SP<Render::IFramebuffer>, 2> g_between; // of soften(), of no use after it
 
 bool                                      compileAll() {
-    return compile(g_milk, MILK_FRAG, nullptr) && compile(g_film, MILK_FRAG, "FILM") && compile(g_tone, MILK_FRAG, "TONE") && compile(g_light, LIGHT_FRAG, nullptr);
+    return compile(g_milk, MILK_FRAG, nullptr) && compile(g_bare, MILK_FRAG, "BARE") && compile(g_film, MILK_FRAG, "FILM") && compile(g_tone, MILK_FRAG, "TONE") && compile(g_light, LIGHT_FRAG, nullptr);
 }
 
 // Framebuffer px -> UV of what was sampled: offset, scale
@@ -75,6 +75,7 @@ bool film(Render::CRenderContext& ctx, const SDraw& data, const CRegion& damage,
     glUniform1i(g_film.at("tex"), 0);
     glUniform1f(g_film.at("fade"), std::max(data.alpha, 0.01f));
     glUniform1f(g_film.at("white"), white);
+    glUniform1f(g_film.at("sheet"), data.sheet ? 1.0f : 0.0f);
     glUniform1f(g_film.at("reach"), scale);
     glBindVertexArray(shader->getUniformLocation(SHADER_SHADER_VAO));
 
@@ -230,7 +231,7 @@ class CCaptureElement : public IPassElement {
 
 bool enabled() {
     const auto& config = g_pGlobalState->config;
-    return Liquid::enabled() && config.milk && **config.milk && !g_milk.failed && !g_film.failed && !g_tone.failed && !g_light.failed;
+    return Liquid::enabled() && config.milk && **config.milk && !g_milk.failed && !g_bare.failed && !g_film.failed && !g_tone.failed && !g_light.failed;
 }
 
 void want(PHLMONITOR monitor) {
@@ -387,52 +388,75 @@ bool draw(Render::CRenderContext& ctx, const SDraw& data, const SResolveContext&
     g_pHyprOpenGL->bindFramebuffer(GL_FRAMEBUFFER, fbId(data.target));
     g_pHyprOpenGL->setViewport(0, 0, static_cast<int>(data.target->m_size.x), static_cast<int>(data.target->m_size.y));
 
-    auto       shader = g_pHyprOpenGL->useShader(g_milk.shader);
-    const auto at     = [&](const char* name) { return g_milk.at(name); };
-    Mat3x3     matrix = g_pHyprRenderer->projectBoxToTarget(ctx, data.box);
+    Mat3x3 matrix = g_pHyprRenderer->projectBoxToTarget(ctx, data.box);
     matrix.transpose();
-    shader->setUniformMatrix3fv(SHADER_PROJ, 1, GL_FALSE, matrix.getMatrix());
-
-    int        unit = 0;
-    const auto bind = [&](const char* name, const SP<Render::IFramebuffer>& from, GLint filter = GL_LINEAR) {
-        bindTexture(unit, from->getTexture(), filter);
-        glUniform1i(at(name), unit++);
-    };
-    bind("drawnTex", data.drawn);
-    bind("wallTex", data.wall.sharp, GL_LINEAR_MIPMAP_LINEAR);
-    bind("paneTex", data.film.pane);
-    bind("chipTex", data.film.chip);
-    bind("lightTex", data.wall.light);
-    bind("filmTex", data.film.quarter);
-    bind("farTex", data.film.far);
-    bind("middleTex", data.film.middle);
-    g_pHyprOpenGL->setActiveTexture(GL_TEXTURE0);
-
-    glUniform2f(at("sizePx"), data.box.w, data.box.h);
-    glUniform2f(at("origin"), data.box.x, data.box.y);
-    glUniform2f(at("frame"), data.drawn->m_size.x, data.drawn->m_size.y);
-    glUniform1f(at("scale"), scale);
-    glUniform1f(at("fade"), std::max(data.alpha, 0.01f));
-    glUniform1f(at("light"), settings.isDark ? 0.0f : 1.0f);
-    glUniform1f(at("sheet"), data.sheet ? 1.0f : 0.0f);
-    glUniform1f(at("white"), white);
-
-    glBindVertexArray(shader->getUniformLocation(SHADER_SHADER_VAO));
-    g_pHyprRenderer->blend(true);
     double pixels = 0.0;
-    damage.forEachRect([&](const auto& r) {
-        g_pHyprOpenGL->scissor(ctx, CBox(r.x1, r.y1, r.x2 - r.x1, r.y2 - r.y1), ctx.m_data.transformDamage);
-        glDrawArrays(GL_TRIANGLE_STRIP, 0, 4);
-        pixels += static_cast<double>(r.x2 - r.x1) * (r.y2 - r.y1);
-    });
+    damage.forEachRect([&](const auto& r) { pixels += static_cast<double>(r.x2 - r.x1) * (r.y2 - r.y1); });
+
+    const auto pass = [&](SProgram& program) {
+        auto       shader = g_pHyprOpenGL->useShader(program.shader);
+        const auto at     = [&](const char* name) { return program.at(name); };
+        shader->setUniformMatrix3fv(SHADER_PROJ, 1, GL_FALSE, matrix.getMatrix());
+
+        int        unit = 0;
+        const auto bind = [&](const char* name, const SP<Render::IFramebuffer>& from, GLint filter = GL_LINEAR) {
+            bindTexture(unit, from->getTexture(), filter);
+            glUniform1i(at(name), unit++);
+        };
+        bind("drawnTex", data.drawn);
+        bind("wallTex", data.wall.sharp, GL_LINEAR_MIPMAP_LINEAR);
+        bind("paneTex", data.film.pane);
+        bind("chipTex", data.film.chip);
+        bind("lightTex", data.wall.light);
+        bind("filmTex", data.film.quarter);
+        bind("farTex", data.film.far);
+        bind("middleTex", data.film.middle);
+        g_pHyprOpenGL->setActiveTexture(GL_TEXTURE0);
+
+        glUniform2f(at("sizePx"), data.box.w, data.box.h);
+        glUniform2f(at("origin"), data.box.x, data.box.y);
+        glUniform2f(at("frame"), data.drawn->m_size.x, data.drawn->m_size.y);
+        glUniform1f(at("scale"), scale);
+        glUniform1f(at("fade"), std::max(data.alpha, 0.01f));
+        glUniform1f(at("light"), settings.isDark ? 0.0f : 1.0f);
+        glUniform1f(at("sheet"), data.sheet ? 1.0f : 0.0f);
+        glUniform1f(at("white"), white);
+
+        glBindVertexArray(shader->getUniformLocation(SHADER_SHADER_VAO));
+        g_pHyprRenderer->blend(true);
+        damage.forEachRect([&](const auto& r) {
+            g_pHyprOpenGL->scissor(ctx, CBox(r.x1, r.y1, r.x2 - r.x1, r.y2 - r.y1), ctx.m_data.transformDamage);
+            glDrawArrays(GL_TRIANGLE_STRIP, 0, 4);
+        });
+        glBindVertexArray(0);
+    };
+
+    // Type is fine and spread all over a sheet, and next to every pixel of it the graphics card would work
+    // through all the others of its block as well. So a short pass draws what is bare and marks it, and
+    // what is left comes as one dense pile
+    if (pixels > 400000.0 && data.target->getStencilTex()) {
+        g_pHyprOpenGL->setCapStatus(GL_STENCIL_TEST, true);
+        glStencilMask(0xFF);
+        glClearStencil(0);
+        const auto r = damage.getExtents();
+        g_pHyprOpenGL->scissor(ctx, r, ctx.m_data.transformDamage);
+        glClear(GL_STENCIL_BUFFER_BIT);
+        glStencilFunc(GL_ALWAYS, 1, 0xFF);
+        glStencilOp(GL_KEEP, GL_KEEP, GL_REPLACE);
+        pass(g_bare);
+        glStencilFunc(GL_NOTEQUAL, 1, 0xFF);
+        glStencilOp(GL_KEEP, GL_KEEP, GL_KEEP);
+        pass(g_milk);
+        g_pHyprOpenGL->setCapStatus(GL_STENCIL_TEST, false);
+    } else
+        pass(g_milk);
     g_pHyprOpenGL->scissor(ctx, nullptr);
-    glBindVertexArray(0);
     Diagnostics::recordGlassPixels(monitor->m_id, pixels);
     return true;
 }
 
 void destroy() {
-    for (auto* program : {&g_milk, &g_film, &g_tone, &g_light}) {
+    for (auto* program : {&g_milk, &g_bare, &g_film, &g_tone, &g_light}) {
         if (program->shader)
             program->shader->destroy();
         *program = {};

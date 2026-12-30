@@ -87,6 +87,7 @@ Scope {
                     if (!Theme.liquid) forceActiveFocus();
                 }
                 Behavior on opacity { NumberAnimation { duration: Theme.animSheet; easing.type: Easing.OutCubic } }
+                layer.enabled: Theme.milk && opacity < 1     // (as in ModalSheet)
 
                 Keys.onPressed: ev => {
                     if (ev.key === Qt.Key_Escape) pc.cancel();
