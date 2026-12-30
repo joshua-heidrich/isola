@@ -561,6 +561,13 @@ void main() {
             vec3 stain = to + (on - dot(on, LUMA)) * mix(0.88 - 0.16 * above, 0.60, light);
             vec3 step2 = light > 0.5 ? milk - (1.0 - milk) * 0.55 - 0.030 : milk * 1.10 + 0.045;
             vec3 made = mix(milk, bland > 0.5 ? step2 : fit(stain + (milk - lum(milk)) * 0.25 + (tone.a - 0.4) * 0.10), 0.86 * c.dyed);
+            if (light > 0.5 && bland < 0.5) {
+                // Never as bright as the glass around it: under a blue sky a blue dye would vanish. So
+                // the glass says how bright it is, and the dye only which color
+                float most = (lum(tone.rgb) + 0.05) / (1.55 - 0.13 * above - 0.05 * (1.0 - deep)) - 0.05;
+                vec3  full = fit(0.70 + (on - dot(on, LUMA)) * 0.48 + (milk - dot(milk, LUMA)) * 0.35);
+                made = mix(milk, fit(full * pow(most / max(lum(full), 1e-3), 1.0 / 2.2)), c.dyed);
+            }
             milk = mix(calm(made, light), made, (1.0 - bland) * c.dyed);
             // (a dot or a ring is too thin to say what it is, and here only one ink is used)
             if (light < 0.5 && c.type > 0.02 && (most < 0.86 || pale > 0.85 && under.type < 0.3) && bland < 0.5 && under.dyed > 0.9) { inked = 1.0; dye = vec3(1.0); large = loud = line = 0.0; }
