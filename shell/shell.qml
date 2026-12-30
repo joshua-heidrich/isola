@@ -101,6 +101,13 @@ ShellRoot {
         || notifCenter.shown || stages.some(x => x.shown)
     readonly property var stages: [monitorStage, systemStage, shortcutStage, speedStage, wallpaperStage]
 
+    // A live wallpaper rests while a sheet covers it (wallpaper.qml)
+    FileView {
+        id: sheetState
+        path: Quickshell.env("XDG_RUNTIME_DIR") + "/qs-sheet.state"
+        printErrors: false
+        Component.onCompleted: setText("open\n")
+    }
     Bar {
         id: bar
         overlayOpen: root.islandOpen
@@ -108,6 +115,7 @@ ShellRoot {
             || (quickSettings.shown && quickSettings.sheet)
         // (with a second screen the sheet may stand on that one)
         coveredBySheet: Theme.milk && modalOpen && Quickshell.screens.length === 1
+        onCoveredChanged: sheetState.setText(covered ? "covered\n" : "open\n")
         sheetOpen: !Theme.liquid && modalOpen
             || powerConfirm.action !== "" || (authPrompt.active && !authPrompt.inSheet)
         notifStore: notifStore

@@ -6,15 +6,19 @@
 #include "../WindowGeometry.hpp"
 
 #include <algorithm>
+#include <chrono>
 #include <cmath>
 #include <drm_fourcc.h>
 #include <hyprland/src/desktop/state/ViewState.hpp>
 #include <hyprland/src/desktop/view/LayerSurface.hpp>
 #include <hyprland/src/desktop/view/window/Window.hpp>
 #include <hyprland/src/desktop/view/window/WindowPresentation.hpp>
+#include <hyprland/src/managers/eventLoop/EventLoopManager.hpp>
+#include <hyprland/src/managers/eventLoop/EventLoopTimer.hpp>
 #include <hyprland/src/managers/fullscreen/FullscreenController.hpp>
 #include <hyprland/src/render/OpenGL.hpp>
 #include <hyprland/src/render/pass/PassElement.hpp>
+#include <hyprland/src/state/MonitorState.hpp>
 
 namespace Liquid::Milk {
 
@@ -54,14 +58,57 @@ const char* const LIGHT_FRAG =
 
 SProgram g_milk, g_bare, g_film, g_tone, g_light;
 
+using Clock = std::chrono::steady_clock;
+
 struct SWall {
-    SWallpaper picture;
-    bool       due      = true;
-    bool       animated = false;
-    uint64_t   layers   = 0; // which stood behind the windows when it was taken
-    uint64_t   frame    = 0, wanted = 0;
+    SWallpaper        picture;
+    bool              due      = true;
+    bool              animated = false;
+    bool              missed   = true; // it changed while nothing showed it
+    bool              open     = false; // the tone of the glass is still on its way to the picture
+    int               steps    = 0;     // left of that way, once the picture stands still
+    float             share = 1.0f, choice = 1.0f; // of the capture queued: how far tone and choice go to the new one
+    Clock::time_point since, last, taken; // it moves since, last did, was last captured
+    uint64_t          layers = 0; // which stood behind the windows when it was taken
+    uint64_t          frame  = 0, wanted = 0;
 };
 std::unordered_map<MONITORID, SWall> g_walls;
+SP<CEventLoopTimer>                  g_rest; // for the way that is left when nothing draws any more
+
+// A wallpaper that moves for longer than this is a video. Until then the glass keeps close to it
+// (one that changes into another takes about three seconds)
+constexpr float VIDEO = 4.0f;
+// What was chosen from it stays, also when it is paused
+constexpr float SETTLED = 12.0f;
+constexpr int   STEPS   = 10;
+
+float seconds(Clock::duration span) { return std::chrono::duration<float>(span).count(); }
+
+void again(std::chrono::milliseconds delay) {
+    if (!g_rest) {
+        g_rest = makeShared<CEventLoopTimer>(
+            delay,
+            [](SP<CEventLoopTimer>, void*) {
+                for (const auto& monitor : State::monitorState()->monitors())
+                    if (const auto it = g_walls.find(monitor->m_id); it != g_walls.end() && (it->second.due || it->second.open))
+                        g_pHyprRenderer->damageMonitor(monitor);
+            },
+            nullptr);
+        g_pEventLoopManager->addTimer(g_rest);
+    } else
+        g_rest->updateTimeout(delay);
+}
+
+// The next drawing goes only `share` of the way from what is there to what it draws
+void partly(float share) {
+    glEnable(GL_BLEND);
+    glBlendColor(0.0f, 0.0f, 0.0f, share);
+    glBlendFunc(GL_CONSTANT_ALPHA, GL_ONE_MINUS_CONSTANT_ALPHA);
+}
+void wholly() {
+    glBlendFunc(GL_ONE, GL_ONE_MINUS_SRC_ALPHA);
+    g_pHyprRenderer->blend(false);
+}
 std::array<SP<Render::IFramebuffer>, 2> g_between; // of soften(), of no use after it
 SP<Render::IFramebuffer>                g_plain;   // of draw(), too
 
@@ -204,6 +251,7 @@ void capture(Render::CRenderContext& ctx, const PHLMONITOR& monitor, const SP<Re
         wall.sharp = g_pHyprRenderer->createFB("isola-wallpaper");
     if (wall.sharp->m_size != source->m_size || wall.sharp->m_drmFormat != source->m_drmFormat)
         wall.sharp->alloc(static_cast<int>(source->m_size.x), static_cast<int>(source->m_size.y), source->m_drmFormat);
+    const bool first = !wall.light;
     if (!wall.sharp->isAllocated() || !allocate(wall.light, 5, 1, DRM_FORMAT_ABGR16161616F))
         return;
 
@@ -218,7 +266,7 @@ void capture(Render::CRenderContext& ctx, const PHLMONITOR& monitor, const SP<Re
     buildPyramid(ctx, wall.half, wall.map, wall.pyramid, 1.0f, wall.sharp, source);
     if (!wall.pyramid.ready())
         return;
-    soften(ctx, wall.pyramid, wall.deep, source);
+    soften(ctx, wall.pyramid, wall.deep, source, state.share);
     static uint64_t captures = 0;
     wall.taken = ++captures;
 
@@ -226,6 +274,9 @@ void capture(Render::CRenderContext& ctx, const PHLMONITOR& monitor, const SP<Re
     bindTexture(0, wall.sharp->getTexture(), GL_LINEAR_MIPMAP_LINEAR);
     glGenerateMipmap(GL_TEXTURE_2D);
 
+    state.due = false;
+    if (state.choice <= 0.0f && !first)
+        return;
     g_pHyprRenderer->blend(false);
     auto shader = g_pHyprOpenGL->useShader(g_light.shader);
     shader->setUniformMatrix3fv(SHADER_PROJ, 1, GL_FALSE, FULLSCREEN);
@@ -237,10 +288,12 @@ void capture(Render::CRenderContext& ctx, const PHLMONITOR& monitor, const SP<Re
     glUniform1f(g_light.at("white"), linearWhite(ctx));
     const auto map = mapOf(wall.map);
     glUniform4f(g_light.at("map"), map[0], map[1], map[2] * width, map[3] * height);
+    if (state.choice < 1.0f && !first)
+        partly(state.choice);
     glDrawArrays(GL_TRIANGLE_STRIP, 0, 4);
+    wholly();
     glBindVertexArray(0);
     g_pHyprRenderer->blend(true);
-    state.due = false;
 }
 
 // Queued before the first window. The frame it is in draws the whole screen, also what
@@ -268,6 +321,46 @@ class CCaptureElement : public IPassElement {
     ePassElementType type() override { return EK_CUSTOM; }
 };
 
+// Something behind the windows has drawn. `other`: another layer than before
+void moved(SWall& state, bool other = false) {
+    const auto now = Clock::now();
+    if (other || seconds(now - state.last) > 0.7f)
+        state.since = now;
+    state.last  = now;
+    state.due   = true;
+    state.steps = 0;
+}
+
+// Whether to capture in this frame, and how far the glass follows
+bool step(SWall& state) {
+    const auto  now   = Clock::now();
+    const float age   = seconds(state.last - state.since), still = seconds(now - state.last), passed = seconds(now - state.taken);
+    const bool  video = age > VIDEO;
+    if (state.missed) {
+        state.share = state.choice = 1.0f;
+        state.missed = state.open = false;
+    } else if (still < (video ? 0.7f : 0.1f)) {
+        const float every = video ? 0.125f : 0.030f, span = std::min(passed, every * 1.5f);
+        again(std::chrono::milliseconds(video ? 720 : 110));
+        if (passed < every)
+            return false;
+        state.share  = 1.0f - std::exp(-span / (video ? 1.5f : 0.25f));
+        state.choice = video ? 0.0f : std::min(1.0f, span / (0.3f + age)); // the mean of all there was so far
+        state.open   = true;
+    } else {
+        // it stands: the rest of the way, evenly
+        if (state.steps == 0)
+            state.steps = STEPS;
+        state.share  = 1.0f / state.steps;
+        state.choice = age < SETTLED ? state.share : 0.0f;
+        state.open   = --state.steps > 0;
+        if (state.open)
+            again(std::chrono::milliseconds(40));
+    }
+    state.taken = now;
+    return true;
+}
+
 } // namespace
 
 bool enabled() {
@@ -289,7 +382,7 @@ void backdropChanged(PHLMONITOR monitor) {
     if (!monitor)
         return;
     if (const auto it = g_walls.find(monitor->m_id); it != g_walls.end())
-        it->second.due = true;
+        moved(it->second);
 }
 
 void queueCapture(Render::CRenderContext& ctx) {
@@ -322,12 +415,16 @@ void queueCapture(Render::CRenderContext& ctx) {
                 layer->alpha()[Desktop::View::LS_ALPHA_FADE]->isBeingAnimated();
         }
     const auto& held = state.picture.sharp;
-    if (layers != state.layers || animated || state.animated || !held || held->m_size != source->m_size || held->m_drmFormat != source->m_drmFormat)
-        state.due = true;
+    if (!held || held->m_size != source->m_size || held->m_drmFormat != source->m_drmFormat)
+        state.due = state.missed = true;
+    if (layers != state.layers || animated || state.animated)
+        moved(state, layers != state.layers);
     state.layers   = layers;
     state.animated = animated;
 
-    if (state.due && shown)
+    if (!shown)
+        state.missed |= state.due;
+    else if ((state.due || state.open) && step(state))
         g_pHyprRenderer->currentPass(ctx).add(makeUnique<CCaptureElement>());
 }
 
@@ -340,12 +437,14 @@ void forget(MONITORID monitor) {
     g_walls.erase(monitor);
 }
 
-void soften(Render::CRenderContext& ctx, const SPyramid& pyramid, SP<Render::IFramebuffer>& deep, const SP<Render::IFramebuffer>& caller) {
+void soften(Render::CRenderContext& ctx, const SPyramid& pyramid, SP<Render::IFramebuffer>& deep, const SP<Render::IFramebuffer>& caller, float share) {
     const SCheck check("soften");
     const auto& from = pyramid.steps[3];
     if (!from || !from->getTexture() || !compileAll())
         return;
     const int width = static_cast<int>(from->m_size.x), height = static_cast<int>(from->m_size.y);
+    if (!deep || deep->m_size != Vector2D{width * 4.0, height * 4.0})
+        share = 1.0f;
     if (!allocate(g_between[0], width, height, DRM_FORMAT_ABGR16161616F) || !allocate(g_between[1], width, height, DRM_FORMAT_ABGR16161616F) ||
         !allocate(deep, width * 4, height * 4, DRM_FORMAT_ABGR16161616F))
         return;
@@ -367,7 +466,10 @@ void soften(Render::CRenderContext& ctx, const SPyramid& pyramid, SP<Render::IFr
     };
     pass(5, from, g_between[0], 1.0f / width, 0.0f);
     pass(5, g_between[0], g_between[1], 0.0f, 1.0f / height);
+    if (share < 1.0f)
+        partly(share);
     pass(6, g_between[1], deep, 0.0f, 0.0f);
+    wholly();
     glBindVertexArray(0);
     g_pHyprRenderer->blend(true);
     g_pHyprOpenGL->bindFramebuffer(GL_FRAMEBUFFER, fbId(caller));
@@ -502,6 +604,9 @@ void destroy() {
             program->shader->destroy();
         *program = {};
     }
+    if (g_rest)
+        g_pEventLoopManager->removeTimer(g_rest);
+    g_rest.reset();
     g_walls.clear();
     g_between = {};
     g_plain.reset();

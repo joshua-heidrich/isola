@@ -5,7 +5,10 @@
 //
 // What it costs is decided here, not in the shader:
 //  - The wallpaper is captured once, in focus and blurred, and again only when a
-//    layer behind the windows has changed. All type looks at that capture.
+//    layer behind the windows has changed. All type looks at that capture. One that
+//    moves (a video) is captured a few times a second and not at every frame: the
+//    picture in the figures moves on, the tone of the glass follows it slowly, and
+//    what is chosen from it (light.frag) is chosen once.
 //  - The blur of what is really behind, windows and all, is only taken for panes
 //    that have a window behind them (CGlassLayerSurface::windowsBehind()).
 //  - Everything else follows the damage.
@@ -41,8 +44,8 @@ void                            queueCapture(Render::CRenderContext& ctx);
 void                            forget(MONITORID monitor);
 
 // The blur of a pane, much deeper and more even than the pyramid it comes from. `caller`
-// is bound again afterwards
-void soften(Render::CRenderContext& ctx, const SPyramid& pyramid, SP<Render::IFramebuffer>& deep, const SP<Render::IFramebuffer>& caller);
+// is bound again afterwards. `share`: how far it goes from what `deep` held to the new one
+void soften(Render::CRenderContext& ctx, const SPyramid& pyramid, SP<Render::IFramebuffer>& deep, const SP<Render::IFramebuffer>& caller, float share = 1.0f);
 
 // Which part of `panes` (global logical) has a window behind it, framebuffer px: from
 // the highest such window down. Nullopt: none, the wallpaper is all there is

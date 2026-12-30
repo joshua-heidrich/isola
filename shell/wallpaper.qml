@@ -5,8 +5,8 @@
 // with a still wallpaper it does not run at all.
 //
 // The still is the first frame, so fading in and out is invisible. It pauses
-// where nobody would see it move: behind a fullscreen window, on the lock
-// screen, and on battery. When the state file empties it fades out and quits.
+// where nobody would see it move: behind a fullscreen window or a sheet of milk
+// glass, on the lock screen, and on battery. When the state file empties it fades out and quits.
 //
 // Small videos are pixel art and keep their hard edges.
 // =============================================================================
@@ -25,6 +25,7 @@ ShellRoot {
     property string path: ""
     property bool leaving: false
     property bool locked: false
+    property bool covered: false
 
     FileView {
         path: Theme.stateDir + "/wallpaper-live"
@@ -49,6 +50,16 @@ ShellRoot {
         onLoadFailed: root.locked = false
     }
 
+    // Written by shell.qml
+    FileView {
+        path: Quickshell.env("XDG_RUNTIME_DIR") + "/qs-sheet.state"
+        watchChanges: true
+        printErrors: false
+        onFileChanged: reload()
+        onLoaded: root.covered = text().trim() === "covered"
+        onLoadFailed: root.covered = false
+    }
+
     Variants {
         id: windows
         model: Quickshell.screens
@@ -65,7 +76,7 @@ ShellRoot {
             color: "transparent"
 
             readonly property var monitor: Hyprland.monitorFor(modelData)
-            readonly property bool unseen: root.locked || UPower.onBattery
+            readonly property bool unseen: root.locked || root.covered || UPower.onBattery
                 || (monitor?.activeWorkspace?.hasFullscreen ?? false)
 
             readonly property bool playing: player.playbackState === MediaPlayer.PlayingState

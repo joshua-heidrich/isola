@@ -41,7 +41,8 @@ the login screen leaves it out.
   `live-wallpaper.service` plays the video above it (state file
   `wallpaper-live`; `shell/wallpaper.qml`, a
   Quickshell instance of its own that only runs with a live wallpaper). It
-  rests behind a fullscreen window, on the lock screen and on battery. Up to
+  rests behind a fullscreen window or a sheet that covers it, on the lock
+  screen and on battery. Up to
   960 pixels of width count as pixel art and are enlarged with hard edges.
   State: `qs -p ~/.config/quickshell/wallpaper.qml ipc call livewallpaper state`.
   How Isola's own were made: `assets/wallpapers/`. Every scene is a function
