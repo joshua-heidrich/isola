@@ -9,9 +9,10 @@ precision highp sampler2D;   // (else the driver takes half floats, in which 655
 // go on in each other. Tones are moved in OKLab, where that leaves the hue alone, and contrast is
 // not hoped for but made: per pixel, against the ground that is really there.
 //
-//   default type   nearly white (in light: nearly black). The light and dark of the picture are
-//                  in it, of its color only a breath, and that drifts too slowly to split a word
-//   a color        its own hue, a few degrees at most from the palette's; the picture's light
+//   default type   the picture, lifted: its light and dark and its color, and the color drifts too
+//                  slowly to split a word. How much of it: `strength`
+//   a color        its own hue, a few degrees at most from the palette's, stronger and a touch heavier
+//                  than any type that has its color from the picture; the picture's light
 //   areas          large enough for the picture itself
 //
 // Three small passes run once for every capture of the wallpaper: RANGE says how dark and bright it
@@ -160,7 +161,7 @@ void main() {
     if (which == 2) {
         float wide = toLab(smoothWall(at, 7.5)).x, near = toLab(smoothWall(at, 3.6)).x;
         // (the eye sees light and dark much finer than hue)
-        vec3  far  = toLab(smoothWall(at, 7.3));
+        vec3  far  = toLab(mix(smoothWall(at, 6.0), smoothWall(at, 7.3), 0.5));
         float x    = 0.5 + 0.8 * ((wide - range.x) / span - 0.5) + 1.8 * (near - wide) / span;
         x = x < 0.15 ? 0.15 * exp((x - 0.15) / 0.15) : x > 0.85 ? 1.0 - 0.15 * exp((0.85 - x) / 0.15) : x;
         // (what is nearly black has a hue by chance)
@@ -257,7 +258,7 @@ void main() {
             col = toLinear(mix(toGamma(col), kind.rgb, t));
         } else if (made != 0 || t > 0.0) {
             vec4  look = texture(lookTex, uv);
-            float x    = mix(0.62, look.x, min(strength, 1.0)), much = strength;
+            float much = clamp(strength, 0.0, 2.0), x = clamp(0.62 + (look.x - 0.62) * min(0.4 + 0.6 * much, 1.25), 0.0, 1.0);
             vec3  sharp = vec3(x, look.yz);
             bool  area = ground != 6 && (made & 16) != 0;
             if (area || ground == 2) {
@@ -295,26 +296,35 @@ void main() {
                         if (what == 3) lab = over ? vec3(mix(0.36, 0.50, l.x), lab.yz * 0.55) : vec3(mix(0.76, 0.85, l.x), lab.yz * 0.45);
                         else if (full < 0.5) lab.x = mix(over ? 0.34 : 0.86, lab.x, 2.0 * full);
                     } else {
-                        // (of the cloud's white only the light is taken: a letter stays of one color)
-                        lab = over ? vec3(mix(0.835, 0.99, l.x), 0.0, 0.0) : vec3(mix(0.22, 0.41, l.x), 0.0, 0.0);
+                        // (what has a color keeps it in the light: only a cloud is white)
+                        if (!over) {
+                            // (what has no color would be gray ink on a pale page)
+                            vec2 all = texelFetch(rangeTex, ivec2(1, 0), 0).xy;
+                            l.yz = mix(all * 0.55, l.yz, smoothstep(0.02, 0.10, length(l.yz)));
+                        }
+                        float most = (over ? 0.13 : 0.12) * much, is = length(l.yz);
+                        float top  = mix(0.99, 0.91, min(much, 1.0) * smoothstep(0.03, 0.18, is));
+                        lab = over ? vec3(mix(mix(0.84, 0.77, min(much, 1.2)), top, l.x), 0.0, 0.0) : vec3(mix(0.24, mix(0.41, 0.48, min(much, 1.2)), l.x), 0.0, 0.0);
+                        // (rosy type beside a red that means something: there it is paler)
+                        most *= 1.0 - 0.40 * smoothstep(0.75, 0.97, dot(l.yz / max(is, 1e-4), vec2(0.94, 0.34)));
                         if (bold) lab.x += over ? 0.02 : -0.04;
-                        lab.yz = capped(l.yz * (over ? 0.42 : 0.50) * much, 0.044 * max(much, 0.01));
+                        lab.yz = capped(l.yz * (over ? 1.3 : 1.15) * much, max(most, 1e-4));
                         lab.x  = mix(over ? 0.60 : 0.55, lab.x, smoothstep(0.0, 0.95, far));
                     }
-                    c = stand(lab, on, what == 3 ? 1.6 : area ? mix(1.3, over ? 3.2 : 2.1, smoothstep(0.0, 0.5, full)) : mix(4.75, 7.4, smoothstep(0.55, 0.9, far)), over);
+                    c = stand(lab, on, what == 3 ? 1.6 : area ? mix(1.3, over ? 3.2 : 2.1, smoothstep(0.0, 0.5, full)) : mix(4.75, over ? 7.6 : 8.7, smoothstep(0.55, 0.9, far)), over);
                 } else {
                     // The hue is the palette's, light and dark are the picture's
                     vec3  l  = area ? sharp : vec3(x, look.yz);
                     float c0 = max(length(mine.yz), 1e-4), swing = min(much, 1.0) * (over ? (area ? 0.36 : 0.13) : (area ? 0.30 : 0.13));
                     vec3  lab;
-                    lab.x  = (over ? clamp(mine.x, 0.70, 0.79) : area ? clamp(mine.x + 0.12, 0.56, 0.68) : clamp(mine.x, 0.45, 0.53)) + (l.x - 0.5) * swing;
+                    lab.x  = (over ? clamp(mine.x, 0.69, 0.77) : area ? clamp(mine.x + 0.16, 0.62, 0.72) : clamp(mine.x, 0.45, 0.53)) + (l.x - 0.5) * swing;
                     vec2 h = normalize(mine.yz / c0 + mix(0.05, 0.03, light) * l.yz / (length(l.yz) + 0.08));
-                    lab.yz = h * clamp(c0 * 1.2, 0.115 * smoothstep(0.02, 0.07, c0), 0.18) * mix(1.1, area ? 0.70 : 0.95, smoothstep(0.55, 1.0, l.x));
+                    lab.yz = h * clamp(c0 * 1.3, 0.145 * smoothstep(0.02, 0.07, c0), 0.21) * mix(1.1, area ? (over ? 0.75 : 0.95) : 1.0, smoothstep(0.55, 1.0, l.x));
                     if (dim) lab.x += over ? -0.08 : 0.06, lab.yz *= 0.85;
-                    c = stand(lab, on, area ? (over ? 3.2 : 2.1) : dim ? 4.75 : mix(4.85, 5.2, light), over);
+                    c = stand(lab, on, area ? (over ? 3.2 : 2.1) : dim ? 4.75 : mix(4.95, 5.4, light), over);
                 }
                 // (light type on dark looks thinner than it is)
-                if (over || what == 2) t = pow(t, 1.0 / 1.2); else t = pow(t, 1.0 / 1.32);
+                t = pow(t, what == 2 ? 1.0 / 1.2 : (over ? 1.0 / 1.2 : 1.0 / 1.32) * (what == 1 && !area ? 0.84 : 1.0));
                 col = toLinear(mix(toGamma(col), toGamma(c), t * (1.0 - 0.07 * quiet * float(!area))));
             }
         }
