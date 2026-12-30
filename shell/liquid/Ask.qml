@@ -59,12 +59,12 @@ FocusScope {
             Rectangle { anchors.verticalCenter: parent.verticalCenter; width: parent.width; height: 0.84 * ask.size; radius: width / 2; color: Theme.accent }
             visible: input.activeFocus
             Behavior on x { SmoothedAnimation { velocity: -1; duration: 90 } }
-            SequentialAnimation on opacity {
-                running: cursor.visible; loops: Animation.Infinite
-                PauseAnimation { duration: 500 }
-                NumberAnimation { to: 0.25; duration: 420; easing.type: Easing.InOutQuad }
-                NumberAnimation { to: 1; duration: 420; easing.type: Easing.InOutQuad }
-            }
+            // It breathes in a few steps. An animation without an end would have the
+            // whole scene drawn with every refresh of the screen
+            readonly property var breath: [1, 0.85, 0.6, 0.38, 0.25, 0.38, 0.6, 0.85]
+            property int beat: 0
+            opacity: breath[beat]
+            Timer { running: cursor.visible; repeat: true; interval: cursor.beat === 0 ? 560 : 90; onTriggered: cursor.beat = (cursor.beat + 1) % 8 }
         }
     }
 }

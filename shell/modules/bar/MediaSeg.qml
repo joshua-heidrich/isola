@@ -14,6 +14,7 @@ import QtQuick
 import QtQuick.Effects
 import QtQuick.Shapes
 import Quickshell.Widgets
+import ".."
 import "../../theme"
 import "../../services"
 
@@ -242,31 +243,13 @@ Rectangle {
             }
 
             // Equalizer
-            Row {
+            Equalizer {
                 id: eq
                 anchors.verticalCenter: parent.verticalCenter
                 opacity: 1 - seg.control
-                spacing: 2.5
-                height: 16
-                Repeater {
-                    model: 3
-                    Rectangle {
-                        id: bar
-                        required property int index
-                        anchors.bottom: parent.bottom
-                        width: 3
-                        height: 4
-                        radius: 1.5
-                        color: Theme.accent
-                        SequentialAnimation on height {
-                            running: seg.playing
-                            onStopped: bar.height = 4
-                            loops: Animation.Infinite
-                            NumberAnimation { to: bar.index === 1 ? 15 : 11; duration: 300 + bar.index * 70; easing.type: Easing.InOutQuad }
-                            NumberAnimation { to: 4; duration: 340 + bar.index * 50; easing.type: Easing.InOutQuad }
-                        }
-                    }
-                }
+                visible: opacity > 0
+                playing: seg.playing
+                gap: 2.5
             }
         }
     }

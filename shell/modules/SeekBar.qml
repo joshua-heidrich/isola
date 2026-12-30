@@ -29,6 +29,9 @@ Item {
     onTargetChanged: {
         const jump = Math.abs(target - flow) * length > 2.5;
         glide.stop();
+        // Under glass a running animation has the whole surface drawn with every refresh:
+        // where a second is hardly a pixel, a step does as well
+        if (!jump && Theme.clearType && Math.abs(target - flow) * width < 3) { flow = target; return; }
         glide.duration = jump ? 260 : 1000;
         glide.easing.type = jump ? Easing.OutCubic : Easing.Linear;
         glide.to = target;

@@ -84,7 +84,7 @@ Scene {
                         anchors { bottom: parent.bottom; right: parent.right }
                         width: 0.56 * rods.step; radius: width / 2
                         height: Math.max(width, 400 * rod.load)
-                        Behavior on height { NumberAnimation { duration: 700; easing.type: Easing.OutCubic } }
+                        Behavior on height { NumberAnimation { duration: 320; easing.type: Easing.OutCubic } }
                         color: Theme.level((100 * rod.load - 40) / 55)
                     }
                 }
@@ -119,7 +119,7 @@ Scene {
             : s.v === "disk" ? s.d.readHist.map((x, i) => x + (s.d.writeHist[i] ?? 0)) : s.d.rxHist.map((x, i) => x + (s.d.txHist[i] ?? 0))
         readonly property real most: hist.reduce((a, b) => Math.max(a, b), 0)
         property real top0: s.flow ? Math.max(262144, most * 1.1) : most > 50 ? 100 : most > 25 ? 50 : 25
-        Behavior on top0 { NumberAnimation { duration: 700; easing.type: Easing.InOutQuad } }
+        Behavior on top0 { NumberAnimation { duration: 420; easing.type: Easing.InOutQuad } }
         // three seconds are one point: a thread, no saw
         readonly property var pts: {
             const out = [];

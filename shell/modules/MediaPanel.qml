@@ -228,38 +228,12 @@ IslandPanel {
                     spacing: 8
 
                     // Three bars dance while playing, rest flat when paused
-                    Item {
-                        implicitWidth: 13
+                    Equalizer {
                         implicitHeight: 14
-
-                        Repeater {
-                            model: 3
-                            Rectangle {
-                                required property int index
-                                x: index * 5
-                                anchors.bottom: parent.bottom
-                                width: 3
-                                radius: 1.5
-                                color: Theme.accent
-                                height: 4
-
-                                SequentialAnimation on height {
-                                    running: media.playing && media.shown
-                                    loops: Animation.Infinite
-                                    onStopped: height = 4
-                                    NumberAnimation {
-                                        to: 13 - (index === 1 ? 0 : 4)
-                                        duration: 280 + index * 70
-                                        easing.type: Easing.InOutQuad
-                                    }
-                                    NumberAnimation {
-                                        to: 4
-                                        duration: 320 + index * 50
-                                        easing.type: Easing.InOutQuad
-                                    }
-                                }
-                            }
-                        }
+                        playing: media.playing && media.shown
+                        peaks: [9, 13, 9]
+                        rise: [280, 350, 420]
+                        fall: [320, 370, 420]
                     }
                     Eyebrow { text: (media.player?.identity ?? "Player").toUpperCase() }
                     Item { Layout.fillWidth: true }
