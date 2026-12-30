@@ -133,8 +133,9 @@ three steps and no more: island, chip, type. Nothing is painted on.
 - `Milk.cpp` holds the wallpaper, sharp and blurred, and takes it again only when a
   layer behind the windows has drawn. A pane is that blur; only where a window lies
   behind it, what is really there is blurred instead.
-- Large figures hold a picture. Their view leans toward the light of the wallpaper,
-  so that a figure over an empty sky is not empty.
+- Large figures (`Theme.figure`) hold a picture. Straight behind the bar is mostly an
+  empty sky, so they look at the best part of the wallpaper, where light, dark and
+  color change most (`light.frag` finds it), and show it much smaller than it is.
 - The tone of a pane is limited, so that type on it reads on every wallpaper.
 
 #### Scenes
