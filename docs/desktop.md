@@ -116,7 +116,30 @@ documentation still describes:
 
 `modules/hyprglass.nix` builds the plugin with `liquid-glass/`:
 
-Windows are panes. The shell has none: in glass its letters, digits, signs,
+Windows are panes. For the shell, glass comes in two looks, both under Quick
+Settings › Appearance › Design: *Isola* (`bar-style` = `pills`, `Theme.milk`) and
+*Scenes* (`scenes`, `Theme.liquid`), which only exists in glass and is the plain
+Isola under the other surfaces.
+
+#### Isola: milk
+
+Islands, chips and sheets are milk glass, and the type on them is clear glass:
+**it shows the wallpaper and nothing else**, no window, pane or shadow. There are
+three steps and no more: island, chip, type. Nothing is painted on.
+
+- The shell only paints a code, `milk.frag` reads it back: black with alpha 0.30 is
+  a pane, a chip on it comes to 0.50, a dyed chip to 0.70, type is drawn with 0.90,
+  and what is opaque is a picture and stays as it is (`Theme.qml` has the values).
+- `Milk.cpp` holds the wallpaper, sharp and blurred, and takes it again only when a
+  layer behind the windows has drawn. A pane is that blur; only where a window lies
+  behind it, what is really there is blurred instead.
+- Large figures hold a picture. Their view leans toward the light of the wallpaper,
+  so that a figure over an empty sky is not empty.
+- The tone of a pane is limited, so that type on it reads on every wallpaper.
+
+#### Scenes
+
+The shell has no panes: its letters, digits, signs,
 threads and pictures are the glass, and room takes the place of cards and pills.
 (Designs keep their panes, see `surface_apply` in `surfaces.lua`.) **Nothing lies
 behind them, no plate and no patch of fog either**, and there are no islands: a
@@ -189,6 +212,12 @@ Before a box goes into the glass look, question the element that seems to need i
   up** under glass and blur. Windows also no longer blur again for changes in
   layers above them.
 
+Glass costs only when something is drawn, and Qt commits the whole window for every
+tick of any animation, seen or not. **So nothing may run that nobody sees**, and what
+moves slowly in glass (equalizer, cursor, the thread of a song) steps with a `Timer`
+instead of gliding. `hyprctl -j hyprglass stats` counts frames; with
+`debug = { timers = true }` it times the passes. At rest the bar draws none.
+
 The build checks the shaders with glslang: one that the driver rejects would only
 show as a notice and the classic glass.
 
@@ -236,7 +265,8 @@ The cards of the quick settings are `Theme.card` (sliders `Theme.cardTrack`),
 a deeper shade of the accent laid on thinly, so they carry the hue of the
 theme instead of turning gray.
 
-The shell has six designs: pills, tiles, glyphs, village, galaxy and circus
+The shell has six designs: pills (shown as *Isola*), tiles, glyphs, village, galaxy and circus,
+and in glass *Scenes* as well
 (`bar-style.sh`, Quick Settings › Appearance › Design, `Theme.barStyle`). A design covers the bar, the
 islands and the sheets. Pills are the shell itself; every other design is a
 folder with a `Look.qml` that `services/Looks.qml` loads:
@@ -521,8 +551,8 @@ at the lower edge (`EdgeFade.qml`).
       see "The glass" above). Windows: a calm body that keeps the hues behind
       it, a thick rounded rim that bends them and splits them into a spectrum,
       one lamp from the top left, a soft shadow. It turns milky where other
-      windows stack behind. The shell has no panes, pills or cards: letters,
-      digits and signs are cut from glass one by one.
+      windows stack behind. The shell is milk glass with clear type, or in
+      *Scenes* has no panes at all.
     - *Blur*: frosted material in the spirit of Apple's: a deep, even
       blur with the backdrop saturated (colors instead of gray mush), a
       fine grain against banding and rainbow fringes along the
