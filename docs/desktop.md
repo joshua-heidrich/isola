@@ -179,6 +179,13 @@ by commas. Every other window stays as it is, and so do all looks but Isola in g
 - The page color of common themes is let through by kitty itself
   (`transparent_background_colors`, seven at most). A program whose page is another
   color keeps its solid board: give it a transparent background, or put the color there.
+- Known limits. A ground in a color nobody told the plugin about stays as it is painted:
+  the page of a program that brings its own, the status line of neovim, the bar of a pager
+  or a multiplexer. So does a gray area taller than one line, it can be part of a
+  picture. In front of such a ground there is no telling what is type, so none of it is
+  made clear.
+- The empty part of a meter (gray block characters lower than a line, one color over three
+  cells or more) steps back to a quarter of the strength of type.
 - Which cell stands on what is looked for once in four by four pixels (`MAP`), the drawing
   only asks the map. Do not move that search into the drawing, not even into a branch
   that is never taken: a full screen of colored cells takes three times as long then.

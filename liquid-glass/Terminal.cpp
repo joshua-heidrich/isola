@@ -344,7 +344,7 @@ bool takes(const PHLWINDOW& window) {
     if (!window || !Milk::enabled())
         return false;
     const auto classes = readStringConfig(config.terminals);
-    if (classes.empty() || g_draw.failed || g_tone.failed || !listed(std::string(classes), window->metadata().appID()))
+    if (classes.empty() || g_draw.failed || g_tone.failed || g_map.failed || !listed(std::string(classes), window->metadata().appID()))
         return false;
     const auto* decoration = glassDecorationFor(window);
     return decoration && decoration->isGlassEnabled();

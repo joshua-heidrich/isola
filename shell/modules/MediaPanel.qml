@@ -267,30 +267,30 @@ IslandPanel {
 
                 // Milk: the times stand at the ends of the bar, and the row below has its own air
                 RowLayout {
-                Layout.fillWidth: true
-                Layout.bottomMargin: Theme.milk ? 10 : 0
-                spacing: 14
-                Text {
-                    visible: Theme.milk
-                    text: media.fmt(seek.time)
-                    color: seek.dragging ? Theme.text : Theme.textDim
-                    font { family: Theme.font; pixelSize: Theme.fontCaption }
-                }
-                SeekBar {
-                    id: seek
                     Layout.fillWidth: true
-                    position: { media.tick; return media.player?.position ?? 0; }
-                    length: media.player?.length ?? 0
-                    playing: media.playing
-                    able: !!media.player?.canSeek && length > 0
-                    onMoved: secs => { media.player.position = secs; media.tick++; }
-                }
-                Text {
-                    visible: Theme.milk
-                    text: media.fmt(media.player?.length ?? 0)
-                    color: Theme.textDim
-                    font { family: Theme.font; pixelSize: Theme.fontCaption }
-                }
+                    Layout.bottomMargin: Theme.milk ? 10 : 0
+                    spacing: 14
+                    Text {
+                        visible: Theme.milk
+                        text: media.fmt(seek.time)
+                        color: seek.dragging ? Theme.text : Theme.textDim
+                        font { family: Theme.font; pixelSize: Theme.fontCaption }
+                    }
+                    SeekBar {
+                        id: seek
+                        Layout.fillWidth: true
+                        position: { media.tick; return media.player?.position ?? 0; }
+                        length: media.player?.length ?? 0
+                        playing: media.playing
+                        able: !!media.player?.canSeek && length > 0
+                        onMoved: secs => { media.player.position = secs; media.tick++; }
+                    }
+                    Text {
+                        visible: Theme.milk
+                        text: media.fmt(media.player?.length ?? 0)
+                        color: Theme.textDim
+                        font { family: Theme.font; pixelSize: Theme.fontCaption }
+                    }
                 }
 
                 // Transport: quiet discs around a filled accent play button,

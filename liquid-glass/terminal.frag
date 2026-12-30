@@ -154,7 +154,6 @@ vec4 cell(ivec2 p) {
     return p.x < 0 || p.y < 0 || p.x >= int(texPx.x) || p.y >= int(texPx.y) ? ground : texelFetch(tex, p, 0);
 }
 
-
 // Of the grounds of cells, those which are glass: 0 the selection, further ones the palette
 const int FIGURE = 16, REVERSE = 17, GRAY = 18, TRACK = 19;
 int known(vec4 c) {
@@ -192,7 +191,6 @@ float ends(ivec2 p, ivec2 way, int most) {
     if (to < most) for (int i = 0; i < 2 && cell(p + way * (to + 1)).a > SOLID; i++) to++;
     return float(to) + 0.5;
 }
-
 
 // What the solid pixel d at p belongs to: whether it is part of an area at all, on which of the
 // known grounds it stands (-1: none), the color of that one, and how far it reaches up and down
@@ -393,36 +391,33 @@ void main() {
         if (area && which < 0) col = c;
         else if (which == TRACK) col = mix(pane, ink, TRACKS);
         else if (area && which != FIGURE) {
-            col = c;
-            {
-                vec3 to = which == REVERSE ? ink : which == GRAY ? vec3(1.0 - light) : dyesTo[which], front = d.rgb;
-                // (the bare ground has nothing in front of it)
-                if (!same(d, from)) for (int i = 0; i < 9; i++) {
-                    vec4 next = cell(p + ivec2(i % 3 - 1, i / 3 - 1));
-                    if (next.a > SOLID && distance(next.rgb, from.rgb) > distance(front, from.rgb)) front = next.rgb;
-                }
-                vec3  off   = front - from.rgb;
-                float share = clamp(dot(d.rgb - from.rgb, off) / max(dot(off, off), 1e-4), 0.0, 1.0) * smoothstep(0.02, 0.06, length(off));
-                // The dye at full strength in it, the milk shows through
-                float rich  = peak(to) - min(to.r, min(to.g, to.b));
-                to /= max(peak(to), 0.05) * mix(1.09, 1.0, light);
-                float much  = which == GRAY ? mix(0.15, 0.10, light) : which == REVERSE ? mix(0.55, 0.42, light) : mix(0.42, mix(0.60, 0.40, smoothstep(0.25, 0.6, rich)), light);
-                if (which == GRAY || which == REVERSE && light > 0.5) to = which == GRAY ? vec3(1.0 - light) : ink;
-                vec3 glass  = mix(pane, to, much);
-                // (orange over blue is no brown: the hue is the dye's own)
-                float yg = dot(glass, LUMA), yt = dot(to, LUMA);
-                if (which < FIGURE) glass = fit(mix(glass, yg * (1.0 + mix(0.85, 0.42, light) * (to - yt) / max(yt, mix(0.2, 0.75, light))), 0.7));
-                glass *= pow(min(1.0, mix(which == REVERSE ? 0.145 : 0.105, 1.0, light) / max(lum(glass), 1e-4)), 1.0 / 2.2);
-                float under = lum(glass), full = peak(front) - min(front.r, min(front.g, front.b));
-                vec3  type  = stand(mix(light > 0.5 ? ink * 0.8 : mix(ink, vec3(1.0), 0.3), front, smoothstep(0.08, 0.20, full)), under, mix(4.8, 5.1, light));
-                col = mix(glass, type, share);
-                // Its outer corners are round
-                float round = 5.0 * scale;
-                float h = min(up, down), x = h < round ? min(ends(p, ivec2(1, 0), int(round)), ends(p, ivec2(-1, 0), int(round))) : round;
-                if (max(x, h) < round) col = mix(col, pane, clamp(length(round - vec2(x, h)) - round + 0.5, 0.0, 1.0));
+            vec3 to = which == REVERSE ? ink : which == GRAY ? vec3(1.0 - light) : dyesTo[which], front = d.rgb;
+            // (the bare ground has nothing in front of it)
+            if (!same(d, from)) for (int i = 0; i < 9; i++) {
+                vec4 next = cell(p + ivec2(i % 3 - 1, i / 3 - 1));
+                if (next.a > SOLID && distance(next.rgb, from.rgb) > distance(front, from.rgb)) front = next.rgb;
             }
-        }
-        else if (area) {
+            vec3  off   = front - from.rgb;
+            float share = clamp(dot(d.rgb - from.rgb, off) / max(dot(off, off), 1e-4), 0.0, 1.0) * smoothstep(0.02, 0.06, length(off));
+            // The dye at full strength in it, the milk shows through
+            float rich  = peak(to) - min(to.r, min(to.g, to.b));
+            to /= max(peak(to), 0.05) * mix(1.09, 1.0, light);
+            float much  = which == GRAY ? mix(0.15, 0.10, light) : which == REVERSE ? mix(0.55, 0.42, light) : mix(0.42, mix(0.60, 0.40, smoothstep(0.25, 0.6, rich)), light);
+            if (which == GRAY) to = vec3(1.0 - light);
+            else if (which == REVERSE && light > 0.5) to = ink;
+            vec3 glass  = mix(pane, to, much);
+            // (orange over blue is no brown: the hue is the dye's own)
+            float yg = dot(glass, LUMA), yt = dot(to, LUMA);
+            if (which < FIGURE) glass = fit(mix(glass, yg * (1.0 + mix(0.85, 0.42, light) * (to - yt) / max(yt, mix(0.2, 0.75, light))), 0.7));
+            glass *= pow(min(1.0, mix(which == REVERSE ? 0.145 : 0.105, 1.0, light) / max(lum(glass), 1e-4)), 1.0 / 2.2);
+            float under = lum(glass), full = peak(front) - min(front.r, min(front.g, front.b));
+            vec3  type  = stand(mix(light > 0.5 ? ink * 0.8 : mix(ink, vec3(1.0), 0.3), front, smoothstep(0.08, 0.20, full)), under, mix(4.8, 5.1, light));
+            col = mix(glass, type, share);
+            // Its outer corners are round
+            float round = 5.0 * scale;
+            float h = min(up, down), x = h < round ? min(ends(p, ivec2(1, 0), int(round)), ends(p, ivec2(-1, 0), int(round))) : round;
+            if (max(x, h) < round) col = mix(col, pane, clamp(length(round - vec2(x, h)) - round + 0.5, 0.0, 1.0));
+        } else if (area) {
             // Large enough for the picture, all its tones moved to where they can be read
             vec3  seen = min(decode(textureLod(wallTex, uv, 3.2).rgb), 1.0), far = min(decode(textureLod(wallTex, uv, 6.5).rgb), 1.0);
             float ys   = dot(seen, LUMA), yf = dot(far, LUMA), tone = clamp(0.5 + 1.5 * (ys - yf) + 0.6 * (ys - 0.45), 0.0, 1.0);
