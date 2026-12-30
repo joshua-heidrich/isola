@@ -16,6 +16,7 @@ QtObject {
     // Milk: the open sheet makes room for another one. Its milk stays until that of the next one is there: from
     // sheet to sheet only what is on them changes, the desk does not show through (Arrival.qml, Linger.qml)
     property bool handing: false
+    property real pictures: 1                       // how much of the pictures of an open sheet is there: a frame comes with its own
     property int sheets: 0                          // how many are open
     property Timer late: Timer { interval: 900; running: Scenes.handing; onTriggered: Scenes.handing = false }
     property var body: null                         // the island that is open right now (IslandPanel.qml)

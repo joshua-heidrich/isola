@@ -27,7 +27,7 @@ Rectangle {
     color: Qt.rgba(milk, words, pictures, 1)
     visible: Theme.milk && (milk < 1 || words < 1 || pictures < 1)
     property point from: Qt.point(0.5, 0.5)
-    Component.onCompleted: from = Scenes.from
+    Component.onCompleted: { from = Scenes.from; Scenes.pictures = 1; }
     property bool onto: false           // another sheet is under it
     property bool counted: false
     function count(on) { if (counted !== on) { counted = on; Scenes.sheets += on ? 1 : -1; } }
@@ -38,12 +38,15 @@ Rectangle {
     NumberAnimation { id: dry; target: arrival; property: "milk"; to: 0; duration: 140; easing.type: Easing.InOutQuad }
     Rectangle { x: 4; width: 4; height: 8; antialiasing: false; color: Qt.rgba(arrival.from.x, arrival.from.y, arrival.onto ? 0.5 : 1, 1) }
 
-    // Pages change on a sheet that stays: type and chips fade in the shell, pictures here
+    onPicturesChanged: Scenes.pictures = pictures
+
+    // Pages change on a sheet that stays: type and chips fade in the shell, pictures here, those of both pages
+    // together: the new page may only begin when next to nothing is left of the old ones (30 ms: ControlSheet.qml, QsPage.qml)
     function turn() { if (Theme.milk && words === 1) leaf.restart(); }
     SequentialAnimation {
         id: leaf
-        NumberAnimation { target: arrival; property: "pictures"; to: 0; duration: 80; easing.type: Easing.OutQuad }
-        NumberAnimation { target: arrival; property: "pictures"; to: 1; duration: 190; easing.type: Easing.InOutQuad }
+        NumberAnimation { target: arrival; property: "pictures"; to: 0; duration: 45; easing.type: Easing.OutQuad }
+        NumberAnimation { target: arrival; property: "pictures"; to: 1; duration: 170; easing.type: Easing.OutQuad }
     }
 
     onOpenChanged: {

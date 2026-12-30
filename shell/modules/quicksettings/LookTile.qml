@@ -6,6 +6,7 @@
 import QtQuick
 import QtQuick.Layouts
 import "../../theme"
+import "../../liquid"
 import ".."
 
 Item {
@@ -35,7 +36,8 @@ Item {
         anchors.margins: lt.on ? -5 : 0
         radius: thumb.radius + 5
         color: "transparent"
-        border { width: 2.5; color: Theme.accent }
+        // (milk: with its picture, never before it)
+        border { width: 2.5; color: Theme.milk ? Qt.alpha(Theme.accent, Theme.accent.a * Scenes.pictures) : Theme.accent }
         opacity: lt.on ? 1 : 0
         Behavior on opacity { NumberAnimation { duration: Theme.animBase; easing.type: Easing.OutCubic } }
         Behavior on anchors.margins { Spring { kind: "pop" } }

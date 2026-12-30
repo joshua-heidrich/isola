@@ -420,7 +420,7 @@ float beam(vec2 px) {
     float d = clamp(1.0 - dot(px - pointer, px - pointer) / (BEAM * BEAM * scale * scale), 0.0, 1.0);
     return d * d;
 }
-vec3 beamed(vec3 c, float g) { return mix(c, light > 0.5 ? vec3(1.0) : fit(c * 1.5 + 0.06), g * mix(0.10, 0.42, light)); }
+vec3 beamed(vec3 c, float g) { return mix(c, light > 0.5 ? vec3(1.0) : fit(c * 1.5 + 0.06), g * mix(0.18, 0.65, light)); }
 
 // Most of what is drawn is a pane, a chip or a picture with nothing on it, or nothing at all: a few
 // reads. With BARE that is all this draws, and it leaves the rest out, for a second pass
@@ -588,6 +588,8 @@ void main() {
                 if (m < 0.004 && gap < off) { base = 1.0 - o.a; off = gap; }
             }
         float k = 0.0;          // the color of the ground right here
+        bool  known = base >= 0.0;
+        float bed1 = base, under = dyeing(base, r), near = 1.0;
         if (base >= 0.0) {
             // (eight bits: under type little is left to tell by)
             float blur = min(0.012 + 0.0065 / max((1.0 - thick) * (COAT * base - DYE * r), 0.004), 0.45);
@@ -624,13 +626,17 @@ void main() {
         for (int i = 0; i < 8; i++) {
             vec4  o = ring[i];
             if (o.a > 0.9965) continue;
-            float m  = peak(o.rgb), oi = min(dyeing(base, (1.0 - o.a) / max(1.0 - m, 0.004)), clamp(m / DYE, 0.0, 1.0));
+            float m  = peak(o.rgb), below = (1.0 - o.a) / max(1.0 - m, 0.004), oi = min(dyeing(base, below), clamp(m / DYE, 0.0, 1.0));
+            under += dyeing(bed1, below); near += 1.0;
             float ki = c.dyed > 0.0 ? max(DYE * oi * (1.0 - STEP * lit), min(k, m)) : 0.0;
             float type = clamp((m - ki) / (TYPE * (1.0 - ki)), 0.0, 1.0);
             if (type > most) { most = type; dye = o.rgb; }
             stained += max(o.rgb - min(TYPE * type, least3(o.rgb)), 0.0) * (1.0 - smoothstep(0.02, 0.30, type)) * oi;
         }
         stained += bed.rgb * 0.02;
+        // (what is under solid type is told by a few steps of eight bits only, and the edge of a dye would cut a
+        // letter pixel by pixel: all around it together know it better, and the ink changes over two pixels)
+        if (known && under > 0.0) c.dyed = mix(c.dyed, smoothstep(0.2, 0.8, under / near), smoothstep(0.35, 0.70, c.type));
         // (and the type its own color, without that of the dye under it)
         if (c.dyed > 0.0) {
             vec3 own = max(dye - stained / max(peak(stained), 1e-4) * k * (1.0 - TYPE * most), 0.0);
@@ -702,7 +708,10 @@ void main() {
         float glow = beam(px);
         milk = beamed(milk, glow * max(c.chip - min(two, 1.0), 0.0));
         // One more chip on it: one step further, without a color. The pointer's own is lit by it
-        if (two > 0.0) milk = mix(milk, calm(light > 0.5 ? milk - (1.0 - milk) * 0.55 - 0.030 : milk * 1.10 + 0.045, light, 0.162), 0.86 * two * (light > 0.5 ? 1.0 - 0.55 * glow : 1.0 + 1.3 * glow));
+        // (light milk: a real second chip stands out by being darker, but the field under the pointer, which is
+        // thinner, must not dim what the light falls on)
+        float field = two * mix(1.0, mix(0.22, 1.0, smoothstep(0.64, 0.95, two)), light);
+        if (two > 0.0) milk = mix(milk, calm(light > 0.5 ? milk - (1.0 - milk) * 0.55 - 0.030 : milk * 1.10 + 0.045, light, 0.162), 0.86 * field * (light > 0.5 ? 1.0 - 0.80 * glow : 1.0 + 2.0 * glow));
         if (c.dyed > 0.0) {
             // The color of the type that says the same, and the milk still shows through
             vec3 on = stained + 1e-4;
@@ -723,7 +732,7 @@ void main() {
             vec3  q = stained / max(peak(stained), 1e-4);
             float low = min(q.r, min(q.g, q.b)), window = smoothstep(0.105, 0.060, low);
             if (window > 0.0) made = mix(made, mix(milk, through(q, low, at, above), smoothstep(0.0, 1.0, c.dyed)), window);
-            milk = mix(made, vec3(1.0), c.dyed * (0.05 * lit + 0.16 * lit * glow + 0.03 * glow));
+            milk = mix(made, vec3(1.0), c.dyed * (0.05 * lit + 0.24 * lit * glow + 0.05 * glow));
         }
 
         // ---- the edge ----
@@ -746,7 +755,7 @@ void main() {
             float lit2 = 0.5 + 0.5 * dot(slopeChip / max(length(slopeChip), 1e-3), sun) * mix(0.45, 1.0, source.z);
             float line = c.pane * (1.0 - low) * mix(0.10, 0.62, lit * lit) + chip * c.pane * (1.0 - lowChip) * low * mix(0.05, mix(0.30, 0.55, c.dyed), lit2 * lit2);
             vec3  ray  = mix(vec3(1.0), pure(mean + 0.02), 0.22 * (1.0 - light));
-            line = min(line * (1.0 + 1.1 * glow), 0.95);
+            line = min(line * (1.0 + 1.6 * glow), 0.95);
             milk = mix(milk, ray, line * (1.0 - c.type) * mix(0.85, 1.0, light));
         }
         vec3 ground = milk;

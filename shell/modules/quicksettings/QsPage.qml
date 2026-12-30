@@ -38,13 +38,13 @@ Flickable {
     transformOrigin: Item.Left
     Behavior on scale { enabled: Theme.milk && page.animated; Spring { kind: "smooth" } }
     x: current ? 0 : (root ? -70 : 70) * (Theme.milk ? 0.35 : 1)
-    // (milk: the one before goes first, or type lies on type for a moment)
+    // (milk: the one before goes first, its pictures would come back with those of this one)
     Behavior on there {
         id: turn        // (targetValue: `current` may not have reached the durations yet)
         enabled: page.animated
         SequentialAnimation {
-            PauseAnimation { duration: Theme.milk && turn.targetValue > 0 && page.there === 0 ? 70 : 0 }
-            NumberAnimation { duration: turn.targetValue > 0 ? Theme.animBase : Theme.animFast; easing.type: Easing.OutCubic }
+            PauseAnimation { duration: Theme.milk && turn.targetValue > 0 && page.there === 0 ? 30 : 0 }
+            NumberAnimation { duration: turn.targetValue > 0 ? Theme.animBase : Theme.milk ? 60 : Theme.animFast; easing.type: Easing.OutCubic }
         }
     }
     Behavior on x { enabled: page.animated; Spring { kind: "smooth" } }

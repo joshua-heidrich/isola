@@ -64,12 +64,12 @@ ModalSheet {
         property bool deep: false
         scale: !Theme.milk || on ? 1 : deep ? 1.045 : 0.965
         Behavior on scale { enabled: Theme.milk; Spring { kind: "smooth" } }
-        // (milk: the one before goes first, or type lies on type for a moment)
+        // (milk: the one before goes first, its pictures would come back with those of this one)
         Behavior on there {
             id: turn        // (targetValue: `on` may not have reached the durations yet)
             SequentialAnimation {
-                PauseAnimation { duration: Theme.milk && turn.targetValue > 0 && leaf.there === 0 ? 70 : 0 }
-                NumberAnimation { duration: turn.targetValue > 0 ? Theme.animBase : Theme.animFast; easing.type: Easing.OutCubic }
+                PauseAnimation { duration: Theme.milk && turn.targetValue > 0 && leaf.there === 0 ? 30 : 0 }
+                NumberAnimation { duration: turn.targetValue > 0 ? Theme.animBase : Theme.milk ? 60 : Theme.animFast; easing.type: Easing.OutCubic }
             }
         }
     }
@@ -103,7 +103,14 @@ ModalSheet {
                 opacity: sheet.front ? 0 : 1
                 visible: opacity > 0
                 scale: back.pressed ? 0.9 : sheet.front ? 0.7 : 1
-                Behavior on opacity { NumberAnimation { duration: Theme.animBase; easing.type: Easing.OutCubic } }
+                // (comes once the title has made room, and is gone before that comes back)
+                Behavior on opacity {
+                    id: coming
+                    SequentialAnimation {
+                        PauseAnimation { duration: coming.targetValue > 0 ? 110 : 0 }
+                        NumberAnimation { duration: coming.targetValue > 0 ? Theme.animBase : 70; easing.type: Easing.OutCubic }
+                    }
+                }
                 Behavior on scale { Spring { kind: "press" } }
                 HoverGlow { reach: 60 }
                 Text {
@@ -117,7 +124,10 @@ ModalSheet {
             CrossText {
                 id: title
                 x: sheet.front ? 4 : 62
-                Behavior on x { Spring { kind: "smooth" } }
+                Behavior on x {
+                    id: moving
+                    SequentialAnimation { PauseAnimation { duration: moving.targetValue < 60 ? 60 : 0 } Spring { kind: "snappy" } }
+                }
                 text: ({ net: "Internet", bt: "Bluetooth", sound: "Sound", look: "Appearance" })[sheet.at] ?? "Settings"
                 color: Theme.headline
                 font { family: Theme.headFont; pixelSize: 44; bold: true }
