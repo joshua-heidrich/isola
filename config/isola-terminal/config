@@ -1,0 +1,16 @@
+# Isola's own terminal (isola.terminal.program = "isola-terminal"): the settings that
+# are not its defaults. Keys: `isola-terminal --help`.
+shell        fish
+font_family  JetBrainsMono Nerd Font
+font_size    11
+padding      28
+
+# Where the AI island types into chats that run in ordinary terminals (ai-send.sh).
+# Whoever reaches the socket is this user already.
+listen_on    unix:@kitty-{pid}
+
+# The colors of the wallpaper and the surface, the files kitty reads as well
+# (theme-apply.sh, surface-set.sh; SIGUSR1 reads them again). What is meant for kitty
+# alone is passed over.
+include ${HOME}/.local/state/theme/kitty-colors.conf
+include ${HOME}/.local/state/theme/kitty-mode.conf

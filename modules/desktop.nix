@@ -73,7 +73,7 @@ in
     systemd.user.services.wireplumber.restartIfChanged = false;
 
     # ---- Terminal ----
-    programs.fish = {                  # what kitty starts
+    programs.fish = {                  # what the terminal starts
       enable = true;
       interactiveShellInit = "set -g fish_greeting";
     };
@@ -122,6 +122,7 @@ in
       git                      # the update commits the lock file
       (python3.withPackages (ps: lib.optional cfg.chrome.enable ps.cryptography))
     ]
+    ++ lib.optional (cfg.terminal.package != null) cfg.terminal.package
     ++ lib.optionals cfg.chrome.enable [
       google-chrome
       libsecret                # Chrome's key for the passwords island

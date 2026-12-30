@@ -56,11 +56,12 @@ let
     (lib.filterAttrs (_: a: a.shortcut != null) isola.webApps);
 
   hyprlandConfig = lib.replaceStrings
-    [ "@kbLayout@" "@kbVariant@" "@monitorMode@" "@appRules@" "@appBinds@" "@shellBinds@" "@extraConfig@" ]
+    [ "@kbLayout@" "@kbVariant@" "@monitorMode@" "@terminal@" "@appRules@" "@appBinds@" "@shellBinds@" "@extraConfig@" ]
     [
       isola.keyboard.layout
       isola.keyboard.variant
       isola.monitorMode
+      isola.terminal.program
       (lines (
         lib.optional isola.ai.enable
           ''hl.window_rule({ name = "ws-ai", match = { class = "^(org.ai.panel)$" }, workspace = "11 silent" })''
@@ -100,6 +101,9 @@ in
     "hypr/hypridle.conf".source = file "config/hypr/hypridle.conf";
     "hypr/hyprlock.conf".source = file "config/hypr/hyprlock.conf";
     "kitty/kitty.conf".source = file "config/kitty/kitty.conf";
+    "isola-terminal/config".source = file "config/isola-terminal/config";
+    # What the scripts start (terminal, scripts/lib.sh)
+    "isola/terminal".text = "${isola.terminal.program}\n";
     "fastfetch/config.jsonc".source = file "config/fastfetch/config.jsonc";
     "matugen".source = file "config/matugen";
     "xdg-desktop-portal/hyprland-portals.conf".source = file "config/xdg-desktop-portal/hyprland-portals.conf";

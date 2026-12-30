@@ -228,7 +228,7 @@ hl.window_rule({ name = "chrome-solid", match = { class = "^(google-chrome|chrom
 -- instead of piling up inside the compositor's unit (crash isolation,
 -- journal, clean stop on logout)
 local app     = "uwsm app -- "
-local term    = app .. "kitty"
+local term    = app .. "@terminal@"
 local scripts = os.getenv("HOME") .. "/.config/isola/scripts/"
 
 -- Helpers that keep the bind lines uniform for the shortcut sheet:

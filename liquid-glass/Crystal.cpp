@@ -14,6 +14,7 @@
 #include <format>
 #include <hyprland/src/Compositor.hpp>
 #include <hyprland/src/desktop/view/window/Window.hpp>
+#include <hyprland/src/event/EventBus.hpp>
 #include <hyprland/src/helpers/Color.hpp>
 #include <hyprland/src/protocols/core/Compositor.hpp>
 #include <hyprland/src/render/OpenGL.hpp>
@@ -290,6 +291,12 @@ void init() {
         return;
     }
     refresh();
+    // A look can change without a config reload (hyprctl eval, surfaces.lua), and as long as the
+    // terminals paint themselves nothing of theirs comes by here to notice
+    g_pGlobalState->listeners.push_back(Event::bus()->m_events.render.stage.listen([](Event::SRenderStageEvent event) {
+        if (event.stage == RENDER_PRE)
+            refresh();
+    }));
 }
 
 void exit() {
@@ -301,8 +308,9 @@ void exit() {
 }
 
 void refresh() {
+    const auto& config = g_pGlobalState->config;
     if (g_api)
-        g_api->drawn(Milk::enabled() && !g_draw.failed && !g_small.failed && !g_range.failed);
+        g_api->drawn(config.enabled && **config.enabled && Milk::enabled() && !g_draw.failed && !g_small.failed && !g_range.failed);
 }
 
 bool takes(const PHLWINDOW& window) {

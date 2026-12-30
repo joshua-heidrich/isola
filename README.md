@@ -209,6 +209,7 @@ isola = {
 | `isola.ai.enable` | off | Chats with Claude Code, Codex, Antigravity (Google) or OpenCode from launcher and bar (unfree) |
 | `isola.chrome.enable` | off | Chrome in the wallpaper's colors, and an island with its passwords (unfree) |
 | `isola.zen.enable` | off | Zen Browser in the wallpaper's colors; Zen comes from its own flake, see below |
+| `isola.terminal.program` | `kitty` | Or `isola-terminal`, Isola's own, whose type is a piece of the wallpaper; its package goes into `isola.terminal.package` |
 | `isola.monitorMode` | `highres` | Resolution and refresh rate, as Hyprland writes them |
 | `isola.gnomeSession` | on | GNOME as a second session |
 | `isola.knownGood.enable` | on | The known-good boot entry |
@@ -247,7 +248,7 @@ How everything works, with all shortcuts: [`docs/desktop.md`](docs/desktop.md).
 | `shell/` | The Quickshell interface (QML) |
 | `scripts/` | What the shell and the key bindings call |
 | `udp-counter/` | Counts UDP traffic per process for the system monitor (BPF, C) |
-| `config/` | Hyprland, kitty, matugen, fastfetch, Zen |
+| `config/` | Hyprland, the terminals, matugen, fastfetch, Zen |
 | `template/` | A system to start from |
 | `tests/` | VM tests, and the demo machine |
 | `assets/` | Logo, screenshots, and the programs that make the wallpapers |

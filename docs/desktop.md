@@ -193,6 +193,21 @@ by commas. Every other window stays as it is, and so do all looks but Isola in g
   only asks the map. Do not move that search into the drawing, not even into a branch
   that is never taken: a full screen of colored cells takes three times as long then.
 
+All of this is guessing what kitty meant. A terminal that knows can say so: with
+`isola_material_v1` (`Crystal.cpp`, `crystal.frag`, protocol in `liquid-glass/`) a window hands
+over a buffer that holds, for every pixel, how much type covers it, its color, and what it
+stands on. The plugin draws from that, and `terminals` does not matter for such a window.
+Isola's own terminal does it; `isola.terminal.program = "isola-terminal"` puts it behind
+SUPER + Return and the AI workspace.
+
+- It is a package of its own (`isola.terminal.package`). kitty stays installed, and its windows
+  keep looking as described above.
+- It reads the same files as kitty (`kitty-colors.conf`, `kitty-mode.conf`) and reloads them on
+  the same signal (`reload_terminals` in `lib.sh`). It also understands the remote control of
+  kitty, so `ai-send.sh` and `ai-chats.sh` work with windows of either kind.
+- Without the plugin, or in a look without milk, the plugin says that it does not draw. The
+  terminal then paints an ordinary translucent window.
+
 #### Scenes
 
 The shell has no panes: its letters, digits, signs,

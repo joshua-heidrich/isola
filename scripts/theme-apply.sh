@@ -54,7 +54,7 @@ for c in "${BASE[@]}"; do
   i=$((i + 1))
 done
 terminal_dyes
-reload_kitty
+reload_terminals
 
 # ---- hyprlock, the fallback lock screen (modules/home.nix seeds this file with
 # Tokyo Night defaults; the Quickshell lock screen follows Theme itself) ----

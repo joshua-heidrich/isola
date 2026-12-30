@@ -18,7 +18,7 @@ else
 fi
 state_set contrast-mode "$mode"
 
-# Rewrites kitty-mode.conf for the current surface + reloads kitty
+# Rewrites kitty-mode.conf for the current surface + reloads the terminals
 "$HOME/.config/isola/scripts/surface-set.sh" apply
 # Re-derive everything that depends on the contrast mode (lock screen input)
 exec "$HOME/.config/isola/scripts/theme-apply.sh"

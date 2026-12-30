@@ -51,10 +51,15 @@ sys.exit(0 if any(pat.fullmatch(c.get("class", "")) for c in json.load(sys.stdin
 ' "$1" 2>/dev/null
 }
 
-# SIGUSR1 = reload the config in every running kitty. comm is truncated to
+# The terminal of isola.terminal.program. Both understand the options and the remote
+# control the scripts use, and either one can talk to the other.
+terminal() { cat "$HOME/.config/isola/terminal" 2>/dev/null || echo kitty; }
+
+# SIGUSR1 = reload the config in every running terminal. comm is truncated to
 # 15 chars and the Nix wrapper is named differently, so try both.
-reload_kitty() {
+reload_terminals() {
   pkill -USR1 -x kitty 2>/dev/null || pkill -USR1 -x ".kitty-wrapped" 2>/dev/null || true
+  pkill -USR1 -x isola-terminal 2>/dev/null || true
 }
 
 # Nudge hyprglass into re-sampling the layer glass (bar, islands): it

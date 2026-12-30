@@ -42,7 +42,7 @@ mkdir -p "$MAPDIR"
 
 spawn_window() {
   # $1: inner command for the panel terminal; $2 (optional): session id the
-  # command runs, remembered per kitty pid so the island can render the chat.
+  # command runs, remembered per pid of the terminal so the island can render the chat.
   # The remote-control socket (@ai-panel-<pid>) lets the AI island type
   # prompts into the running TUI (ai-send.sh).
   # Scrub inherited Claude-session markers (e.g. when quickshell was
@@ -53,8 +53,8 @@ spawn_window() {
     [ -e "$f" ] || continue
     kill -0 "${f##*/}" 2>/dev/null || rm -f "$f"
   done
-  # uwsm app execs in place, so $! below is still the kitty pid
-  uwsm app -- kitty --class=org.ai.panel --directory="$HOME" \
+  # uwsm app execs in place, so $! below is still the pid of the terminal
+  uwsm app -- "$(terminal)" --class=org.ai.panel --directory="$HOME" \
     --listen-on "unix:@ai-panel-{kitty_pid}" -o allow_remote_control=socket-only \
     -e env -u CLAUDE_CODE_CHILD_SESSION -u CLAUDECODE -u CLAUDE_CODE_ENTRYPOINT \
     CLAUDE_CODE_FORCE_SESSION_PERSISTENCE=1 \

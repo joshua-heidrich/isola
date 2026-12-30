@@ -170,6 +170,24 @@ in
       profile = mkOption { type = types.str; default = "default"; description = "The profile that gets the look."; };
     };
 
+    terminal = {
+      program = mkOption {
+        type = types.enum [ "kitty" "isola-terminal" ];
+        default = "kitty";
+        description = ''
+          The terminal behind SUPER + Return and the AI workspace. isola-terminal is
+          Isola's own, made for the glass; it needs `isola.terminal.package`. kitty
+          stays installed either way.
+        '';
+      };
+      package = mkOption {
+        type = types.nullOr types.package;
+        default = null;
+        example = lib.literalExpression "inputs.isola-terminal.packages.x86_64-linux.default";
+        description = "The package of isola-terminal, which is not in nixpkgs.";
+      };
+    };
+
     monitorMode = mkOption {
       type = types.str;
       default = "highres";
@@ -225,6 +243,10 @@ in
       {
         assertion = let ws = lib.mapAttrsToList (_: a: a.workspace) config.isola.apps; in lib.allUnique ws;
         message = "isola.apps: two apps share a workspace.";
+      }
+      {
+        assertion = cfg.terminal.program == "kitty" || cfg.terminal.package != null;
+        message = "isola.terminal.program = \"isola-terminal\" needs isola.terminal.package.";
       }
       {
         assertion = cfg.webApps == { } || cfg.chrome.enable;

@@ -27,6 +27,7 @@ let
             maps = { url = "https://www.example.org:8443/maps/?hl=en"; icon = ../assets/logo.svg; };
             chat = { label = "The Chat"; url = "https://chat.example.org"; };
           };
+          terminal = { program = "isola-terminal"; package = pkgs.hello; };
           apps.chat = { workspace = 16; icon = "c"; key = "W"; };
         };
         # Stands in for the module of zen-browser-flake
@@ -52,6 +53,8 @@ let
       ''@import url("file:///home/alice/.local/state/theme/zen-colors.css");'' zen.userChrome;
     "Zen's hook" = home.xdg.configFile ? "isola/theme.d/zen";
     "lanzaboote instead of systemd-boot" = cfg.boot.lanzaboote.enable && !cfg.boot.loader.systemd-boot.enable;
+    "the terminal is there" = lib.elem pkgs.hello cfg.environment.systemPackages;
+    "the scripts know the terminal" = home.xdg.configFile."isola/terminal".text == "isola-terminal\n";
     "no failed assertion" = lib.all (a: a.assertion) (cfg.assertions ++ home.assertions);
   };
   wrong = lib.attrNames (lib.filterAttrs (_: ok: !ok) expect);
@@ -61,6 +64,7 @@ assert lib.assertMsg (wrong == [ ]) "tests/options.nix: ${lib.concatStringsSep "
 pkgs.runCommand "isola-options-test" { nativeBuildInputs = [ pkgs.python3 pkgs.lua5_4 ]; } ''
   cp ${home.xdg.configFile."hypr/hyprland.lua".source} hyprland.lua
   luac -p hyprland.lua
+  grep -qxF 'local term    = app .. "isola-terminal"' hyprland.lua
   HOME=$TMPDIR python3 ${../scripts/keybindings-list.py} hyprland.lua > sheet.json
   python3 - <<'PY'
   import json

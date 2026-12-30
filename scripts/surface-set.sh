@@ -87,7 +87,7 @@ case "$mode" in
     ;;
 esac
 
-reload_kitty
+reload_terminals
 
 # On a real switch: regenerate the GTK palette (its translucency
 # follows the surface; theme-apply's own surface-set call is the
