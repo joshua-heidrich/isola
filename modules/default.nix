@@ -184,7 +184,11 @@ in
         type = types.nullOr types.package;
         default = null;
         example = lib.literalExpression "inputs.isola-terminal.packages.x86_64-linux.default";
-        description = "The package of isola-terminal, which is not in nixpkgs.";
+        description = ''
+          The package with `bin/isola-terminal`. It is not in nixpkgs and not an input of
+          this flake: whoever wants it hands it in from a flake or path of their own.
+          Without it everything evaluates and builds, with kitty as the terminal.
+        '';
       };
     };
 
