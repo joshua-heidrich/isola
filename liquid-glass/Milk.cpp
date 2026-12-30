@@ -33,7 +33,8 @@ const char* const MILK_FRAG =
 // What is half there cannot be read: a picture at half its strength is type to the letter. So the
 // shell paints all of it at full strength, also on its way, and says in the corner of its surface
 // how far it is (Arrival.qml): an opaque mark, 8 logical px, red the milk, green what is on it, blue
-// the pictures. Where the mark is, milk.frag draws what belongs there
+// the pictures; the right half where it was called from, blue whether it is the first sheet (1) or
+// stands on another one (0.5). Where the mark is, milk.frag draws what belongs there
 const char* const MILK_VERT = R"GLSL(#version 300 es
 precision highp float;
 uniform mat3 proj;
@@ -55,7 +56,8 @@ void main() {
     way         = mark.a > 0.99 ? vec4(mark.rgb, 1.0) : vec4(1.0, 1.0, 1.0, 0.0);
     // (the right half of the mark)
     vec4 place  = texelFetch(drawnTex, ivec2(int(6.0 * scale), 3), 0) / fade;
-    caller      = place.b > 0.99 && place.a > 0.99 ? place.rg : vec2(0.5);
+    caller      = place.b > 0.3 && place.a > 0.99 ? place.rg : vec2(0.5);
+    if (way.w > 0.5 && place.a > 0.99 && place.b > 0.3 && place.b < 0.7) way.w = 2.0;
 }
 )GLSL";
 const char* const LIGHT_FRAG =

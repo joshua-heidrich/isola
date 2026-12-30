@@ -98,8 +98,10 @@ IslandPanel {
     // The power actions close the panel first, so a confirmed lock or
     // suspend does not leave it open
     function power(action) {
+        // (a sheet hands over to the next one, called from where the pointer is)
+        if (sheet) confirmRequested(action);
         close();
-        confirmRequested(action);
+        if (!sheet) confirmRequested(action);
     }
 
     Item {

@@ -8,7 +8,7 @@
 // A sheet comes in order: the milk runs out from the place that called it, and close
 // behind it what is on it, rising a few px. It goes the other way round, quicker, back
 // to that place. Both start from wherever it is. The right half of the mark says where
-// that place is.
+// that place is, and whether there is milk under it already: then it does not begin with the desk.
 // =============================================================================
 import QtQuick
 import "../theme"
@@ -28,7 +28,15 @@ Rectangle {
     visible: Theme.milk && (milk < 1 || words < 1 || pictures < 1)
     property point from: Qt.point(0.5, 0.5)
     Component.onCompleted: from = Scenes.from
-    Rectangle { x: 4; width: 4; height: 8; antialiasing: false; color: Qt.rgba(arrival.from.x, arrival.from.y, 1, 1) }
+    property bool onto: false           // another sheet is under it
+    property bool counted: false
+    function count(on) { if (counted !== on) { counted = on; Scenes.sheets += on ? 1 : -1; } }
+    Component.onDestruction: count(false)
+    readonly property bool kept: Scenes.handing
+    onKeptChanged: if (!kept && !open && milk > 0 && !go.running) dry.start()
+    onMilkChanged: if (milk === 1 && open) Scenes.handing = false
+    NumberAnimation { id: dry; target: arrival; property: "milk"; to: 0; duration: 140; easing.type: Easing.InOutQuad }
+    Rectangle { x: 4; width: 4; height: 8; antialiasing: false; color: Qt.rgba(arrival.from.x, arrival.from.y, arrival.onto ? 0.5 : 1, 1) }
 
     // Pages change on a sheet that stays: type and chips fade in the shell, pictures here
     function turn() { if (Theme.milk && words === 1) leaf.restart(); }
@@ -38,7 +46,11 @@ Rectangle {
         NumberAnimation { target: arrival; property: "pictures"; to: 1; duration: 190; easing.type: Easing.InOutQuad }
     }
 
-    onOpenChanged: if (open) { go.stop(); come.start(); } else { come.stop(); go.start(); }
+    onOpenChanged: {
+        count(open);
+        if (milk === 0 || !open) onto = Scenes.sheets > (open ? 1 : 0) || open && Scenes.handing;
+        if (open) { go.stop(); dry.stop(); come.start(); } else { come.stop(); go.start(); }
+    }
 
     ParallelAnimation {
         id: come
@@ -57,7 +69,7 @@ Rectangle {
         NumberAnimation { target: arrival; property: "lift"; to: 0.6; duration: 110; easing.type: Easing.InQuad }
         SequentialAnimation {
             PauseAnimation { duration: 45 }
-            NumberAnimation { target: arrival; property: "milk"; to: 0; duration: 140; easing.type: Easing.InOutQuad }
+            ScriptAction { script: if (!Scenes.handing) dry.start() }
         }
     }
 }

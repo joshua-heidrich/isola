@@ -65,6 +65,7 @@ ShellRoot {
     function callFrom(p) {
         const r = bar.modalOpen ? null : p === monitor ? bar.pillRect("load") : p === softwareUpdate ? bar.pillRect("health") : p === wallpaperPicker ? null : bar.pillRect("right");
         const s = Quickshell.screens[0];
+        Scenes.handing = bar.modalOpen && (p === powerConfirm || !p.shown) && (p === quickSettings ? p.sheet : [monitor, softwareUpdate, wallpaperPicker, speedTest, shortcuts, powerConfirm].includes(p));
         Scenes.from = bar.modalOpen ? Scenes.pointer : r?.width > 0 && s ? Qt.point((r.x + r.width / 2) / s.width, (r.y + r.height / 2) / s.height) : Qt.point(0.5, 0.5);
     }
     function confirm(action) { callFrom(powerConfirm); powerConfirm.open(action); }

@@ -42,7 +42,7 @@ const vec4  way   = vec4(1.0, 1.0, 1.0, 0.0);
 #else
 flat in highp float faded;   // the layer's own alpha
 flat in highp vec2  caller;  // of a sheet: the place it was called from, in parts of it
-flat in highp vec4  way;     // how far it has come: milk, what is on it, pictures; is there a mark (Milk.cpp, MILK_VERT)
+flat in highp vec4  way;     // how far it has come: milk, what is on it, pictures; is there a mark, 2: on another sheet (Milk.cpp, MILK_VERT)
 #endif
 layout(location = 0) out vec4 fragColor;
 layout(location = 1) out vec4 fragCopy;   // for screen sharing: always gamma encoded
@@ -393,6 +393,7 @@ float arrive(inout vec3 c) {
     if (sheet < 0.5 || way.w < 0.5) return faded;
     float milk = reached(way.x, 0.75);
     c = mix(texture(paneTex, v_texcoord).rgb, c, reached(way.y, 0.9));
+    if (way.w > 1.5) return faded * milk;      // (there is milk already: no desk that goes out of focus)
     if (milk < 1.0) {
         vec2 uv = (v_texcoord * sizePx + origin) / frame;
         c = mix(min(decode(textureLod(wallTex, uv, 5.5 * sqrt(milk)).rgb), 1.0), c, milk);
