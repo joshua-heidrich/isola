@@ -21,7 +21,8 @@ Plate {
     Layout.preferredWidth: 1
     implicitHeight: Theme.liquid ? 88 : Theme.milk ? 84 : 74
     radius: Theme.cardRadius
-    color: on ? tone : Theme.card
+    color: on && !Theme.milk ? tone : Theme.card
+    Opening { on: tile.on; color: tile.tone; from: 0.40 * tile.height }
     Behavior on color { ColorAnimation { duration: Theme.animBase; easing.type: Easing.OutCubic } }
     scale: area.pressed ? 0.94 : 1
     Behavior on scale { Spring { kind: "press" } }

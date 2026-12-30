@@ -35,13 +35,21 @@ Plate {
         property bool settled: false
         Component.onCompleted: Qt.callLater(() => settled = true)
         y: seg.inset
-        x: seg.inset + Math.max(0, seg.index) * seg.cell
-        width: seg.cell
+        // Milk: a piece of clear glass that runs over: its front leaves at once, its end follows. What is seen
+        // through it stays where it is
+        readonly property real to: seg.inset + Math.max(0, seg.index) * seg.cell
+        property real rear: to
+        property real front: to + seg.cell
+        readonly property bool glides: settled && seg.visible
+        Behavior on rear { id: heel; enabled: thumb.glides && Theme.milk; Spring { kind: heel.targetValue > thumb.rear ? "opening" : "snappy" } }
+        Behavior on front { id: toe; enabled: thumb.glides && Theme.milk; Spring { kind: toe.targetValue > thumb.front ? "snappy" : "opening" } }
+        x: Theme.milk ? rear : to
+        width: Theme.milk ? Math.max(height, front - rear) : seg.cell
         height: seg.height - 2 * seg.inset
         radius: Theme.pill
         color: seg.quiet ? Theme.veil(Theme.text, 0.16) : Theme.fill
         opacity: seg.index >= 0 ? 1 : 0
-        Behavior on x { enabled: thumb.settled && seg.visible; Spring { kind: "snappy" } }
+        Behavior on x { enabled: thumb.glides && !Theme.milk; Spring { kind: "snappy" } }
         Behavior on opacity { NumberAnimation { duration: Theme.animBase; easing.type: Easing.OutCubic } }
         HoverGlow { watch: seg; onAccent: !seg.quiet; reach: 150 }
         // Glass: no capsule, a stroke of glass under the choice

@@ -47,7 +47,11 @@ Plate {
     // Width of the level fill; the label masks follow the same value, so
     // the split always sits exactly on the fill's edge
     property real fillWidth: Math.min(1, lp.vol) * width
-    Behavior on fillWidth { NumberAnimation { duration: 80; easing.type: Easing.OutCubic } }
+    Behavior on fillWidth { NumberAnimation {
+        duration: Theme.milk && !slider.pressed ? Theme.springs.snappy.ms : 80
+        easing.type: Theme.milk && !slider.pressed ? Easing.BezierSpline : Easing.OutCubic
+        easing.bezierCurve: Theme.springs.snappy.curve
+    } }
 
     readonly property bool dragging: slider.pressed
 
@@ -93,11 +97,11 @@ Plate {
     // Level fill (radius clamps itself on small widths)
     Plate {
         kind: "fill"
-        visible: !Theme.liquid
+        visible: !Theme.clearType
         anchors { top: parent.top; bottom: parent.bottom; left: parent.left }
         width: lp.fillWidth
         radius: Theme.pill
-        color: Theme.milk ? (lp.muted ? Theme.card : Theme.fill) : lp.muted ? Theme.surfaceAlt : Theme.accent
+        color: lp.muted ? Theme.surfaceAlt : Theme.accent
         Behavior on color { ColorAnimation { duration: Theme.animBase; easing.type: Easing.OutCubic } }
         // The same light, going on across the fill
         HoverGlow { watch: lp; onAccent: !lp.muted; reach: 170; active: !lp.dragging }
@@ -107,6 +111,16 @@ Plate {
             edge: width
             tint: "#ffffff"
             strength: 0.9
+        }
+    }
+
+    Loader {
+        anchors.fill: parent
+        active: Theme.milk
+        sourceComponent: Tide {
+            front: lp.fillWidth
+            color: lp.muted ? Theme.card : Theme.fill
+            Behavior on color { ColorAnimation { duration: Theme.animBase; easing.type: Easing.OutCubic } }
         }
     }
 
