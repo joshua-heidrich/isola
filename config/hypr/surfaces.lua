@@ -186,6 +186,17 @@ local function tints(mode)
   return shade(0.06, 0.30, 0x4d), shade(0.86, 1.0, 0x40)
 end
 
+-- Without the options the loaded plugin does not have. After an update that is the one of
+-- before until the next login, and an unknown option in a config costs all binds (Hyprland
+-- goes into its emergency mode)
+local function known(look)
+  local out = {}
+  for key, value in pairs(look) do
+    if type(value) == "table" or hl.get_config("plugin.hyprglass." .. key) ~= nil then out[key] = value end
+  end
+  return out
+end
+
 function surface_apply(mode)
   if not FRAME[mode] then mode = "blur" end
   local hg = hl.plugin and hl.plugin.hyprglass
@@ -205,7 +216,7 @@ function surface_apply(mode)
       local f = io.open(DYES, "r")
       if f then look.terminal_dyes = f:read("*l") or ""; f:close() end
     end
-    hg.config(look or { enabled = false })
+    hg.config(look and known(look) or { enabled = false })
     local dark, light = tints(mode)
     if dark then hg.config({ dark = { tint_color = dark }, light = { tint_color = light } }) end
   end

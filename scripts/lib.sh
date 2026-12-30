@@ -126,7 +126,8 @@ terminal_dyes() {
     awk '$1 ~ /^color([1-6]|9|1[0-4])$/ && !seen[$2]++ { printf "%s ", $2 }' "$theme/kitty-colors.conf"
     echo "$own"
   } > "$theme/terminal-dyes"
-  hl_eval "hl.plugin.hyprglass.config({ terminal_dyes = '$(cat "$theme/terminal-dyes")' })"
+  # (not to the plugin of before an update, which is loaded until the next login)
+  hl_eval "if hl.get_config('plugin.hyprglass.terminal_dyes') then hl.plugin.hyprglass.config({ terminal_dyes = '$(cat "$theme/terminal-dyes")' }) end"
 }
 
 # Display scale and HDR from their state files, as one monitor rule
