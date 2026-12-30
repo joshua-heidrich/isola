@@ -156,7 +156,7 @@ vec4 cell(ivec2 p) {
 
 
 // Of the grounds of cells, those which are glass: 0 the selection, further ones the palette
-const int FIGURE = 16, REVERSE = 17, GRAY = 18;
+const int FIGURE = 16, REVERSE = 17, GRAY = 18, TRACK = 19;
 int known(vec4 c) {
     if (c.a < 0.985) return -1;
     if (peak(abs(c.rgb - code)) < 0.006) return FIGURE;
@@ -296,6 +296,16 @@ void main() {
     // (as tall as a line. Lower, it is a bar of squares, and those are type. And a gray that is
     // taller can be part of a picture)
     bool all = which == FIGURE || which >= 0 && up + down > 12.0 * scale && (which != GRAY || up + down < 26.0 * scale);
+    // The empty part of a meter: next to no color, the same over three cells (a run of colors
+    // changes with every one), lower than a line and no mere stroke
+    if (!all && peak(d.rgb) - min(d.r, min(d.g, d.b)) < 0.17) {
+        int  wide = int(10.4 * scale);
+        bool flat3 = same(d, cell(p + ivec2(wide, 0))) && same(d, cell(p + ivec2(2 * wide, 0))) || same(d, cell(p - ivec2(wide, 0))) && same(d, cell(p - ivec2(2 * wide, 0)));
+        if (flat3) {
+            float tall = ends(p, ivec2(0, -1), int(12.0 * scale)) + ends(p, ivec2(0, 1), int(12.0 * scale));
+            if (tall > 4.0 * scale && tall < 12.5 * scale) { all = true; which = TRACK; from = d; }
+        }
+    }
     fragColor = vec4(all ? float(which + 2) / 255.0 : 1.0 / 255.0, from.rgb);
 }
 
@@ -329,6 +339,19 @@ int ask(ivec2 p, vec4 d, out vec4 from, out bool edge) {
     int which = int(from.r * 255.0 + 0.5) - 2;
     from = vec4(from.gba, 1.0);
     return which;
+}
+
+// The empty part of a meter is there to be filled: a third of what dim type has
+const float TRACKS = 0.24;
+// Is this the soft edge above or below one?
+bool rim(ivec2 p, vec3 c) {
+    for (int way = -1; way < 2; way += 2) {
+        ivec2 q = p + ivec2(0, way);
+        vec4  d = cell(q), from;
+        bool  edge;
+        if (d.a > SOLID && peak(abs(d.rgb - c)) < 0.12 && ask(q, d, from, edge) == TRACK) return true;
+    }
+    return false;
 }
 
 void main() {
@@ -368,6 +391,7 @@ void main() {
             }
         }
         if (area && which < 0) col = c;
+        else if (which == TRACK) col = mix(pane, ink, TRACKS);
         else if (area && which != FIGURE) {
             col = c;
             {
@@ -411,6 +435,8 @@ void main() {
             // (or reverse video after all: what is written on it)
             if (!(peak(abs(d.rgb - code)) < 0.006) && chroma < 0.06)
                 col = mix(pane * mix(0.45, 1.0, light), col, clamp(light > 0.5 ? (1.0 - y) / (1.0 - dot(code, LUMA)) : y / dot(code, LUMA), 0.0, 1.0));
+        } else if (chroma < 0.17 && peak(abs(c - code)) > 0.08 && same(d, cell(p + ivec2(1, 0))) && rim(p, c)) {
+            col = mix(pane, ink, TRACKS * t);
         } else {
             float much   = light > 0.5 ? 1.0 - y : y;      // how far it steps out of the ground
             vec3  gray   = mix(pane, ink, much * (1.42 - 0.42 * much));
