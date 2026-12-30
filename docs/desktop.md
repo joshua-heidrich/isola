@@ -184,6 +184,8 @@ by commas. Every other window stays as it is, and so do all looks but Isola in g
   or a multiplexer. So does a gray area taller than one line, it can be part of a
   picture. In front of such a ground there is no telling what is type, so none of it is
   made clear.
+- Block characters in a color of the palette are glass from the height of a line on, and
+  type below that: a histogram made of them (▁▃▅▇) changes its tone on the way up.
 - The empty part of a meter (gray block characters lower than a line, one color over three
   cells or more) steps back to a quarter of the strength of type.
 - Which cell stands on what is looked for once in four by four pixels (`MAP`), the drawing

@@ -294,6 +294,12 @@ void main() {
     // (as tall as a line. Lower, it is a bar of squares, and those are type. And a gray that is
     // taller can be part of a picture)
     bool all = which == FIGURE || which >= 0 && up + down > 12.0 * scale && (which != GRAY || up + down < 26.0 * scale);
+    // (but the tip of a larger figure is low as well: a little further in, the same color stands taller)
+    if (!all && which >= 0 && which < FIGURE && same(d, from))
+        for (int i = 0; i < 4 && !all; i++) {
+            ivec2 way = ivec2((i & 1) == 0 ? 1 : -1, 0), q = p + way * int((i < 2 ? 6.0 : 11.0) * scale);
+            all = same(d, cell(q)) && same(d, cell((p + q) / 2)) && ends(q, ivec2(0, -1), int(12.0 * scale)) + ends(q, ivec2(0, 1), int(12.0 * scale)) > 12.0 * scale;
+        }
     // The empty part of a meter: next to no color, the same over three cells (a run of colors
     // changes with every one), lower than a line and no mere stroke
     if (!all && peak(d.rgb) - min(d.r, min(d.g, d.b)) < 0.17) {
