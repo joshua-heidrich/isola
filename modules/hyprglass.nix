@@ -6,9 +6,10 @@
 # pauses itself).
 #
 # The glass looks are drawn by our own optics in ../liquid-glass: Milk.cpp (milk
-# glass) and Liquid.cpp (scenes, windows) with their shaders, hooked in by
-# hyprglass.patch. The patch also stops the plugin
-# from redrawing the whole screen whenever the shell changes a pixel.
+# glass), Liquid.cpp (scenes, windows) and Crystal.cpp (terminals that hand over
+# a material) with their shaders, hooked in by hyprglass.patch and crystal.patch.
+# The first patch also stops the plugin from redrawing the whole screen whenever
+# the shell changes a pixel.
 { hyprlandPlugins, fetchFromGitHub, wayland-scanner, glslang }:
 
 hyprlandPlugins.mkHyprlandPlugin {
@@ -22,10 +23,10 @@ hyprlandPlugins.mkHyprlandPlugin {
     hash = "sha256-io8Tm/A4i+tY7ayospLF2LNRbu+k1BP/E/YE76xaXEs=";
   };
 
-  patches = [ ../liquid-glass/hyprglass.patch ];
+  patches = [ ../liquid-glass/hyprglass.patch ../liquid-glass/crystal.patch ];
   postPatch = ''
     mkdir src/liquid
-    cp ${../liquid-glass}/{*.cpp,*.hpp,*.frag} src/liquid/
+    cp ${../liquid-glass}/{*.cpp,*.hpp,*.frag,*.c,*.h,*.S,*.xml} src/liquid/
     # The driver compiles them at runtime, where an error only shows as a
     # notice and the classic glass: check them here
     for shader in src/liquid/*.frag; do glslangValidator -S frag "$shader"; done
@@ -36,6 +37,8 @@ hyprlandPlugins.mkHyprlandPlugin {
     variant milk.frag TONE
     variant terminal.frag TONE
     variant terminal.frag MAP
+    variant crystal.frag RANGE
+    variant crystal.frag SMALL
   '';
 
   # Generates the server header of its hyprglass_item_v1 protocol
