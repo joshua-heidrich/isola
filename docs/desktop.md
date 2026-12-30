@@ -152,6 +152,36 @@ three steps and no more: island, chip, type. Nothing is painted on.
   from being recognized as bare makes a sheet three times as expensive.
 - In HDR the drawing is first brought back to the eight bits the shell painted, the
   black that Hyprland lifts included (`FILM`, mode 7).
+- A sheet opens and closes by a number in its corner (`liquid/Arrival.qml`): the plugin
+  lets the milk come first and the content after it. Animating the opacity of the whole
+  sheet instead would change every code on it. For the same reason a list that fades does
+  it with `CodeFade`, which keeps the codes and thins out the coverage.
+- `Theme.attended` is false when nobody has moved the pointer over a sheet for a while:
+  whatever only moves to be looked at (the cursor in a search field) rests then.
+
+##### Terminals
+
+A terminal is a pane too, and its type is clear glass (`Terminal.cpp`,
+`terminal.frag`). Which windows, says `terminals` in `surfaces.lua`: classes separated
+by commas. Every other window stays as it is, and so do all looks but Isola in glass.
+
+- The plugin takes the place of the element that draws the window: the same buffer in the
+  same frame, no copy. It reads coverage and color of every pixel off the alpha, so the
+  terminal has to be translucent (`background_opacity 0.30`, `surface-set.sh`).
+- The default color and the grays become a slow run of two light colors of the wallpaper
+  over the window. A color of the palette keeps its hue. Nothing falls under 7 : 1
+  (default), 4.5 : 1 (colors and dim type); measure after every change of a tone.
+- Opaque cells hide what they stand on. Known colors become dyed glass: the palette, the
+  selection and the active tab. They are handed over in `terminal_dyes` (`lib.sh`);
+  the selection has a color of its own that only serves as a mark (`terminal_mark`).
+  Reverse video and gray cells are recognized as well. Everything else opaque (pictures,
+  emoji, the cursor) stays.
+- The page color of common themes is let through by kitty itself
+  (`transparent_background_colors`, seven at most). A program whose page is another
+  color keeps its solid board: give it a transparent background, or put the color there.
+- Which cell stands on what is looked for once in four by four pixels (`MAP`), the drawing
+  only asks the map. Do not move that search into the drawing, not even into a branch
+  that is never taken: a full screen of colored cells takes three times as long then.
 
 #### Scenes
 
