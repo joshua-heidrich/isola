@@ -43,6 +43,7 @@ Item {
     readonly property int floor: lineTop + swing + 26
     // Around the area under it. A window has round corners
     readonly property string foot: {
+        if (n < 1) return "";
         const w = width, r = 16, l = py(n - 1), f = py(0);
         return !Theme.milk ? " L " + w + " " + floor + " L 0 " + floor + " Z"
             : " Q " + w + " " + l + " " + w + " " + (l + r) + " L " + w + " " + (floor - r) + " Q " + w + " " + floor + " " + (w - r) + " " + floor
