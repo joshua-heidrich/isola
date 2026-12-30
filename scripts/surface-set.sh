@@ -49,7 +49,7 @@ case "$mode" in
         line=c9cbd6; printf 'dim_opacity 0.90\ncolor8 #6a6f8f\n'
         echo 'transparent_background_colors #e0e2ea #e1e2e7 #eff1f5 #fbf1c7 #fafafa #c4c6cd@0.55 #f0f0f0@0.55'
       else
-        line=3c3f4c; printf 'dim_opacity 0.80\ncolor8 #8289ad\n'
+        line=3c3f4c; printf 'dim_opacity 0.88\ncolor8 #8289ad\n'
         echo 'transparent_background_colors #14161b #1a1b26 #1e1e2e #282828 #282c34 #2c2e33@0.55 #373737@0.55'
       fi
       # Selected type keeps its colors: behind it stands a mark, which the plugin makes dyed glass
@@ -57,7 +57,8 @@ case "$mode" in
       # Splits part at a hairline, and the tabs keep clear of the corner of the pane
       if load_theme_colors; then
         printf '%s\n' "active_border_color #$ACC" "inactive_border_color #$line" "tab_bar_margin_color #$(scheme_base)" 'tab_bar_margin_width 28' 'tab_bar_margin_height 0 14' \
-          "active_tab_background #$ACC" "active_tab_foreground #$ONACC" "inactive_tab_background #$(scheme_base)" "inactive_tab_foreground #$(terminal_ink)"
+          "active_tab_background #$(terminal_mark)" "active_tab_foreground #$(terminal_ink)" 'active_tab_font_style bold' \
+          'tab_bar_style separator' "tab_separator ''" "tab_title_template ' {title} '" "inactive_tab_background #$(scheme_base)" "inactive_tab_foreground #$(terminal_ink)"
       fi
     } > "$MODE_CONF"
     terminal_dyes

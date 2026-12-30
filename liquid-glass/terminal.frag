@@ -18,7 +18,8 @@ precision highp float;
 //                       Areas in the default color itself (figures of block characters, reverse
 //                       video) are large enough to show the picture
 
-uniform float white;         // linear framebuffers (HDR): the value of SDR white. 0: gamma encoded
+uniform float white, black;  // linear framebuffers (HDR): the values of SDR white and black. white 0: gamma encoded
+uniform bool  pieces;        // see linearWhite (Kit.hpp)
 uniform float light;         // the scheme
 uniform vec2  frame;         // the framebuffer, px
 
@@ -28,8 +29,17 @@ layout(location = 1) out vec4 fragCopy;   // for screen sharing: always gamma en
 
 const vec3 LUMA = vec3(0.2126, 0.7152, 0.0722);
 
-vec3  decode(vec3 c) { return white > 0.0 ? pow(max(c, 0.0) / white, vec3(1.0 / 2.2)) : c; }
-vec3  encode(vec3 c) { return white > 0.0 ? pow(max(c, 0.0), vec3(2.2)) * white : c; }
+// (dark tones are most of a pane: by the very curve Hyprland uses, or they turn to another hue)
+vec3 decode(vec3 c) {
+    if (white <= 0.0) return c;
+    c = max(c - black, 0.0) / (white - black);
+    return pieces ? mix(1.055 * pow(c, vec3(1.0 / 2.4)) - 0.055, c * 12.92, lessThan(c, vec3(0.0031308))) : pow(c, vec3(1.0 / 2.2));
+}
+vec3 encode(vec3 c) {
+    if (white <= 0.0) return c;
+    c = max(c, 0.0);
+    return (pieces ? mix(pow((c + 0.055) / 1.055, vec3(2.4)), c / 12.92, lessThan(c, vec3(0.04045))) : pow(c, vec3(2.2))) * (white - black) + black;
+}
 float peak(vec3 c) { return max(c.r, max(c.g, c.b)); }
 float lum(vec3 c) { return dot(pow(max(c, 0.0), vec3(2.2)), LUMA); }
 
@@ -60,7 +70,7 @@ void main() {
     vec2  at   = v_texcoord * frame;
     vec3  mean = texelFetch(lightTex, ivec2(1, 0), 0).rgb, wide = vec3(0.0), sky = vec3(0.0);
     float sum  = 0.0;
-    vec2  reach = vec2(0.075, 0.10);
+    vec2  reach = vec2(0.09, 0.12);
     for (int i = 0; i < 49; i++) {
         vec2  to = vec2(float(i % 7 - 3), float(i / 7 - 3));
         float w  = exp(-0.16 * dot(to, to));
@@ -93,7 +103,7 @@ void main() {
         own.g = min(own.g, max(max(own.r, own.b) - 0.30 * abs(own.r - own.b), up.g));
         own -= dot(own, LUMA);
     }
-    float tone = light > 0.5 ? 0.875 + 0.030 * ym + 0.065 * glow : 0.145 + 0.050 * ym + 0.085 * glow;
+    float tone = light > 0.5 ? 0.875 + 0.030 * ym + 0.065 * glow : (0.150 + 0.050 * ym) * (1.0 + glow * (glow > 0.0 ? 0.50 : 0.19));
     vec3  pane = fit(tone + own * tone * mix(0.92, 0.40, light));
     // (white type stands 9 : 1 on it, and a red one still 4.5 : 1)
     if (light < 0.5) pane *= pow(min(1.0, 0.041 / max(lum(pane), 1e-4)), 1.0 / 2.2);
@@ -138,26 +148,48 @@ vec3 stand(vec3 c, float on, float ratio) {
     return y < least ? sqrt(mix(l, vec3(1.0), (least - y) / max(1.0 - y, 1e-4))) : c;
 }
 
+const float SOLID = 0.955;     // the alpha from which on something is an area, or could be
+
 vec4 cell(ivec2 p) {
     return p.x < 0 || p.y < 0 || p.x >= int(texPx.x) || p.y >= int(texPx.y) ? ground : texelFetch(tex, p, 0);
 }
 
-bool coded(vec4 c) { return c.a > 0.985 && peak(abs(c.rgb - code)) < 0.006; }
 
-const int CODE = 16;     // the default color: reverse video, or a figure of blocks
+// Of the grounds of cells, those which are glass: 0 the selection, further ones the palette
+const int FIGURE = 16, REVERSE = 17, GRAY = 18;
 int known(vec4 c) {
-    if (coded(c)) return CODE;
-    if (c.a > 0.985)
-        for (int i = 0; i < dyeCount; i++)
-            if (peak(abs(c.rgb - dyes[i])) < 0.003) return i;
-    return -1;
+    if (c.a < 0.985) return -1;
+    if (peak(abs(c.rgb - code)) < 0.006) return FIGURE;
+    for (int i = 0; i < dyeCount; i++)
+        if (peak(abs(c.rgb - dyes[i])) < 0.003) return i;
+    return peak(c.rgb) - min(c.r, min(c.g, c.b)) < 0.003 ? GRAY : -1;
+}
+// Reverse video has the default color for its ground, and so has a figure of blocks. But the one
+// has something written on it, or is longer than any figure
+bool written(ivec2 p) {
+    for (int way = -1; way < 2; way += 2)
+        for (int i = 1; ; i++) {
+            if (i == 80) return true;
+            vec4 c = cell(p + ivec2(way * i * 3, 0));
+            if (c.a < SOLID) break;
+            if (dot(abs(c.rgb - code), LUMA) > 0.35) return true;
+        }
+    return false;
+}
+bool same3(vec4 a, vec3 b) { return peak(abs(a.rgb - b)) < 0.003; }
+bool same(vec4 a, vec4 b) { return peak(abs(a.rgb - b.rgb)) + abs(a.a - b.a) < 0.003; }
+
+// Places around, two rings and the middle
+ivec2 spot(int i) {
+    float turn = 0.7854 * float(i) + (i < 9 ? 0.0 : 0.3927);
+    return i == 0 ? ivec2(0) : ivec2(round((i < 9 ? 4.0 : 7.4) * vec2(cos(turn), sin(turn))));
 }
 
-// How far from here to the end of an area, px, up to 16
-float ends(ivec2 p, ivec2 way) {
+// How far from here to the end of an area, px, up to `most`. (Steps that no gap between two lines fits into)
+float ends(ivec2 p, ivec2 way, int most) {
     int to = 0;
-    for (int by = 8; by > 0; by /= 2)
-        if (cell(p + way * (to + by)).a > 0.985) to += by;
+    while (to < most && cell(p + way * (to + 3)).a > SOLID) to += 3;
+    if (to < most) for (int i = 0; i < 2 && cell(p + way * (to + 1)).a > SOLID; i++) to++;
     return float(to) + 0.5;
 }
 
@@ -183,19 +215,20 @@ void main() {
         // An area, or a stroke? A stroke has the ground of the window close by. And at the rim of
         // an area one quarter around it is all solid
         bool area = false;
-        vec4 e, w, n, o, ne, nw, se, sw, near[8];
-        if (d.a > 0.985) {
+        vec3 e, w, n, o;
+        if (d.a > SOLID) {
             int  r = int(3.2 * scale + 0.5), s = int(2.3 * scale + 0.5);
-            e = cell(p + ivec2(r, 0)), w = cell(p - ivec2(r, 0)), n = cell(p - ivec2(0, r)), o = cell(p + ivec2(0, r));
-            ne = cell(p + ivec2(s, -s)), nw = cell(p - ivec2(s)), se = cell(p + ivec2(s)), sw = cell(p + ivec2(-s, s));
-            near = vec4[8](e, w, n, o, ne, nw, se, sw);
-            area = min(min(min(e.a, w.a), min(n.a, o.a)), min(min(ne.a, nw.a), min(se.a, sw.a))) > 0.985;
-            area = area || min(min(e.a, n.a), ne.a) > 0.985 || min(min(w.a, n.a), nw.a) > 0.985 ||
-                min(min(e.a, o.a), se.a) > 0.985 || min(min(w.a, o.a), sw.a) > 0.985;
-            // (a bullet is solid as well, but no larger than a letter: it is type)
-            int l = int(9.6 * scale + 0.5);
-            area = area && (min(cell(p + ivec2(0, l)).a, cell(p + ivec2(0, l / 2)).a) > 0.985 || min(cell(p - ivec2(0, l)).a, cell(p - ivec2(0, l / 2)).a) > 0.985 ||
-                min(cell(p + ivec2(l, 0)).a, cell(p + ivec2(l / 2, 0)).a) > 0.985 || min(cell(p - ivec2(l, 0)).a, cell(p - ivec2(l / 2, 0)).a) > 0.985);
+            vec4 e4 = cell(p + ivec2(r, 0)), w4 = cell(p - ivec2(r, 0)), n4 = cell(p - ivec2(0, r)), o4 = cell(p + ivec2(0, r));
+            e = e4.rgb; w = w4.rgb; n = n4.rgb; o = o4.rgb;
+            bvec4 solid = greaterThan(vec4(e4.a, w4.a, n4.a, o4.a), vec4(SOLID));
+            if ((solid.x || solid.y) && (solid.z || solid.w)) {
+                area = solid.x && solid.z && cell(p + ivec2(s, -s)).a > SOLID || solid.y && solid.z && cell(p + ivec2(-s, -s)).a > SOLID ||
+                    solid.x && solid.w && cell(p + ivec2(s, s)).a > SOLID || solid.y && solid.w && cell(p + ivec2(-s, s)).a > SOLID;
+                // (a bullet is solid as well, but no larger than a letter: it is type)
+                int l = int(9.6 * scale + 0.5);
+                area = area && (solid.w && min(cell(p + ivec2(0, l)).a, cell(p + ivec2(0, l / 2)).a) > SOLID || solid.z && min(cell(p - ivec2(0, l)).a, cell(p - ivec2(0, l / 2)).a) > SOLID ||
+                    solid.x && min(cell(p + ivec2(l, 0)).a, cell(p + ivec2(l / 2, 0)).a) > SOLID || solid.y && min(cell(p - ivec2(l, 0)).a, cell(p - ivec2(l / 2, 0)).a) > SOLID);
+            }
         }
         float on = calm.a, y = dot(c, LUMA), chroma = peak(c) - min(c.r, min(c.g, c.b));
         float way = (px.x + 0.45 * px.y) / (min(sizePx.x, 1250.0 * scale));
@@ -203,48 +236,66 @@ void main() {
         // Which of the grounds that are known it stands on: the one most of the pixels around have.
         // (the color of a letter may be one of them as well, but a letter is thin)
         int which = -1;
-        if (area && dot(abs(e.rgb - w.rgb) + abs(n.rgb - o.rgb) + abs(d.rgb - e.rgb) + abs(ne.rgb - sw.rgb), vec3(1.0)) < 0.004) which = known(d);
-        else if (area) {
-            int ids[17], best = 3;     // (fewer are letters of the next line)
-            ivec2 far[8] = ivec2[8](ivec2(7, 3), ivec2(-7, 3), ivec2(7, -3), ivec2(-7, -3), ivec2(3, 7), ivec2(-3, 7), ivec2(3, -7), ivec2(-3, -7));
-            for (int i = 0; i < 8; i++) { ids[i] = known(near[i]); ids[8 + i] = known(cell(p + far[i])); }
-            ids[16] = known(d);
-            for (int i = 0; i < 17; i++) {
-                int many = 0;
-                for (int k = 0; k < 17; k++) many += ids[k] == ids[i] ? (ids[i] == 0 ? 2 : 1) : 0;    // (the selection comes first in the list, and is over all of it)
-                if (ids[i] >= 0 && many > best) { best = many; which = ids[i]; }
-            }
+        vec4 from = d;
+        if (area) {
+            // One quarter around in this very color: this is the ground. Else a vote decides, what
+            // is left standing after it is counted
+            int  s = int(2.3 * scale + 0.5);
+            bool se = same3(d, e), sw = same3(d, w), sn = same3(d, n), so = same3(d, o);
+            bool sure = se && sn && same(d, cell(p + ivec2(s, -s))) || sw && sn && same(d, cell(p + ivec2(-s, -s))) ||
+                se && so && same(d, cell(p + ivec2(s, s))) || sw && so && same(d, cell(p + ivec2(-s, s)));
+            if (!sure) {
+                int lead = 0, many = 0;
+                for (int i = 0; i < 17; i++) {
+                    vec4 c = i == 0 ? d : cell(p + spot(i));
+                    int  id = known(c);
+                    if (id < 0) continue;
+                    // (the selection, whose letters can be of any color)
+                    int vote = id == 0 ? 9 : id == GRAY ? 2 : 3;
+                    lead += same(c, from) ? vote : -vote;
+                    if (lead < 0) { from = c; lead = -lead; }
+                }
+                for (int i = 0; i < 17; i++) many += same(cell(p + spot(i)), from) ? 1 : 0;
+                // (few of them are letters of the next line)
+                if (many > 3) which = known(from);
+            } else which = known(from);
         }
-        // Reverse video: the page's own ground written on the default color
-        float held = which != CODE ? -1.0 : coded(d) || chroma > 0.06 ? 1.0 : clamp(light > 0.5 ? (1.0 - y) / (1.0 - dot(code, LUMA)) : y / dot(code, LUMA), 0.0, 1.0);
-        if (area && held < 0.0) {
+        float up = 0.0, down = 0.0;
+        if (which >= 0) {
+            int most = which < FIGURE ? int(12.0 * scale) : int(26.0 * scale);
+            up = ends(p, ivec2(0, -1), most); down = ends(p, ivec2(0, 1), most);
+        }
+        // (one line has its letters in its middle. In more of them one of three rows meets some)
+        if (which == FIGURE && (up + down < 26.0 * scale ? written(ivec2(p.x, p.y + int(0.5 * (down - up)))) :
+            written(p) || written(p + ivec2(0, int(6.4 * scale))) || written(p - ivec2(0, int(6.4 * scale))))) which = REVERSE;
+        if (area && which != FIGURE) {
             col = c;
-            // A cell with a known ground
-            float up = 0.0, down = 0.0;
-            if (which >= 0) { up = ends(p, ivec2(0, -1)); down = ends(p, ivec2(0, 1)); }
-            // (as tall as a line. Lower, it is a bar of squares, and those are type)
-            if (up + down > 12.0 * scale) {
-                vec3 from = dyes[which], to = dyesTo[which], front = d.rgb;
+            // (as tall as a line. Lower, it is a bar of squares, and those are type. And a gray
+            // that is taller can be part of a picture)
+            if (up + down > 12.0 * scale && (which != GRAY || up + down < 26.0 * scale)) {
+                vec3 to = which == REVERSE ? ink : which == GRAY ? vec3(1.0 - light) : dyesTo[which], front = d.rgb;
                 for (int i = 0; i < 9; i++) {
                     vec4 next = cell(p + ivec2(i % 3 - 1, i / 3 - 1));
-                    if (next.a > 0.985 && distance(next.rgb, from) > distance(front, from)) front = next.rgb;
+                    if (next.a > SOLID && distance(next.rgb, from.rgb) > distance(front, from.rgb)) front = next.rgb;
                 }
-                vec3  off   = front - from;
-                float share = clamp(dot(d.rgb - from, off) / max(dot(off, off), 1e-4), 0.0, 1.0) * smoothstep(0.02, 0.06, length(off));
+                vec3  off   = front - from.rgb;
+                float share = clamp(dot(d.rgb - from.rgb, off) / max(dot(off, off), 1e-4), 0.0, 1.0) * smoothstep(0.02, 0.06, length(off));
                 // The dye at full strength in it, the milk shows through
                 float rich  = peak(to) - min(to.r, min(to.g, to.b));
                 to /= max(peak(to), 0.05) * mix(1.09, 1.0, light);
-                vec3 glass  = mix(pane, to, mix(0.42, mix(0.70, 0.38, smoothstep(0.25, 0.6, rich)), light));
+                float much  = which == GRAY ? mix(0.15, 0.10, light) : which == REVERSE ? mix(0.55, 0.42, light) : mix(0.42, mix(0.70, 0.38, smoothstep(0.25, 0.6, rich)), light);
+                if (which == GRAY || which == REVERSE && light > 0.5) to = which == GRAY ? vec3(1.0 - light) : ink;
+                vec3 glass  = mix(pane, to, much);
                 // (orange over blue is no brown: the hue is the dye's own)
                 float yg = dot(glass, LUMA), yt = dot(to, LUMA);
-                glass  = fit(mix(glass, yg * (1.0 + 0.85 * (to - yt) / max(yt, 0.2)), 0.7));
-                glass *= pow(min(1.0, mix(0.105, 1.0, light) / max(lum(glass), 1e-4)), 1.0 / 2.2);
+                if (which < FIGURE) glass = fit(mix(glass, yg * (1.0 + 0.85 * (to - yt) / max(yt, 0.2)), 0.7));
+                glass *= pow(min(1.0, mix(which == REVERSE ? 0.145 : 0.105, 1.0, light) / max(lum(glass), 1e-4)), 1.0 / 2.2);
                 float under = lum(glass), full = peak(front) - min(front.r, min(front.g, front.b));
                 vec3  type  = stand(mix(light > 0.5 ? ink * 0.8 : mix(ink, vec3(1.0), 0.3), front, smoothstep(0.08, 0.20, full)), under, 4.7);
                 col = mix(glass, type, share);
                 // Its outer corners are round
                 float round = 5.0 * scale;
-                float x = min(ends(p, ivec2(1, 0)), ends(p, ivec2(-1, 0))), h = min(up, down);
+                float h = min(up, down), x = h < round ? min(ends(p, ivec2(1, 0), int(round)), ends(p, ivec2(-1, 0), int(round))) : round;
                 if (max(x, h) < round) col = mix(col, pane, clamp(length(round - vec2(x, h)) - round + 0.5, 0.0, 1.0));
             }
         }
@@ -258,7 +309,9 @@ void main() {
             float bare = smoothstep(0.35, 0.05, peak(hue) + peak(-hue));
             float to   = light > 0.5 ? mix(0.10, 0.44, tone) : mix(0.62, 0.97, tone);
             col = stand(fit(to + hue * mix(0.42, 0.30, light) + mix(0.35, 0.80, bare) * (ink - dot(ink, LUMA))), on, 4.5);
-            col = mix(pane * mix(0.45, 1.0, light), col, held);
+            // (or reverse video after all: what is written on it)
+            if (!(peak(abs(d.rgb - code)) < 0.006) && chroma < 0.06)
+                col = mix(pane * mix(0.45, 1.0, light), col, clamp(light > 0.5 ? (1.0 - y) / (1.0 - dot(code, LUMA)) : y / dot(code, LUMA), 0.0, 1.0));
         } else {
             float much   = light > 0.5 ? 1.0 - y : y;      // how far it steps out of the ground
             vec3  gray   = mix(pane, ink, much * (1.42 - 0.42 * much));
@@ -268,7 +321,7 @@ void main() {
             vec3  type   = mix(gray, stain, smoothstep(0.05, 0.16, chroma));
             // What was meant to be read can be read. What was meant to be faint may stay so
             float bright = dot(c * c, LUMA), was = light > 0.5 ? 1.05 / (bright + 0.05) : (bright + 0.05) / 0.052;
-            type = stand(type, on, mix(1.0, light > 0.5 ? 5.4 : 5.1, smoothstep(1.6, 3.0, was)));
+            type = stand(type, on, mix(1.0, 5.4, smoothstep(1.6, 3.0, was)));
             col  = mix(pane, type, t);
         }
     }

@@ -51,7 +51,7 @@ vec3 air(vec3 c, vec3 mean) {
     float tone = light > 0.5 ? mix(0.20, 0.27, y) : mix(0.84, 0.93, smoothstep(0.15, 0.85, y));
     vec3  to = clamp(tone + hue * tone, 0.0, 1.0), l = to * to;
     // 7.4 : 1 on the brightest pane there is (in light: on the darkest)
-    float is = dot(l, LUMA), least = 0.665, most = 0.058;
+    float is = dot(l, LUMA), least = 0.665, most = 0.052;
     if (light > 0.5) return is > most ? sqrt(l * most / is) : to;
     return is < least ? sqrt(mix(l, vec3(1.0), (least - is) / (1.0 - is))) : to;
 }
@@ -115,7 +115,7 @@ void readDyes() {
 }
 
 // The pane depends on the place on the screen alone
-bool tone(STones& tones, const Milk::SWallpaper& wall, const Vector2D& frame, float light, float white) {
+bool tone(STones& tones, const Milk::SWallpaper& wall, const Vector2D& frame, float light, float white, float black, bool pieces) {
     const int width = std::max(static_cast<int>(frame.x) / 8, 1), height = std::max(static_cast<int>(frame.y) / 8, 1);
     if (tones.pane && tones.pane->m_size == Vector2D{width, height} && tones.taken == wall.taken && tones.light == light && tones.white == white)
         return true;
@@ -131,6 +131,8 @@ bool tone(STones& tones, const Milk::SWallpaper& wall, const Vector2D& frame, fl
     glUniform1i(g_tone.at("wallDeep"), 0);
     glUniform1i(g_tone.at("lightTex"), 1);
     glUniform1f(g_tone.at("white"), white);
+    glUniform1f(g_tone.at("black"), black);
+    glUniform1i(g_tone.at("pieces"), pieces);
     glUniform1f(g_tone.at("light"), light);
     glUniform2f(g_tone.at("frame"), frame.x, frame.y);
     glUniform4f(g_tone.at("wallMap"), -wall.map.srcX0 / wall.map.fullWidth, -wall.map.srcY0 / wall.map.fullHeight, 1.0f / wall.map.fullWidth, 1.0f / wall.map.fullHeight);
@@ -199,12 +201,15 @@ class CTerminalElement : public IPassElement {
         CRegion damage = ctx.m_data.damage.copy().intersect(box);
         if (!data.clipBox.empty())
             damage.intersect(data.clipBox);
-        const float scale = monitor->m_scale > 0.0f ? monitor->m_scale : 1.0f, white = linearWhite(ctx), light = m_dark ? 0.0f : 1.0f;
+        const float scale = monitor->m_scale > 0.0f ? monitor->m_scale : 1.0f, light = m_dark ? 0.0f : 1.0f;
+        float       black = 0.0f;
+        bool        pieces = false;
+        const float white = linearWhite(ctx, &black, &pieces);
         if (!damage.empty()) {
             Diagnostics::CScopedStageTimer stageTimer(ctx, Diagnostics::EStage::ApplyGlassEffect);
             Diagnostics::recordWindowGlassDraw(monitor->m_id);
             auto& tones = g_tones[monitor->m_id];
-            if (!tone(tones, *wall, wall->sharp->m_size, light, white))
+            if (!tone(tones, *wall, wall->sharp->m_size, light, white, black, pieces))
                 return false;
 
             g_pHyprOpenGL->bindFramebuffer(GL_FRAMEBUFFER, fbId(target));
@@ -244,6 +249,8 @@ class CTerminalElement : public IPassElement {
             glUniform1f(g_draw.at("quiet"), std::clamp((1.0f - data.alpha) * 10.0f, 0.0f, 1.0f));
             glUniform1f(g_draw.at("light"), light);
             glUniform1f(g_draw.at("white"), white);
+            glUniform1f(g_draw.at("black"), black);
+            glUniform1i(g_draw.at("pieces"), pieces);
             readDyes();
             glUniform1i(g_draw.at("dyeCount"), static_cast<GLint>(g_dyes.from.size() / 3));
             if (!g_dyes.from.empty()) {

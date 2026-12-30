@@ -31,15 +31,19 @@ bool compile(SProgram& program, std::string source, const char* define, const ch
 }
 
 // The value of SDR white where Hyprland composites in linear light (HDR), 0 where it does not
-float linearWhite(Render::CRenderContext& ctx, float* black) {
+float linearWhite(Render::CRenderContext& ctx, float* black, bool* pieces) {
     if (black)
         *black = 0.0f;
+    if (pieces)
+        *pieces = false;
     const auto monitor = ctx.m_data.pMonitor.lock();
     const auto space   = g_pHyprRenderer->workBufferImageDescription(ctx);
     if (!monitor || !space || space->value().transferFunction != NColorManagement::CM_TRANSFER_FUNCTION_EXT_LINEAR)
         return 0.0f;
     const auto sdr = g_pHyprRenderer->getCMSettings(ctx, NColorManagement::DEFAULT_SRGB_IMAGE_DESCRIPTION, space, nullptr, true, monitor->m_sdrMinLuminance,
                                                     monitor->m_sdrMaxLuminance, false);
+    if (pieces)
+        *pieces = sdr.sourceTF == NColorManagement::CM_TRANSFER_FUNCTION_SRGB;
     if (black)
         *black = std::max((sdr.srcTFRange.min - sdr.dstTFRange.min) * sdr.sdrBrightnessMultiplier / std::max(sdr.dstTFRange.max - sdr.dstTFRange.min, 1.0f), 0.0f);
     return std::max(sdr.srcTFRange.max * sdr.sdrBrightnessMultiplier / std::max(sdr.dstTFRange.max, 1.0f), 0.1f);

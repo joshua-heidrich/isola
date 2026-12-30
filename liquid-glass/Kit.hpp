@@ -34,8 +34,9 @@ GLuint fbId(const SP<Render::IFramebuffer>& framebuffer);
 bool compile(SProgram& program, std::string source, const char* define, const char* vertex = nullptr);
 
 // The value of SDR white where Hyprland composites in linear light (HDR), 0 where it does not
-// (`black`: that of SDR black, which Hyprland lifts a little)
-float linearWhite(Render::CRenderContext& ctx, float* black = nullptr);
+// (`black`: that of SDR black, which Hyprland lifts a little. `pieces`: it reads SDR colors by the
+// curve of sRGB, which is straight near black, and not as gamma 2.2)
+float linearWhite(Render::CRenderContext& ctx, float* black = nullptr, bool* pieces = nullptr);
 
 // Hyprland scissors every element of a pass to its damage, which would cut our own passes
 void scissorOff();
