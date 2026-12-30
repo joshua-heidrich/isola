@@ -345,24 +345,37 @@ void main() {
             if (oc.picture > 0.5) { framed = true; continue; }
             if (oc.type > most) { most = oc.type; dye = o.rgb; }
             if (oc.type < under.type - 0.02) { under = oc; bare = o; }
-            if (oc.dyed > 0.9 && oc.type < 0.1) stained = o;
+            if (oc.dyed > 0.9 && oc.type < 0.2) stained = o;
         }
+        // (a cover has a soft edge: its outermost, faintest pixels are further away from it)
+        if (!framed && most < 0.5 && c.type > 0.003)
+            for (int i = 0; i < 8; i++) {
+                vec4 o = painted((at + vec2(cos(float(i) * 0.7854), sin(float(i) * 0.7854)) * 3.8 * scale) / frame);
+                if (o.a > 0.997) { framed = true; break; }
+            }
         float seen = 1.0 - smoothstep(0.55, 0.9, under.type);
         c.chip = mix(film.b, under.chip, seen);
         c.dyed = under.dyed;
-        if (stained.a > 0.0 && most < 0.35 && thick > 0.006 && thick < DYE - 0.01) {   // the edge of a dyed chip
-            c.dyed = clamp(thick / DYE, 0.0, 1.0);
+        if (stained.a > 0.0 && c.dyed < 0.97 && most < 0.35 && thick > 0.006 && thick < peak(stained.rgb) - 0.01) {   // the edge of a dyed chip
+            c.dyed = clamp(thick / peak(stained.rgb), 0.0, 1.0);
             c.chip = max(under.chip, c.dyed); c.type = 0.0;
             bare = stained; under = read(stained);
         }
         // the edge of a picture looks like type of its color
         if (framed) { c.picture = clamp((d.a - beside) / max(1.0 - beside, 1e-3), 0.0, 1.0); c.type = 0.0; c.chip = next.chip; c.dyed = next.dyed; c.pane = max(c.pane, next.pane); }
     }
+    // The light of the pointer on a dyed chip, a breath of color all over it: no type, the glass is lit
+    float lit = 0.0;
+    if (under.dyed > 0.9 && under.type < 0.20) {
+        lit    = smoothstep(0.0, 0.12, under.type);
+        c.type = clamp((c.type - under.type) / (1.0 - under.type), 0.0, 1.0);
+        if (c.type < 0.03 || most < 0.20) c.type = 0.0;
+    }
     dye /= max(peak(dye), 1e-3);
     float pale = min(dye.r, min(dye.g, dye.b));
-    float large = step(0.905, dye.b) * step(dye.b, 0.975) * step(abs(dye.r - dye.g), 0.012) * step(0.02, c.type);
+    float large = step(0.930, dye.b) * step(dye.b, 0.975) * step(abs(dye.r - dye.g), 0.012) * step(0.02, c.type);
     // a headline is too small for a picture: it gets the light of one
-    float line  = step(0.905, dye.g) * step(dye.g, 0.975) * step(abs(dye.r - dye.b), 0.012) * step(0.02, c.type);
+    float line  = step(0.930, dye.g) * step(dye.g, 0.975) * step(abs(dye.r - dye.b), 0.012) * step(0.02, c.type);
     // (and one that leans toward a color: nearly white, and what is missing says which)
     float lean  = (1.0 - large) * (1.0 - line) * step(0.910, pale) * step(pale, 0.930) * step(0.02, c.type);
     vec3  toward = (dye - pale) / max(1.0 - pale, 1e-3);
@@ -370,7 +383,7 @@ void main() {
     // a large sign in its color: the picture of a figure, seen through that color
     float loud  = step(0.935, most) * step(most, 0.975) * step(pale, 0.85) * step(0.02, c.type);
     // type on a dyed chip: in the dark that is a light glass, and the ink on it dark
-    float inked = step(0.905, dye.g) * step(dye.g, 0.975) * step(abs(dye.g - dye.b), 0.012) * step(0.985, dye.r) * step(0.02, c.type);
+    float inked = step(0.930, dye.g) * step(dye.g, 0.975) * step(abs(dye.g - dye.b), 0.012) * step(0.985, dye.r) * step(0.02, c.type);
     if (inked > 0.0) { lean = 0.0; line = 0.0; }
     if (large + line + inked > 0.0) dye = vec3(1.0);
     inked *= 1.0 - light;
@@ -389,7 +402,10 @@ void main() {
         // Chips have a body: the light comes in at the upper edge and fades on the way down
         float above = 0.0;
         if (max(c.chip, c.dyed) > 0.0 && (sheet > 0.5 || c.dyed > 0.0)) {
-            for (int i = 1; i < 5; i++) above += 0.25 * (1.0 - texture(filmTex, v_texcoord - vec2(0.0, float(i * i) * 1.6 * scale / sizePx.y)).b / max(film.b, 0.2));
+            for (int i = 1; i < 5; i++) {
+                vec4 o = texture(filmTex, v_texcoord - vec2(0.0, float(i * i) * 1.6 * scale / sizePx.y));
+                above += 0.25 * (1.0 - min(o.b + 1.2 * o.r, 1.0) / clamp(film.b + 1.2 * film.r, 0.2, 1.0));    // (type is no edge)
+            }
             above = clamp(above, 0.0, 1.0) * max(c.chip, c.dyed);
             milk += above * mix(0.050, 0.030, light) * sheet;
         }
@@ -402,7 +418,7 @@ void main() {
             // (in the dark a light glass with dark ink on it: as dark as white ink needs it, amber is brown)
             // The light of the milk runs through it: bright where it enters, deeper in the middle
             float deep = texture(farTex, v_texcoord).b;
-            float to = mix(0.745, 0.72, light) + 0.085 * above + 0.050 * (1.0 - deep) + 0.10 * (tone.a - 0.35);
+            float to = mix(0.745, 0.72, light) + 0.085 * above + 0.050 * (1.0 - deep) + 0.10 * (tone.a - 0.35) + 0.055 * lit;
             vec3 stain = to + (on - dot(on, LUMA)) * mix(0.88 - 0.16 * above, 0.60, light);
             vec3 step2 = light > 0.5 ? milk - (1.0 - milk) * 0.55 - 0.030 : milk * 1.10 + 0.045;
             vec3 made = mix(milk, bland > 0.5 ? step2 : fit(stain + (milk - lum(milk)) * 0.25 + (tone.a - 0.4) * 0.10), 0.86 * c.dyed);

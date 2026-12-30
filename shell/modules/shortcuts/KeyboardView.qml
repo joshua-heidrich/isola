@@ -44,7 +44,7 @@ Item {
                 font { family: Theme.headFont; pixelSize: key.sign.length > 1 ? 19 : 28; bold: true }
             }
             Text {
-                anchors { left: parent.left; right: parent.right; bottom: parent.bottom; leftMargin: 14; rightMargin: 4; bottomMargin: 12 }
+                anchors { left: parent.left; right: parent.right; bottom: parent.bottom; leftMargin: 13; rightMargin: 2; bottomMargin: 12 }
                 text: key.entry?.label ?? ""
                 color: Theme.textDim
                 wrapMode: Text.WordWrap
