@@ -88,7 +88,7 @@ uniform sampler2D tex;
 uniform int  mode;
 uniform vec2 texel;     // of the source
 uniform vec2 uvOffset, uvScale;   // target -> drawing (mode 0)
-uniform float reach;    // mode 4: px of the 1/16 level
+uniform float reach;    // mode 4: a step, in texels
 
 // Cubic: the blur is far smaller than the screen, and linear filtering would show its grid
 vec3 smoothly(sampler2D tex, vec2 uv) {
@@ -107,7 +107,9 @@ void main() {
         vec4 d = 0.25 * (painted(uv + texel * vec2(-1.0, -1.0)) + painted(uv + texel * vec2(1.0, -1.0))
                        + painted(uv + texel * vec2(-1.0, 1.0)) + painted(uv + texel * vec2(1.0, 1.0)));
         Code c = read(d);
-        fragColor = vec4(c.type * (1.0 - c.picture), max(c.pane, c.picture), max(c.chip, c.dyed), 1.0);
+        // (and what of the type holds a picture)
+        float hold = d.r > 0.02 ? smoothstep(0.985, 0.965, d.b / d.r) * step(abs(d.r - d.g), 0.02 * d.r + 0.004) * step(0.90, d.b / d.r) : 0.0;
+        fragColor = vec4(c.type * (1.0 - c.picture), max(c.pane, c.picture), max(c.chip, c.dyed), c.type * hold);
     } else if (mode == 1) {     // 1/8
         fragColor = 0.25 * (texture(tex, v_texcoord + texel * vec2(-0.75, -0.75)) + texture(tex, v_texcoord + texel * vec2(0.75, -0.75))
                           + texture(tex, v_texcoord + texel * vec2(-0.75, 0.75)) + texture(tex, v_texcoord + texel * vec2(0.75, 0.75)));
@@ -133,15 +135,22 @@ void main() {
     } else if (mode == 6) {     // and larger again, so that a pixel of the pane takes a single read
         fragColor = vec4(smoothly(tex, v_texcoord), 1.0);
     } else {                    // the way to the middle of the figure around, px
-        vec2  way = vec2(0.0);
-        float sum = 1e-4;
-        for (int y = -7; y <= 7; y++)
-            for (int x = -3; x <= 3; x++) {
-                vec2  at = vec2(float(x), float(y)) * reach;
-                float w = texture(tex, v_texcoord + at / 16.0 * texel).r * exp(-0.03 * float(y * y) - 0.12 * float(x * x));
-                way += w * at; sum += w;
+        float near = 0.0;
+        for (int i = 0; i < 9; i++) near += texture(tex, v_texcoord + vec2(float(i % 3 - 1), float(i / 3 - 1)) * 1.6 * texel).a;
+        if (near < 0.004) { fragColor = vec4(0.0); return; }
+        // a word is long and flat: along it far, across it only as far as it goes
+        vec2 way = vec2(0.0), sum = vec2(1e-4);
+        for (int x = -12; x <= 12; x++)
+            for (int y = -4; y <= 4; y++) {
+                float w = texture(tex, v_texcoord + vec2(float(x) * 2.4, float(y) * 1.4) * reach * texel).a;
+                way.x += w * float(x) * 2.4; sum.x += w;
             }
-        fragColor = vec4(way / sum, 0.0, 1.0);
+        for (int y = -8; y <= 8; y++)
+            for (int x = -1; x <= 1; x++) {
+                float w = texture(tex, v_texcoord + vec2(float(x), float(y)) * reach * texel).a * exp(-0.012 * float(y * y));
+                way.y += w * float(y); sum.y += w;
+            }
+        fragColor = vec4(way / sum * reach * 16.0, 0.0, 1.0);
     }
 }
 
@@ -152,7 +161,9 @@ void main() {
 uniform sampler2D wallDeep;  // the wallpaper, blurred
 uniform sampler2D liveDeep;  // what is really behind, windows and all, blurred
 uniform sampler2D lightTex;
-uniform vec2  sizePx, origin;   // the drawn box, and where it lies in the framebuffer, px
+uniform sampler2D farTex;       // see below
+uniform vec2  sizePx, origin, frame; // the drawn box, where it lies in the framebuffer, and that, px
+uniform float scale;
 uniform vec4  wallMap, liveMap; // framebuffer px -> their UV: offset, scale
 uniform vec2  live;          // from this y on (box px) windows count, and how softly that begins. x < 0: nowhere
 uniform float light;         // the scheme
@@ -161,7 +172,10 @@ uniform float chip;          // 0: a pane, 1: a chip on it
 void main() {
     vec2 px = v_texcoord * sizePx, at = px + origin;
     vec3 mean   = texelFetch(lightTex, ivec2(1, 0), 0).rgb;
-    vec3 behind = decode(texture(wallDeep, at * wallMap.zw + wallMap.xy).rgb);
+    vec4 source = texelFetch(lightTex, ivec2(0, 0), 0);
+    // Milk carries light: further down, a pane is lit by what glows below it
+    vec2 from   = at + (source.xy * frame - at) * vec2(0.10, 0.52) * source.z * smoothstep(50.0 * scale, 330.0 * scale, at.y);
+    vec3 behind = decode(texture(wallDeep, from * wallMap.zw + wallMap.xy).rgb);
     float to = 0.0;
     if (live.x >= 0.0) {
         to = smoothstep(live.x, live.x + live.y, px.y);
@@ -172,15 +186,25 @@ void main() {
     vec3  own = behind - y;
     // Dimmed, a white cloud would turn to mud: what has little color of its own takes that of the whole
     float ym  = max(dot(mean, LUMA), 0.02);
+    float lit = clamp(ym + (y - ym) * 1.35, 0.0, 1.0);
     own = mix(own, (mean - ym) * y / ym, 0.75 * (1.0 - 0.7 * to) * smoothstep(0.30, 0.06, (peak(own) + peak(-own)) / max(y, 0.05)));
     vec3  milk;
     if (light > 0.5) {
-        float tone = mix(0.80 + 0.13 * y, 0.955, 0.70 * chip);
-        milk = tone + own * mix(0.50, 0.34, chip);
+        float tone = mix(0.77 + 0.17 * lit, 0.955, 0.70 * chip);
+        milk = tone + own * mix(0.56, 0.36, chip);
     } else {
-        float tone = 0.165 + 0.215 * pow(y, 0.8) + 0.066 * chip;
-        milk = tone + own * min(1.25 * tone / max(y, 0.06), 1.7);
+        float tone = 0.150 + 0.290 * pow(lit, 0.85) + 0.066 * chip;
+        milk = tone + own * min(1.35 * tone / max(y, 0.06), 1.8);
     }
+    // It has a body: where it ends, the light of the wallpaper comes in from the side
+    float inside = texture(farTex, v_texcoord).g, e = 24.0 * scale;
+    vec2  slope  = vec2(texture(farTex, v_texcoord + vec2(e / sizePx.x, 0.0)).g - texture(farTex, v_texcoord - vec2(e / sizePx.x, 0.0)).g,
+                        texture(farTex, v_texcoord + vec2(0.0, e / sizePx.y)).g - texture(farTex, v_texcoord - vec2(0.0, e / sizePx.y)).g);
+    vec2  sun    = source.xy * frame - at;
+    float facing = 0.5 - 0.5 * dot(slope, sun / max(length(sun), 200.0 * scale)) / max(length(slope), 0.25);
+    vec3  glow   = texelFetch(lightTex, ivec2(1, 0), 0).rgb;
+    glow = mix(vec3(1.0), glow / max(peak(glow), 0.02), 0.5);
+    milk += glow * (1.0 - inside) * facing * facing * mix(0.15, 0.10, light);
     fragColor = vec4(calm(fit(milk), light), y);
 }
 
@@ -233,7 +257,7 @@ void main() {
     float own    = clamp((d.a - PANE - 0.004) / (CHIP - PANE - 0.008), 0.0, 1.0);
     bool  even   = fwidth(d.a) < 0.003 && abs(film.b - own) < 0.02;
     bool  plain  = thick < 0.004 && (abs(d.a - PANE) < 0.008 || abs(d.a - CHIP) < 0.008 || even && d.a > PANE && d.a < CHIP);
-    float fallen = plain ? 0.0 : texture(farTex, v_texcoord - vec2(0.0, 6.0 * scale / sizePx.y)).g;
+    float fallen = plain ? 0.0 : texture(farTex, v_texcoord - vec2(0.0, 9.0 * scale / sizePx.y)).g;
     if (d.a < 0.004 && fallen < 0.004) { fragColor = fragCopy = vec4(0.0); return; }
 
     Code  c = read(d);
@@ -277,7 +301,7 @@ void main() {
     if (large > 0.0) dye = vec3(1.0);
 
     // ---- the shadow ----
-    float shade = fallen * fallen * mix(0.42, 0.20, light) * (1.0 - c.pane);
+    float shade = pow(fallen, 1.4) * mix(0.62, 0.30, light) * (1.0 - c.pane);
     vec3  col   = vec3(0.0);
     float alpha = shade;
 
@@ -288,9 +312,12 @@ void main() {
         vec3  milk = tone.rgb;
         if (c.chip > 0.0) milk = mix(milk, texture(chipTex, v_texcoord).rgb, c.chip);
         if (c.dyed > 0.0) {
-            vec3 on = pure(max(bare.rgb - under.type * TYPE, 0.0) + 1e-4);
-            float to = mix(0.42, 0.72, light) + 0.08 * (tone.a - 0.4);
-            milk = calm(mix(milk, fit(to + (on - dot(on, LUMA)) * mix(0.70, 0.60, light)), 0.92 * c.dyed), light);
+            // The color of the type that says the same, and the milk still shows through
+            vec3 on = max(bare.rgb - under.type * TYPE, 0.0) + 1e-4;
+            on = light > 0.5 ? pure(on) : on / peak(on);
+            float to = mix(0.43, 0.72, light);
+            vec3 stain = to + (on - dot(on, LUMA)) * mix(1.0, 0.60, light);
+            milk = calm(mix(milk, fit(stain + (milk - lum(milk)) * 0.25 + (tone.a - 0.4) * 0.10), 0.86 * c.dyed), light);
         }
 
         // ---- the edge ----
@@ -323,7 +350,6 @@ void main() {
 
             // The wallpaper around, as light: what tints a small letter
             vec3  air  = min(decode(textureLod(wallTex, uv, 5.5).rgb), 1.0);
-            float ya   = dot(air, LUMA);
             vec3  tint = pure(air + 0.02);
             vec3  small = light > 0.5 ? fit(vec3(0.085) + (tint - dot(tint, LUMA)) * 0.10)
                                       : fit(vec3(0.955) + (tint - dot(tint, LUMA)) * 0.16);
@@ -331,30 +357,33 @@ void main() {
             vec3  ink = small;
 
             if (large > 0.0) {
-                // A window: the picture itself, never what lies in front of it. Straight behind the
-                // bar it is mostly an empty sky, so the glass bends the view towards the height the
-                // light comes from, and shows it smaller than it is: then a figure holds a picture
-                vec2 mid  = texture(middleTex, v_texcoord).rg;
-                vec2 to   = at + mid - mid * vec2(1.2, 2.6);
-                to.y += (source.y * frame.y - at.y - mid.y) * 0.45 * source.z;
-                float low = 0.0, high = frame.y - 1.0;
-                to.y = clamp(low + abs(to.y - low), low, high - abs(high - max(to.y, high)));
-                vec3  seen = min(decode(textureLod(wallTex, to / frame, 0.6).rgb), 1.0);
+                // A window: the picture itself, never what lies in front of it. Straight behind
+                // it is mostly an empty sky. So a figure looks at the best part of the wallpaper,
+                // and shows it much smaller than it is, the more so toward its ends: then
+                // clouds and a horizon find room in two digits
+                vec4  best = texelFetch(lightTex, ivec2(2, 0), 0);
+                vec2  off  = -texture(middleTex, v_texcoord).rg, room = vec2(0.40, 0.30) * frame;
+                float k    = 6.0 * frame.y / 2160.0 * 1.25 / scale;
+                vec2  fall = exp(-abs(off) * k / room);
+                vec2  to   = best.xy * frame + sign(off) * room * (1.0 - fall) + (at - 0.5 * frame) * 0.10;
+                to = abs(to); to = frame - 1.0 - abs(frame - 1.0 - to);
+                float lod  = max(log2(k * max(fall.x, fall.y)) + 0.9, 0.0);
+                vec3  seen = min(decode(textureLod(wallTex, to / frame, lod).rgb), 1.0);
                 float ys   = dot(seen, LUMA);
+                float ya2  = dot(min(decode(textureLod(wallTex, to / frame, lod + 3.5).rgb), 1.0), LUMA);
                 vec3  hue  = seen - ys;
-                // (darkened, a white cloud would be mud: here, too, it takes the color of the whole)
+                // (darkened, a white cloud would be mud: it takes the color of the whole)
                 float gray = smoothstep(0.30, 0.06, (peak(hue) + peak(-hue)) / max(ys, 0.05));
                 vec3  tone0 = pure(mix(air, mean, 0.5) + 0.02);
-                hue = mix(hue, (tone0 - dot(tone0, LUMA)) * mix(0.34, 0.70, light), gray * mix(0.35, 0.95, light));
-                // All its tones, moved to where they stand out: dark places of the picture
-                // stay the darkest of the word, but never fall into the milk
-                float least = pow(clamp((light > 0.5 ? (on + 0.05) / 3.4 - 0.05 : 3.4 * (on + 0.05) - 0.05), 0.0, 1.0), 1.0 / 2.2);
-                // (half of it against its own surroundings, or a bright sky would be one white)
-                float tone  = clamp(mix(ys * 1.35 / (ys + 0.35), 0.55 + 1.5 * (ys - ya), 0.5), 0.0, 1.0);
-                float to2   = light > 0.5 ? mix(0.05, least, tone) : mix(least, 1.0, tone);
-                vec3  tinge = hue * clamp(to2 / max(ys, 0.10), 0.9, 2.0);
-                tinge *= min(1.0, 0.42 / max(peak(tinge) + peak(-tinge), 1e-3));
+                hue = mix(hue, (tone0 - dot(tone0, LUMA)) * mix(0.12, 0.50, light), gray * mix(0.30, 0.80, light));
+                // All its tones, from its darkest to its brightest, moved to where they can be read
+                float least = pow(clamp((light > 0.5 ? (on + 0.05) / 3.2 - 0.05 : 3.2 * (on + 0.05) - 0.05), 0.0, 1.0), 1.0 / 2.2);
+                float tone1 = smoothstep(0.0, 1.0, clamp((ys + 0.35 * (ys - ya2) - best.z) / max(best.w - best.z, 0.12), 0.0, 1.0));
+                float to2   = light > 0.5 ? mix(0.17, least, tone1) : mix(least, 0.98, tone1);
+                vec3  tinge = hue * clamp(to2 / max(ys, 0.10), 1.0, 2.4);
+                tinge *= min(1.0, 0.62 / max(peak(tinge) + peak(-tinge), 1e-3));
                 vec3  view  = fit(to2 + tinge);
+                float tone  = tone1;
                 vec3  stain = light > 0.5 ? fit(mix(0.18, 0.40, tone) + (pure(dye) - dot(pure(dye), LUMA)) * 0.62) : fit(to2 + (dye - dot(dye, LUMA)) * 1.1 + hue * 0.35);
                 view = mix(view, stain, 0.86 * dyed);
                 ink  = mix(small, view, large);

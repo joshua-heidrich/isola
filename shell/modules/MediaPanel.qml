@@ -265,6 +265,17 @@ IslandPanel {
 
                 Item { Layout.fillHeight: true }
 
+                // Milk: the times stand at the ends of the bar, and the row below has its own air
+                RowLayout {
+                Layout.fillWidth: true
+                Layout.bottomMargin: Theme.milk ? 10 : 0
+                spacing: 14
+                Text {
+                    visible: Theme.milk
+                    text: media.fmt(seek.time)
+                    color: seek.dragging ? Theme.text : Theme.textDim
+                    font { family: Theme.font; pixelSize: Theme.fontCaption }
+                }
                 SeekBar {
                     id: seek
                     Layout.fillWidth: true
@@ -274,6 +285,13 @@ IslandPanel {
                     able: !!media.player?.canSeek && length > 0
                     onMoved: secs => { media.player.position = secs; media.tick++; }
                 }
+                Text {
+                    visible: Theme.milk
+                    text: media.fmt(media.player?.length ?? 0)
+                    color: Theme.textDim
+                    font { family: Theme.font; pixelSize: Theme.fontCaption }
+                }
+                }
 
                 // Transport: quiet discs around a filled accent play button,
                 // between the times that belong to the ends of the bar
@@ -282,6 +300,7 @@ IslandPanel {
                     spacing: 14
 
                     Text {
+                        visible: !Theme.milk
                         Layout.alignment: Qt.AlignTop
                         Layout.preferredWidth: 70
                         text: media.fmt(seek.time)
@@ -339,6 +358,7 @@ IslandPanel {
 
                     Item { Layout.fillWidth: true }
                     Text {
+                        visible: !Theme.milk
                         Layout.alignment: Qt.AlignTop
                         Layout.preferredWidth: 70
                         horizontalAlignment: Text.AlignRight

@@ -74,7 +74,7 @@ bool film(Render::CRenderContext& ctx, const SDraw& data, const CRegion& damage,
     glUniform1i(g_film.at("tex"), 0);
     glUniform1f(g_film.at("fade"), std::max(data.alpha, 0.01f));
     glUniform1f(g_film.at("white"), white);
-    glUniform1f(g_film.at("reach"), 13.0f * scale);
+    glUniform1f(g_film.at("reach"), scale);
     glBindVertexArray(shader->getUniformLocation(SHADER_SHADER_VAO));
 
     const auto into = [&](const SP<Render::IFramebuffer>& to) {
@@ -102,13 +102,16 @@ bool film(Render::CRenderContext& ctx, const SDraw& data, const CRegion& damage,
     pass(1, f.quarter, f.eighth, 8, 16);
     pass(2, f.eighth, f.between, 16, 32);
     pass(3, f.between, f.far, 16, 64);
-    pass(4, f.far, f.middle, 16, 64);
+    pass(4, f.between, f.middle, 16, 320);
 
     shader = g_pHyprOpenGL->useShader(g_tone.shader);
     shader->setUniformMatrix3fv(SHADER_PROJ, 1, GL_FALSE, FULLSCREEN);
     glUniform1i(g_tone.at("wallDeep"), 0);
     glUniform1i(g_tone.at("liveDeep"), 1);
     glUniform1i(g_tone.at("lightTex"), 2);
+    glUniform1i(g_tone.at("farTex"), 3);
+    glUniform2f(g_tone.at("frame"), data.drawn->m_size.x, data.drawn->m_size.y);
+    glUniform1f(g_tone.at("scale"), scale);
     glUniform2f(g_tone.at("sizePx"), data.box.w, data.box.h);
     glUniform2f(g_tone.at("origin"), data.box.x, data.box.y);
     glUniform4fv(g_tone.at("wallMap"), 1, mapOf(data.wall.map).data());
@@ -122,8 +125,9 @@ bool film(Render::CRenderContext& ctx, const SDraw& data, const CRegion& damage,
         bindTexture(0, data.wall.deep->getTexture());
         bindTexture(1, (data.live ? data.live : data.wall.deep)->getTexture());
         bindTexture(2, data.wall.light->getTexture());
+        bindTexture(3, f.far->getTexture());
         glUniform1f(g_tone.at("chip"), static_cast<float>(chip));
-        fill(8, 16);
+        fill(8, 64);
     }
 
     g_pHyprOpenGL->scissor(ctx, nullptr);
@@ -143,7 +147,7 @@ void capture(Render::CRenderContext& ctx, const PHLMONITOR& monitor, const SP<Re
         wall.sharp = g_pHyprRenderer->createFB("isola-wallpaper");
     if (wall.sharp->m_size != source->m_size || wall.sharp->m_drmFormat != source->m_drmFormat)
         wall.sharp->alloc(static_cast<int>(source->m_size.x), static_cast<int>(source->m_size.y), source->m_drmFormat);
-    if (!wall.sharp->isAllocated() || !allocate(wall.light, 2, 1, DRM_FORMAT_ABGR16161616F))
+    if (!wall.sharp->isAllocated() || !allocate(wall.light, 3, 1, DRM_FORMAT_ABGR16161616F))
         return;
 
     Diagnostics::CScopedStageTimer stageTimer(ctx, Diagnostics::EStage::SampleBackground);
@@ -167,7 +171,7 @@ void capture(Render::CRenderContext& ctx, const PHLMONITOR& monitor, const SP<Re
     auto shader = g_pHyprOpenGL->useShader(g_light.shader);
     shader->setUniformMatrix3fv(SHADER_PROJ, 1, GL_FALSE, FULLSCREEN);
     glBindVertexArray(shader->getUniformLocation(SHADER_SHADER_VAO));
-    g_pHyprOpenGL->setViewport(0, 0, 2, 1);
+    g_pHyprOpenGL->setViewport(0, 0, 3, 1);
     g_pHyprOpenGL->bindFramebuffer(GL_FRAMEBUFFER, fbId(wall.light));
     bindTexture(0, wall.pyramid.steps[2]->getTexture());
     glUniform1i(g_light.at("tex"), 0);
@@ -209,7 +213,7 @@ class CCaptureElement : public IPassElement {
 
 bool enabled() {
     const auto& config = g_pGlobalState->config;
-    return Liquid::enabled() && config.milk && **config.milk && !g_milk.failed && !g_film.failed && !g_light.failed;
+    return Liquid::enabled() && config.milk && **config.milk && !g_milk.failed && !g_film.failed && !g_tone.failed && !g_light.failed;
 }
 
 void want(PHLMONITOR monitor) {

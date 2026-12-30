@@ -445,30 +445,37 @@ IslandPanel {
                 }
 
                 // Milk: the day as a figure to look through, its name beside it
-                RowLayout {
+                // name level with its top, the rest on its line
+                Item {
+                    id: lockup
                     visible: Theme.milk
                     Layout.fillWidth: true
-                    Layout.topMargin: -30
-                    Layout.bottomMargin: -18
-                    spacing: 20
+                    Layout.topMargin: 2
+                    Layout.bottomMargin: 14
+                    implicitHeight: cap(day.font)
+                    function cap(f) { return Math.round(f.pixelSize * 0.73); }
                     RollingText {
+                        id: day
                         text: String(Number(cal.selectedDate.slice(8)))
                         color: Theme.figure
                         font { family: Theme.font; pixelSize: 124; weight: Font.ExtraBold; letterSpacing: -6 }
+                        y: parent.height - dayLine.ascent
+                        FontMetrics { id: dayLine; font: day.font }
                     }
-                    ColumnLayout {
-                        Layout.fillWidth: true
-                        Layout.topMargin: 10
-                        spacing: 2
+                    Item {
+                        anchors { left: day.right; leftMargin: 18; right: parent.right; top: parent.top; bottom: parent.bottom }
                         Text {
-                            Layout.fillWidth: true
+                            id: dayName
+                            width: parent.width
+                            y: lockup.cap(font) - baselineOffset
                             text: cal.weekday(cal.selectedDate)
                             color: Theme.figure
                             elide: Text.ElideRight
-                            font { family: Theme.font; pixelSize: 34; weight: Font.ExtraBold }
+                            font { family: Theme.font; pixelSize: 38; weight: Font.ExtraBold }
                         }
                         Text {
-                            Layout.fillWidth: true
+                            width: parent.width
+                            y: parent.height - baselineOffset
                             text: cal.dayEvents.length === 0 ? cal.prettyDate(cal.selectedDate).replace(/^.*, (?=[A-Z])/, "")
                                 : cal.dayEvents.length + (cal.dayEvents.length === 1 ? " event" : " events")
                             color: Theme.textDim
