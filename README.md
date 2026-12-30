@@ -87,6 +87,8 @@ Isola is opinionated. These are the choices, and the reasons for them.
 - **CRT filter**: a fragment shader over the whole screen. Screenshots and
   screen sharing do not show it.
 
+![The glass surface: milk glass, clear type, and a terminal of the same glass](assets/screenshots/glass.jpg)
+
 ### Updates and security
 
 - **One button does the update**: `nix flake update`, build, scan, patch,
