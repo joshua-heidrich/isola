@@ -32,6 +32,7 @@ precision highp float;
 
 uniform sampler2D drawnTex;  // what the shell painted, framebuffer coordinates, gamma encoded (HDR: see FILM, mode 7)
 uniform float sheet;         // 1: it covers the screen
+uniform vec2  pointer;       // px of the surface
 uniform float white;         // linear framebuffers (HDR): the value of SDR white. 0: gamma encoded
 
 in vec2 v_texcoord;
@@ -40,7 +41,7 @@ const float faded = 1.0;
 const vec4  way   = vec4(1.0, 1.0, 1.0, 0.0);
 #else
 flat in highp float faded;   // the layer's own alpha
-flat in highp vec2  source;  // of a sheet: the place it was called from, in parts of it
+flat in highp vec2  caller;  // of a sheet: the place it was called from, in parts of it
 flat in highp vec4  way;     // how far it has come: milk, what is on it, pictures; is there a mark (Milk.cpp, MILK_VERT)
 #endif
 layout(location = 0) out vec4 fragColor;
@@ -382,8 +383,8 @@ float leaving(float y) { return sheet * smoothstep(sizePx.y - 150.0 * scale, siz
 // front so wide that nobody sees a ring, only a direction
 float reached(float t, float front) {
     if (t <= 0.0 || t >= 1.0) return t;
-    vec2 far = max(source, 1.0 - source) * sizePx;
-    return smoothstep(0.0, 1.0, (t * (1.0 + front) - length((v_texcoord - source) * sizePx) / length(far)) / front);
+    vec2 far = max(caller, 1.0 - caller) * sizePx;
+    return smoothstep(0.0, 1.0, (t * (1.0 + front) - length((v_texcoord - caller) * sizePx) / length(far)) / front);
 }
 
 // A sheet comes in this order: the desk goes out of focus and takes the tone of the milk, and only
@@ -407,6 +408,16 @@ float pictured(vec2 at) {
     bool pill = at.y < 66.0 * scale && abs(at.x - way.y * frame.x) < 26.0 * scale;
     return way.w > 0.5 && (sheet > 0.5 || !pill) ? way.z : 1.0;
 }
+
+// The pointer carries a light: 1 right below it, 0 from this many logical px on (pointerMoved() in
+// hyprglass.patch redraws as far as that). It is strong on what the pointer is on, a breath on the chips
+// around it, and it runs along their edges: from one to the next it travels, and never blinks
+const float BEAM = 220.0;
+float beam(vec2 px) {
+    float d = clamp(1.0 - dot(px - pointer, px - pointer) / (BEAM * BEAM * scale * scale), 0.0, 1.0);
+    return d * d;
+}
+vec3 beamed(vec3 c, float g) { return mix(c, light > 0.5 ? vec3(1.0) : fit(c * 1.5 + 0.06), g * mix(0.10, 0.42, light)); }
 
 // Most of what is drawn is a pane, a chip or a picture with nothing on it, or nothing at all: a few
 // reads. With BARE that is all this draws, and it leaves the rest out, for a second pass
@@ -435,7 +446,7 @@ bool bare(vec2 px, vec4 d, vec4 film) {
         bool pane = film.b < chips && abs(d.a - PANE) < off, chip = film.b > 0.994 - chips && abs(d.a - CHIP) < off && texture(farTex, v_texcoord).b > 0.999 - chips;
         if (pane || chip) {
             vec3 c = texture(paneTex, v_texcoord).rgb;
-            if (chip) c = mix(texture(chipTex, v_texcoord).rgb, c, leaving(px.y));
+            if (chip) c = mix(beamed(texture(chipTex, v_texcoord).rgb, beam(px)), c, leaving(px.y));
             show(c + (hash(gl_FragCoord.xy) - 0.5) / 255.0);
             return true;
         }
@@ -683,8 +694,10 @@ void main() {
             above = clamp(above, 0.0, 1.0) * max(c.chip, c.dyed);
             milk += above * mix(0.050, 0.030, light) * sheet;
         }
-        // One more chip on it: one step further, without a color
-        if (two > 0.0) milk = mix(milk, calm(light > 0.5 ? milk - (1.0 - milk) * 0.55 - 0.030 : milk * 1.10 + 0.045, light, 0.162), 0.86 * two);
+        float glow = beam(px);
+        milk = beamed(milk, glow * max(c.chip - min(two, 1.0), 0.0));
+        // One more chip on it: one step further, without a color. The pointer's own is lit by it
+        if (two > 0.0) milk = mix(milk, calm(light > 0.5 ? milk - (1.0 - milk) * 0.55 - 0.030 : milk * 1.10 + 0.045, light, 0.162), 0.86 * two * (light > 0.5 ? 1.0 - 0.55 * glow : 1.0 + 1.3 * glow));
         if (c.dyed > 0.0) {
             // The color of the type that says the same, and the milk still shows through
             vec3 on = stained + 1e-4;
@@ -705,7 +718,7 @@ void main() {
             vec3  q = stained / max(peak(stained), 1e-4);
             float low = min(q.r, min(q.g, q.b)), window = smoothstep(0.105, 0.060, low);
             if (window > 0.0) made = mix(made, mix(milk, through(q, low, at, above), smoothstep(0.0, 1.0, c.dyed)), window);
-            milk = made;
+            milk = mix(made, vec3(1.0), c.dyed * (0.05 * lit + 0.16 * lit * glow + 0.03 * glow));
         }
 
         // ---- the edge ----
@@ -728,6 +741,7 @@ void main() {
             float lit2 = 0.5 + 0.5 * dot(slopeChip / max(length(slopeChip), 1e-3), sun) * mix(0.45, 1.0, source.z);
             float line = c.pane * (1.0 - low) * mix(0.10, 0.62, lit * lit) + chip * c.pane * (1.0 - lowChip) * low * mix(0.05, mix(0.30, 0.55, c.dyed), lit2 * lit2);
             vec3  ray  = mix(vec3(1.0), pure(mean + 0.02), 0.22 * (1.0 - light));
+            line = min(line * (1.0 + 1.1 * glow), 0.95);
             milk = mix(milk, ray, line * (1.0 - c.type) * mix(0.85, 1.0, light));
         }
         vec3 ground = milk;

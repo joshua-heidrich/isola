@@ -9,6 +9,7 @@
 #include <chrono>
 #include <cmath>
 #include <drm_fourcc.h>
+#include <hyprland/src/managers/input/InputManager.hpp>
 #include <hyprland/src/desktop/state/ViewState.hpp>
 #include <hyprland/src/desktop/view/LayerSurface.hpp>
 #include <hyprland/src/desktop/view/window/Window.hpp>
@@ -44,7 +45,7 @@ in vec2 texcoord;
 out vec2 v_texcoord;
 flat out highp float faded;
 flat out highp vec4 way;
-flat out highp vec2 source;  // of a sheet: the place that called it, in parts of the surface
+flat out highp vec2 caller;  // of a sheet: the place that called it, in parts of the surface
 
 void main() {
     gl_Position = vec4(proj * vec3(pos, 1.0), 1.0);
@@ -54,7 +55,7 @@ void main() {
     way         = mark.a > 0.99 ? vec4(mark.rgb, 1.0) : vec4(1.0, 1.0, 1.0, 0.0);
     // (the right half of the mark)
     vec4 place  = texelFetch(drawnTex, ivec2(int(6.0 * scale), 3), 0) / fade;
-    source      = place.b > 0.99 && place.a > 0.99 ? place.rg : vec2(0.5);
+    caller      = place.b > 0.99 && place.a > 0.99 ? place.rg : vec2(0.5);
 }
 )GLSL";
 const char* const LIGHT_FRAG =
@@ -562,6 +563,8 @@ bool draw(Render::CRenderContext& ctx, const SDraw& data, const SResolveContext&
 
     Mat3x3 matrix = g_pHyprRenderer->projectBoxToTarget(ctx, data.box);
     matrix.transpose();
+    // the light the pointer carries
+    const Vector2D mouse = (g_pInputManager->getMouseCoordsInternal() - monitor->m_position) * scale - data.box.pos();
     double pixels = 0.0;
     damage.forEachRect([&](const auto& r) { pixels += static_cast<double>(r.x2 - r.x1) * (r.y2 - r.y1); });
 
@@ -593,6 +596,7 @@ bool draw(Render::CRenderContext& ctx, const SDraw& data, const SResolveContext&
         glUniform1f(at("light"), settings.isDark ? 0.0f : 1.0f);
         glUniform1f(at("sheet"), data.sheet ? 1.0f : 0.0f);
         glUniform1f(at("white"), white);
+        glUniform2f(at("pointer"), mouse.x, mouse.y);
 
         glBindVertexArray(shader->getUniformLocation(SHADER_SHADER_VAO));
         g_pHyprRenderer->blend(true);
