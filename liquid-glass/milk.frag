@@ -756,7 +756,7 @@ void main() {
             // the straight way from the one to the other: type that fades comes by here, and pulled
             // toward white instead a yellow sign would flash white half way
             float full = smoothstep(0.45, 0.95, most), dim = mix(mix(0.45, 1.0, full), 1.0, full);
-            float ratio = mix(mix(4.7, 3.9, dyed * light), mix(3.2, 2.1, loud), max(max(large, line), loud));
+            float ratio = mix(mix(4.7, 3.9, dyed * light), mix(3.2, 1.8, loud), max(max(large, line), loud));
             float dark = (1.0 - light) * smoothstep(0.0, 0.45, c.dyed);    // (on its way to dark ink it must not turn white first)
             ink = mix(stand(ink, on, mix(ratio, 1.0, dark)), ink, inked);
             ratio = mix(ratio * mix(clamp(most * 2.2, 0.3, 1.0), 1.0, smoothstep(0.42, 0.60, most)), 1.0, dark);

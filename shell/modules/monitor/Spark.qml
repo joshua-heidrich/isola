@@ -29,6 +29,7 @@ Item {
     property real lineWidth: 2.5
     // Milk: the area under the line is clear glass, and its edge the line
     property bool open: false
+    property bool bare: false      // milk: on a window, only the line
 
     // The round maximum the data asks for, and the one drawn right now
     readonly property real targetMax: {
@@ -119,8 +120,8 @@ Item {
             ShapePath {
                 strokeColor: "transparent"
                 strokeWidth: -1
-                fillColor: Theme.window(spark.stroke)
-                fillGradient: spark.open ? null : fade
+                fillColor: spark.bare ? "transparent" : Theme.window(spark.stroke)
+                fillGradient: spark.open || spark.bare ? null : fade
                 PathSvg { path: shape.trace(spark.values, true) }
             }
             ShapePath {

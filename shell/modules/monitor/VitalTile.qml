@@ -89,6 +89,7 @@ Item {
             maxCap: tile.maxCap
             unitBase: tile.unitBase
             capacity: tile.capacity
+            bare: Theme.milk && tile.on
             stroke: Theme.milk && tile.on ? Theme.accentFg : tile.on ? Theme.accent : Theme.textDim
             opacity: tile.on ? 1 : 0.55
             Behavior on opacity { NumberAnimation { duration: Theme.animBase; easing.type: Easing.OutCubic } }
