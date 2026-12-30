@@ -67,9 +67,11 @@ Singleton {
     readonly property color pane: Qt.rgba(0, 0, 0, 0.30)
     readonly property color chip: Qt.rgba(0, 0, 0, 0.2857)
     readonly property real quiet: 0.62   // type that steps back
-    // Letters and digits large enough to hold a picture: milk.frag looks right through
-    // them. From about 30 px on, extra bold
+    // Digits and signs large enough to hold a picture: milk.frag looks right through
+    // them. From about 80 px on, extra bold
     readonly property color figure: milk ? Qt.rgba(1, 1, 0.94, 0.9) : text
+    // A headline, 24 to 60 px: one slow run of the wallpaper's light along the line
+    readonly property color headline: milk ? Qt.rgba(1, 0.94, 1, 0.9) : text
     // A color at full strength: its brightest channel is 1
     function type(c, strength) {
         const m = Math.max(c.r, c.g, c.b);
@@ -167,10 +169,15 @@ Singleton {
         : [[0, "#6fdc8c"], [0.35, "#f2d45c"], [0.65, "#ff9f4a"], [1, "#ff5d52"]])
         .map(([at, c]) => [at, Qt.color(c)])
     function level(t) {
+        // Milk: all well is hardly a color, it only gets strong when something wants to be seen
+        if (milk) return type(blend(clear, status(t), 0.34 + 0.66 * Math.min(1, Math.max(0, t) / 0.6)), 1);
+        return glass(status(t));
+    }
+    function status(t) {
         const s = levelStops, v = Math.min(1, Math.max(0, t));
         const i = Math.max(1, s.findIndex(p => v <= p[0]));
         const [a, ca] = s[i - 1], [b, cb] = s[i], f = (v - a) / (b - a);
-        return glass(Qt.rgba(ca.r + (cb.r - ca.r) * f, ca.g + (cb.g - ca.g) * f, ca.b + (cb.b - ca.b) * f, 1));
+        return Qt.rgba(ca.r + (cb.r - ca.r) * f, ca.g + (cb.g - ca.g) * f, ca.b + (cb.b - ca.b) * f, 1);
     }
 
     // Surface of the cards and quiet buttons in the quick settings: a deeper

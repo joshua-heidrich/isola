@@ -251,7 +251,7 @@ IslandPanel {
                 Text {
                     Layout.fillWidth: true
                     text: media.player?.trackTitle || "Nothing playing"
-                    color: Theme.figure
+                    color: Theme.headline
                     font { family: Theme.headFont; pixelSize: Theme.liquid ? 62 : Theme.milk ? 42 : Theme.fontTitle; weight: Theme.milk ? Font.ExtraBold : Font.Bold }
                     elide: Text.ElideRight
                 }

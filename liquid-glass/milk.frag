@@ -79,6 +79,8 @@ Code read(vec4 d) {
     float seen = 1.0 - smoothstep(0.86, 0.98, c.type);
     c.chip *= seen; c.dyed *= seen;
     c.pane = mix(1.0, c.pane, seen) * step(0.004, a);
+    // (HDR: how dark an edge of type is comes back a little off, and it would look like the edge of a pane)
+    if (white > 0.0) c.pane = clamp(a / (PANE - 0.004), 0.0, 1.0);
     return c;
 }
 
@@ -107,8 +109,9 @@ void main() {
         vec4 d = 0.25 * (painted(uv + texel * vec2(-1.0, -1.0)) + painted(uv + texel * vec2(1.0, -1.0))
                        + painted(uv + texel * vec2(-1.0, 1.0)) + painted(uv + texel * vec2(1.0, 1.0)));
         Code c = read(d);
-        // (and what of the type holds a picture)
-        float hold = d.r > 0.02 ? smoothstep(0.985, 0.965, d.b / d.r) * step(abs(d.r - d.g), 0.02 * d.r + 0.004) * step(0.90, d.b / d.r) : 0.0;
+        // (and what of the type is a figure or a headline)
+        float m    = peak(d.rgb), low = min(d.g, d.b);
+        float hold = m > 0.02 && d.r > 0.985 * m && max(d.g, d.b) > 0.98 * m - 0.004 ? smoothstep(0.985, 0.965, low / m) * step(0.90, low / m) : 0.0;
         fragColor = vec4(c.type * (1.0 - c.picture), max(c.pane, c.picture), max(c.chip, c.dyed), c.type * hold);
     } else if (mode == 1) {     // 1/8
         fragColor = 0.25 * (texture(tex, v_texcoord + texel * vec2(-0.75, -0.75)) + texture(tex, v_texcoord + texel * vec2(0.75, -0.75))
@@ -233,6 +236,21 @@ vec3 pure(vec3 c) {
     return high > 0.004 && high - low > 0.05 * high ? mix(c / high, (c - low) / (high - low), 0.6 * smoothstep(0.05, 0.25, (high - low) / high)) : vec3(1.0);
 }
 
+// A color of the wallpaper as a letter of a headline: its hue, in a tone that can be read
+vec3 headline(vec3 c, float fall) {
+    // (green alone is a paint, with some blue in it it is glass)
+    if (light > 0.5) {
+        float leaf = smoothstep(0.0, 0.05, c.g - max(c.r, c.b));
+        c = mix(c, vec3(0.55 * c.r, 0.94 * c.g, max(c.b, 1.02 * c.g)), 0.85 * leaf);
+    }
+    float y    = dot(c, LUMA);
+    vec3  hue  = (c - y) / max(y, 0.12);
+    float wide = peak(hue) + peak(-hue);
+    float tone = light > 0.5 ? mix(0.26, 0.40, y) + 0.04 * fall : mix(0.74, 0.95, smoothstep(0.15, 0.85, y)) - 0.03 * fall;
+    hue *= min(mix(1.15, 2.1, light), mix(0.66, 1.15, light) / max(wide, 1e-3));
+    return fit(tone + hue * tone);
+}
+
 // At least this contrast against a ground of luminance `on`: exact, whatever comes in
 vec3 stand(vec3 c, float on, float ratio) {
     vec3  l = pow(max(c, 0.0), vec3(2.2));
@@ -299,7 +317,9 @@ void main() {
     }
     dye /= max(peak(dye), 1e-3);
     float large = step(0.905, dye.b) * step(dye.b, 0.975) * step(abs(dye.r - dye.g), 0.012) * step(0.02, c.type);
-    if (large > 0.0) dye = vec3(1.0);
+    // a headline is too small for a picture: it gets the light of one
+    float line  = step(0.905, dye.g) * step(dye.g, 0.975) * step(abs(dye.r - dye.b), 0.012) * step(0.02, c.type);
+    if (large + line > 0.0) dye = vec3(1.0);
 
     // ---- the shadow ----
     float shade = pow(fallen, 1.4) * mix(0.62, 0.30, light) * (1.0 - c.pane);
@@ -324,7 +344,7 @@ void main() {
         // ---- the edge ----
         // One hairline, bright where it faces the brightest place of the wallpaper
         bool rimmed = film.g < 0.985 || film.b > 0.015 && film.b < 0.985 && !(plain && even);
-        if (rimmed && c.type < 0.9) {
+        if (rimmed && !framed && c.type < 0.9) {
             float low = 1.0, lowChip = 1.0, chip = max(c.chip, c.dyed);
             vec2  slope = vec2(0.0), slopeChip = vec2(0.0);
             for (int i = 0; i < 8; i++) {
@@ -357,7 +377,16 @@ void main() {
             small = mix(small, light > 0.5 ? fit(0.30 + (pure(dye) - dot(pure(dye), LUMA)) * 0.62) : fit(max(dot(dye, LUMA), 0.80) + (dye - dot(dye, LUMA)) * 0.80), dyed);
             vec3  ink = small;
 
-            if (large > 0.0) {
+            if (line > 0.0) {
+                // One slow run along the line, from the one color of the picture in the figures to
+                // the other, and a little from top to bottom. Never an edge inside a letter
+                vec2  off  = -texture(middleTex, v_texcoord).rg / scale;
+                float run  = smoothstep(-0.50, 0.50, off.x / (abs(off.x) + 170.0)), fall = clamp(off.y / 24.0, -1.0, 1.0);
+                vec3  one  = texelFetch(lightTex, ivec2(3, 0), 0).rgb, two = texelFetch(lightTex, ivec2(4, 0), 0).rgb;
+                // (a little further apart than they are, the way is short)
+                vec3  apart = 0.22 * (two - one);
+                ink = mix(headline(max(one - apart, 0.0), fall), headline(max(two + apart, 0.0), fall), run);
+            } else if (large > 0.0) {
                 // A window: the picture itself, never what lies in front of it. Straight behind
                 // it is mostly an empty sky. So a figure looks at the best part of the wallpaper,
                 // and shows it much smaller than it is, the more so toward its ends: then
@@ -380,7 +409,7 @@ void main() {
                 // All its tones, from its darkest to its brightest, moved to where they can be read
                 float least = pow(clamp((light > 0.5 ? (on + 0.05) / 3.2 - 0.05 : 3.2 * (on + 0.05) - 0.05), 0.0, 1.0), 1.0 / 2.2);
                 float tone1 = smoothstep(0.0, 1.0, clamp((ys + 0.35 * (ys - ya2) - best.z) / max(best.w - best.z, 0.12), 0.0, 1.0));
-                float to2   = light > 0.5 ? mix(0.17, least, tone1) : mix(least, 0.98, tone1);
+                float to2   = light > 0.5 ? mix(0.27, least + 0.02, tone1) : mix(least, 0.98, tone1);
                 vec3  tinge = hue * clamp(to2 / max(ys, 0.10), 1.0, 2.4);
                 tinge *= min(1.0, 0.62 / max(peak(tinge) + peak(-tinge), 1e-3));
                 vec3  view  = fit(to2 + tinge);
@@ -398,7 +427,7 @@ void main() {
             float full = smoothstep(0.45, 0.95, most);
             float dim  = mix(0.45, 1.0, full);
             ink = mix(mix(ground, ink, dim), ink, full);
-            ink = stand(ink, on, mix(4.7, 3.2, large) * mix(clamp(most * 2.2, 0.3, 1.0), 1.0, smoothstep(0.42, 0.60, most)));
+            ink = stand(ink, on, mix(4.7, 3.2, max(large, line)) * mix(clamp(most * 2.2, 0.3, 1.0), 1.0, smoothstep(0.42, 0.60, most)));
             ground = mix(ground, ink, clamp(c.type / max(most, 0.02), 0.0, 1.0) * smoothstep(0.0, 0.30, most));
         }
         ground += (hash(gl_FragCoord.xy) - 0.5) / 255.0;

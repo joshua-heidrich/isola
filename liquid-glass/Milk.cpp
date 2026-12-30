@@ -149,7 +149,7 @@ void capture(Render::CRenderContext& ctx, const PHLMONITOR& monitor, const SP<Re
         wall.sharp = g_pHyprRenderer->createFB("isola-wallpaper");
     if (wall.sharp->m_size != source->m_size || wall.sharp->m_drmFormat != source->m_drmFormat)
         wall.sharp->alloc(static_cast<int>(source->m_size.x), static_cast<int>(source->m_size.y), source->m_drmFormat);
-    if (!wall.sharp->isAllocated() || !allocate(wall.light, 3, 1, DRM_FORMAT_ABGR16161616F))
+    if (!wall.sharp->isAllocated() || !allocate(wall.light, 5, 1, DRM_FORMAT_ABGR16161616F))
         return;
 
     Diagnostics::CScopedStageTimer stageTimer(ctx, Diagnostics::EStage::SampleBackground);
@@ -173,7 +173,7 @@ void capture(Render::CRenderContext& ctx, const PHLMONITOR& monitor, const SP<Re
     auto shader = g_pHyprOpenGL->useShader(g_light.shader);
     shader->setUniformMatrix3fv(SHADER_PROJ, 1, GL_FALSE, FULLSCREEN);
     glBindVertexArray(shader->getUniformLocation(SHADER_SHADER_VAO));
-    g_pHyprOpenGL->setViewport(0, 0, 3, 1);
+    g_pHyprOpenGL->setViewport(0, 0, 5, 1);
     g_pHyprOpenGL->bindFramebuffer(GL_FRAMEBUFFER, fbId(wall.light));
     bindTexture(0, wall.pyramid.steps[2]->getTexture());
     glUniform1i(g_light.at("tex"), 0);

@@ -462,18 +462,21 @@ IslandPanel {
                         y: parent.height - dayLine.ascent
                         FontMetrics { id: dayLine; font: day.font }
                     }
+                    // As one, its ink centred on that of the day
                     Item {
-                        anchors { left: day.right; leftMargin: 18; right: parent.right; top: parent.top; bottom: parent.bottom }
+                        anchors { left: day.right; leftMargin: 18; right: parent.right; verticalCenter: parent.verticalCenter }
+                        height: lockup.cap(dayName.font) + 14 + lockup.cap(dayNote.font)
                         Text {
                             id: dayName
                             width: parent.width
                             y: lockup.cap(font) - baselineOffset
                             text: cal.weekday(cal.selectedDate)
-                            color: Theme.figure
+                            color: Theme.headline
                             elide: Text.ElideRight
                             font { family: Theme.font; pixelSize: 38; weight: Font.ExtraBold }
                         }
                         Text {
+                            id: dayNote
                             width: parent.width
                             y: parent.height - baselineOffset
                             text: cal.dayEvents.length === 0 ? cal.prettyDate(cal.selectedDate).replace(/^.*, (?=[A-Z])/, "")

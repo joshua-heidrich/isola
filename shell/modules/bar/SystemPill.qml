@@ -21,7 +21,9 @@ GroupPill {
     easeWidth: false
 
     // Watermark gear: oversized, mostly outside the capsule, muted
+    // (milk: a sign like the two beside it, below)
     backdrop: ClippingRectangle {
+        visible: !Theme.milk
         anchors.fill: parent
         radius: 999
         color: "transparent"
@@ -66,7 +68,7 @@ GroupPill {
             // next tooth (the cog has 8, so every 45 degrees looks the same)
             RotationAnimation on rotation {
                 id: spin
-                running: SystemState.systemBusy
+                running: SystemState.systemBusy && !Theme.milk
                 from: 0; to: 360
                 duration: 8000
                 loops: Animation.Infinite
@@ -94,6 +96,7 @@ GroupPill {
         property alias text: label.text
         property color tone
         property string page
+        property alias turn: label.rotation
         implicitWidth: label.implicitWidth + 22
         implicitHeight: label.implicitHeight + 20
         anchors.verticalCenter: parent.verticalCenter
@@ -125,8 +128,24 @@ GroupPill {
         visible: there > 0.001
         enabled: SystemState.btOn
     }
+    Glyph {
+        visible: Theme.milk
+        page: ""
+        text: "󰒓"
+        tone: SystemState.systemBusy ? Theme.accent : Theme.text
+        // Works in steps: a glide would have the whole bar drawn anew all the time
+        turn: work.at * 7.5
+        Timer {
+            id: work
+            property int at: 0
+            running: Theme.milk && SystemState.systemBusy
+            interval: 100; repeat: true
+            onTriggered: at = (at + 1) % 48
+        }
+    }
     // Room for the watermark gear at the end
     Item {
+        visible: !Theme.milk
         implicitWidth: 40
         implicitHeight: 1
         height: link.implicitHeight     // not that of the pill, which takes its own from here
