@@ -30,7 +30,7 @@ QsPage {
     }
     // For the card that leads here: "Milk glass · Dark · 125 %"
     readonly property string summary: [
-        materialName(Theme.surfaceMode),
+        Theme.liquid ? "Glass" : materialName(Theme.surfaceMode),     // (Scenes: there is only one, and little room)
         Theme.lightScheme ? "Light" : "Dark",
         scales.find(s => s.key === displayScale)?.label ?? ""
     ].filter(s => s !== "").join("  ·  ")
