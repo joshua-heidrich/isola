@@ -28,9 +28,17 @@ Plate {
     Text {
         anchors.centerIn: parent
         text: disc.icon
-        color: disc.on || disc.sunk ? Theme.accentFg : Theme.idle
-        Behavior on color { ColorAnimation { duration: Theme.animBase; easing.type: Easing.OutCubic } }
-        font { family: Theme.font; pixelSize: Theme.liquid ? 46 : 22 }
+        // Milk: once the disc stands the sign on it says that it is a large one. Then the picture behind it
+        // stays in focus, as only small type wants it calm
+        property color ink: disc.on || disc.sunk ? Theme.accentFg : Theme.idle
+        Behavior on ink { ColorAnimation { duration: Theme.animBase; easing.type: Easing.OutCubic } }
+        property real clear: Theme.milk && disc.on && !disc.sunk ? 1 : 0
+        Behavior on clear { SequentialAnimation { id: turn
+            PauseAnimation { duration: disc.on ? Theme.animBase : 0 }
+            NumberAnimation { duration: disc.on ? 220 : 50 }
+        } }
+        color: Theme.blend(ink, Theme.figure, clear)
+        font { family: Theme.font; pixelSize: Theme.liquid ? 46 : Theme.milk ? 24 : 22; bold: Theme.milk }
     }
     MouseArea {
         id: area

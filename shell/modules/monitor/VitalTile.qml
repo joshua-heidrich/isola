@@ -21,6 +21,7 @@ Item {
     property int unitBase: 1
     property int capacity: 120
     property bool on: false
+    property real alarm: 0              // how bad it is, as in Theme.level()
     // Clear of the panel's edge, as far as the tiles are from each other
     property real gutter: 12
     property real radius: Theme.corner(26)
@@ -68,9 +69,9 @@ Item {
             BigText {
                 Layout.topMargin: 4
                 text: tile.value
-                font.pixelSize: Theme.liquid ? 46 : 32
-                color: Theme.milk ? tile.ink : tile.on ? (Theme.liquid ? Theme.accent : Theme.text) : Theme.liquid ? Theme.text : Theme.veil(Theme.text, 0.82)
-                Behavior on color { enabled: Theme.glide; ColorAnimation { duration: Theme.animBase; easing.type: Easing.OutCubic } }
+                font { pixelSize: Theme.liquid ? 46 : Theme.milk ? 42 : 32; weight: Theme.milk ? Font.ExtraBold : Font.Bold }
+                color: Theme.milk ? tile.on ? tile.ink : Theme.reading(tile.alarm, tile.ink) : tile.on ? (Theme.liquid ? Theme.accent : Theme.text) : Theme.liquid ? Theme.text : Theme.veil(Theme.text, 0.82)
+                Behavior on color { enabled: !Theme.milk; ColorAnimation { duration: Theme.animBase; easing.type: Easing.OutCubic } }
             }
             DimText { text: tile.detail; color: tile.inkDim; Layout.fillWidth: true }
         }
@@ -80,7 +81,7 @@ Item {
             anchors.leftMargin: 26
             anchors.rightMargin: 24
             anchors.bottomMargin: 18
-            height: tile.height - (Theme.liquid ? 146 : 130)
+            height: tile.height - (Theme.liquid ? 146 : Theme.milk ? 140 : 130)
             visible: height >= 20       // a low screen: the numbers have the room
             values: tile.hist
             values2: tile.hist2

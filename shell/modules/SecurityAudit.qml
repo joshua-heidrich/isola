@@ -150,7 +150,8 @@ Scope {
     }
 
     // Green from 95, red below 40, like everything on the bar
-    function scoreColor(score) { return Theme.level((95 - score) / 55); }
+    function scoreAlarm(score) { return (95 - score) / 55; }
+    function scoreColor(score) { return Theme.level(scoreAlarm(score)); }
     function statusColor(s) {
         return s === "fail" ? Theme.danger : s === "warn" ? "#f0b35c" : s === "ok" ? Theme.accent : Theme.textDim;
     }

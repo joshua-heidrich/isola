@@ -13,6 +13,7 @@ ColumnLayout {
     property string eyebrow: ""
     property string value: ""
     property string summary: ""
+    property real alarm: 0              // how bad it is, as in Theme.level()
     property var legend: []             // [first series, second series] labels
     property var values: []
     property var values2: []
@@ -32,7 +33,8 @@ ColumnLayout {
         Layout.fillWidth: true
         Layout.topMargin: 6
         text: hero.value
-        font.pixelSize: 64
+        font { pixelSize: Theme.milk ? 80 : 64; weight: Theme.milk ? Font.ExtraBold : Font.Bold }
+        color: Theme.reading(hero.alarm, Theme.text)
         fontSizeMode: Text.HorizontalFit
         minimumPixelSize: 36
     }

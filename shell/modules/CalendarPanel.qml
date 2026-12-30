@@ -349,7 +349,7 @@ IslandPanel {
                             Text {
                                 anchors.centerIn: parent
                                 text: parent.valid ? parent.dayNum : ""
-                                color: parent.isToday ? Theme.accentFg
+                                color: parent.isToday ? (Theme.milk ? Theme.figure : Theme.accentFg)
                                     : parent.isSelected ? Theme.accent
                                     : parent.weekend ? Theme.textDim : Theme.text
                                 Behavior on color { ColorAnimation { duration: Theme.animBase; easing.type: Easing.OutCubic } }

@@ -254,7 +254,8 @@ ModalSheet {
                             label: modelData[0]
                             value: load + "%"
                             part: load / 100
-                            tone: Theme.level((load - 40) / 55)
+                            alarm: (load - 40) / 55
+                            tone: Theme.level(alarm)
                             live: sheet.panel.expanded
                             onClicked: { sheet.panel.close(); sheet.panel.activityRequested(modelData[1]); }
                         }
@@ -264,6 +265,7 @@ ModalSheet {
                         label: "Security"
                         value: latest ? String(latest.score) : "–"
                         part: latest ? latest.score / 100 : 0
+                        alarm: latest ? sheet.panel.auditBackend.scoreAlarm(latest.score) : 0
                         tone: latest ? sheet.panel.auditBackend.scoreColor(latest.score) : Theme.textDim
                         live: sheet.panel.expanded
                         onClicked: { sheet.panel.close(); sheet.panel.securityRequested(); }

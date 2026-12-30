@@ -12,6 +12,7 @@ Plate {
     property real part: 0               // 0..1, the gauge
     property bool live: true            // false: island closed, gauge empty
     property color tone: Theme.text
+    property real alarm: 0              // how bad it is, as in Theme.level()
     signal clicked()
 
     property real shown: live ? part : 0
@@ -32,14 +33,14 @@ Plate {
     HoverGlow { reach: 110 }
 
     Column {
-        anchors { horizontalCenter: parent.horizontalCenter; top: parent.top; topMargin: 11 }
+        anchors { horizontalCenter: parent.horizontalCenter; top: parent.top; topMargin: Theme.milk ? 7 : 11 }
         spacing: 0
         Text {
             anchors.horizontalCenter: parent.horizontalCenter
             text: tile.value
-            color: tile.tone
-            Behavior on color { enabled: Theme.glide; ColorAnimation { duration: 400; easing.type: Easing.OutCubic } }
-            font { family: Theme.headFont; pixelSize: 26; bold: true }
+            color: Theme.reading(tile.alarm, tile.tone)
+            Behavior on color { enabled: !Theme.milk; ColorAnimation { duration: 400; easing.type: Easing.OutCubic } }
+            font { family: Theme.headFont; pixelSize: Theme.milk ? 34 : 26; weight: Theme.milk ? Font.ExtraBold : Font.Bold }
         }
         Text {
             anchors.horizontalCenter: parent.horizontalCenter

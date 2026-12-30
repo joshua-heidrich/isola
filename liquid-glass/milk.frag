@@ -181,10 +181,13 @@ void main() {
         fragColor = vec4(smoothly(tex, v_texcoord), 1.0);
     } else if (mode == 4) {     // how much sign there is in the line around, and on which side. zw: the same without headlines
         vec4 found = vec4(0.0);
-        for (int x = -12; x <= 12; x++) {
-            float w = texture(tex, v_texcoord + vec2(float(x) * 2.4 * reach * texel.x, 0.0)).a, sign = max(w - 0.32, 0.0) * 1.47;
-            found += vec4(w, w * float(x), sign, sign * float(x));
-        }
+        // Only as far as it goes: what stands beside it at a distance is another one, with a middle of its own
+        for (int way = -1; way <= 1; way += 2)
+            for (int i = way < 0 ? 0 : 1, empty = 0; i <= 12 && empty < 2; i++) {
+                float x = float(i * way), w = texture(tex, v_texcoord + vec2(x * 2.4 * reach * texel.x, 0.0)).a, sign = max(w - 0.32, 0.0) * 1.47;
+                empty = w < 0.02 ? empty + 1 : 0;
+                found += vec4(w, w * x, sign, sign * x);
+            }
         fragColor = found;
     } else {                    // and from that the way to the middle of the figure around, px
         float near = 0.0;
@@ -193,13 +196,19 @@ void main() {
         // From everywhere in a sign all of it has to be seen, or its middle is another one here and there.
         // Of a line of type only that line: a headline comes in fainter than any sign (mode 0)
         vec2  way = vec2(0.0);
-        float sum = 1e-4;
-        for (int y = -12; y <= 12; y++) {
-            vec4 o    = texture(tex, v_texcoord + vec2(0.0, float(y) * 1.4 * reach * texel.y));
-            vec2 line = abs(y) > 4 ? o.zw : o.xy;
-            way += vec2(line.y * 2.4, line.x * float(y) * 1.4); sum += line.x;
-        }
-        fragColor = vec4(way / sum * reach * 16.0, 0.0, 1.0);
+        float sum = 1e-4, square = 0.0;
+        for (int side = -1; side <= 1; side += 2)
+            for (int i = side < 0 ? 0 : 1, empty = 0; i <= 12 && empty < 2; i++) {
+                float y    = float(i * side);
+                vec4  o    = texture(tex, v_texcoord + vec2(0.0, y * 1.4 * reach * texel.y));
+                vec2  line = i > 4 ? o.zw : o.xy;
+                empty = line.x < 0.04 ? empty + 1 : 0;
+                way += vec2(line.y * 2.4, line.x * y * 1.4); sum += line.x; square += line.x * y * y * 1.96;
+            }
+        way *= reach * 16.0 / sum;
+        // And how high it is: that of an even stripe as wide as this, without what the passes before blurred
+        float high = sqrt(max(12.0 * (square / sum * reach * reach * 256.0 - way.y * way.y) - 6000.0, 0.0));
+        fragColor = vec4(way, high, 1.0);
     }
 }
 
@@ -473,11 +482,12 @@ vec3 through(vec3 q, float low, vec2 at, float above) {
 }
 
 // The way from here to the middle of the figure around, px. The field knows it about; asked again where it
-// points, and again, every pixel of a sign ends at the same place: the picture in it is never bent
-vec2 middle(vec2 at) {
+// points, and again, every pixel of a sign ends at the same place: the picture in it is never bent.
+// z: how high the figure is
+vec3 middle() {
     vec2 to = v_texcoord;
     for (int i = 0; i < 4; i++) to += texture(middleTex, to).rg / sizePx;
-    return (to - v_texcoord) * sizePx;
+    return vec3((to - v_texcoord) * sizePx, texture(middleTex, to).z);
 }
 
 void main() {
@@ -743,13 +753,16 @@ void main() {
                 // it is mostly an empty sky. So a figure looks at the best part of the wallpaper,
                 // and shows it smaller than it is: then clouds and a horizon find room in two digits
                 vec4  best = texelFetch(lightTex, ivec2(2, 0), 0);
-                float k    = SHRINK * frame.y / 2160.0 * 1.25 / scale;
-                vec2  to   = abs(best.xy * frame - middle(at) * k);
-                to = frame - 1.0 - abs(frame - 1.0 - to);
-                float lod  = log2(k) + 0.4;
+                // The smaller it is the more of the picture goes in, or a number would be nothing but leaves
+                vec3  mid  = middle();
+                float more = clamp(58.0 * scale / max(mid.z, 1.0), 1.0, 2.4), k = SHRINK * frame.y / 2160.0 * 1.25 / scale * more;
+                // (not as far as the border of the picture, there it is often signed)
+                vec2  edge = 0.06 * frame, to = edge + abs(best.xy * frame - mid.xy * k - edge);
+                to = frame - edge - abs(frame - edge - to);
+                float lod  = log2(k) + 0.4 + 1.3 * (more - 1.0);     // (and only its large shapes)
                 vec3  seen = min(decode(textureLod(wallTex, to / frame, lod).rgb), 1.0);
                 float ys   = dot(seen, LUMA);
-                float ya2  = dot(min(decode(textureLod(wallTex, to / frame, lod + 3.5).rgb), 1.0), LUMA);
+                float ya2  = dot(min(decode(textureLod(wallTex, to / frame, lod + 3.5 - 1.3 * (more - 1.0)).rgb), 1.0), LUMA);
                 vec3  hue  = seen - ys;
                 // (darkened, a white cloud would be mud: it takes the color of the whole)
                 float gray = smoothstep(0.30, 0.06, (peak(hue) + peak(-hue)) / max(ys, 0.05));

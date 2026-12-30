@@ -294,6 +294,7 @@ Scope {
                                 gutter: win.tileGap
                                 label: "CPU"
                                 value: Fmt.pct(mon.cpu.usage)
+                                alarm: (mon.cpu.usage - 70) / 30
                                 detail: mon.cpu.temp > 0 ? Math.round(mon.cpu.temp) + " °C · " + mon.cpu.threads + " threads" : mon.cpu.threads + " threads"
                                 hist: mon.cpuHist; minMax: 25; maxCap: 100; capacity: mon.historyLen
                                 on: mon.vital === "cpu"
@@ -303,6 +304,7 @@ Scope {
                                 gutter: win.tileGap
                                 label: "MEMORY"
                                 value: Fmt.bytes(mon.mem.used)
+                                alarm: (100 * mon.mem.used / Math.max(1, mon.mem.total) - 70) / 30
                                 detail: "of " + Fmt.bytes(mon.mem.total, 0) + " · " + Fmt.pct(100 * mon.mem.used / Math.max(1, mon.mem.total))
                                 hist: mon.memHist; fixedMax: 100; capacity: mon.historyLen
                                 on: mon.vital === "mem"
@@ -312,6 +314,7 @@ Scope {
                                 gutter: win.tileGap
                                 label: "GPU"
                                 value: mon.gpu ? Fmt.pct(mon.gpu.busy) : "—"
+                                alarm: mon.gpu ? (mon.gpu.busy - 80) / 20 : 0
                                 detail: mon.gpu ? Math.round(mon.gpu.temp) + " °C · " + Fmt.bytes(mon.gpu.vramUsed, 0) + " VRAM" : "No GPU telemetry"
                                 hist: mon.gpuHist; minMax: 25; maxCap: 100; capacity: mon.historyLen
                                 on: mon.vital === "gpu"

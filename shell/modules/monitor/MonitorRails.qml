@@ -46,6 +46,7 @@ StackLayout {
             capacity: rails.capacity
             eyebrow: rails.cpu.model.toUpperCase()
             value: Fmt.pct(rails.cpu.usage)
+            alarm: (rails.cpu.usage - 70) / 30
             summary: "average over " + rails.cpu.threads + " threads"
             values: rails.cpuHist
             minMax: 25
@@ -73,6 +74,7 @@ StackLayout {
             capacity: rails.capacity
             eyebrow: "MEMORY"
             value: Fmt.bytes(rails.mem.used)
+            alarm: (100 * rails.mem.used / Math.max(1, rails.mem.total) - 70) / 30
             summary: "in use of " + Fmt.bytes(rails.mem.total, 0) + " · "
                 + Fmt.pct(100 * rails.mem.used / Math.max(1, rails.mem.total))
             legend: ["Used", "Cached"]
@@ -112,6 +114,7 @@ StackLayout {
             capacity: rails.capacity
             eyebrow: rails.gpu ? rails.gpu.name.toUpperCase() : "GPU"
             value: rails.gpu ? Fmt.pct(rails.gpu.busy) : "—"
+            alarm: rails.gpu ? (rails.gpu.busy - 80) / 20 : 0
             summary: rails.gpu ? "busy" : "No GPU telemetry"
             values: rails.gpuHist
             minMax: 25
