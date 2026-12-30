@@ -107,6 +107,12 @@ state_set() { mkdir -p "$QS_STATE"; echo "$2" > "$QS_STATE/$1"; }
 # color still comes in through the hyprglass tint.
 scheme_base() { [ "$(state_get color-scheme dark)" = "light" ] && echo ffffff || echo 000000; }
 
+# The shell is milk glass (Theme.milk): glass, and none of the other designs
+surface_milk() { [ "$(state_get surface-mode blur)" = glass ] && [ "$(state_get bar-style pills)" = pills ]; }
+# The default color of terminal type in milk. The material knows it by this very number
+# (liquid-glass/Terminal.cpp) and makes it clear glass, so it is no other neutral one
+terminal_ink() { [ "$(state_get color-scheme dark)" = "light" ] && echo 10120f || echo f1f3f0; }
+
 # Display scale and HDR from their state files, as one monitor rule
 # (display_apply in config/hypr/session.lua, which hyprland.lua uses too)
 monitor_apply() { hl_eval "dofile('$HOME/.config/hypr/session.lua') display_apply()"; }

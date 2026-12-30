@@ -1,6 +1,7 @@
 #include "Liquid.hpp"
 #include "Kit.hpp"
 #include "Milk.hpp"
+#include "Terminal.hpp"
 #include "../BuiltInPresets.hpp"
 #include "../Diagnostics.hpp"
 #include "../Globals.hpp"
@@ -708,6 +709,7 @@ void destroy() {
     g_work = {};
     g_waves.clear();
     Milk::destroy();
+    Terminal::destroy();
 }
 
 } // namespace Liquid

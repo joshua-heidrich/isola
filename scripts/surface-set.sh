@@ -5,6 +5,7 @@
 #                                          contrast toggle, after a reload)
 # State: ~/.local/state/quickshell/surface-mode (Theme.qml watches it).
 #   glass  clear liquid glass, kitty background_opacity 0.16 on pure base
+#          (milk: 0.30, the plugin draws the terminals listed in surfaces.lua)
 #   blur   frosted glass, kitty background_opacity 0.55 on pure base
 #   solid  opaque, 4px accent frame on active windows and open islands
 #   flat   opaque, frameless
@@ -36,12 +37,29 @@ fi
 hl_eval "dofile('$SURFACES') surface_apply('$mode')"
 
 case "$mode" in
-  glass)
+  glass) if surface_milk; then
+    # Milk: the plugin draws the terminal itself and reads its type off what kitty painted
+    # (liquid-glass/terminal.frag). The less ground, the finer it can tell them apart. Faint
+    # and dim type is a step stronger than elsewhere: it has to be read on a calm pane
+    { printf 'background_opacity 0.30\nbackground #%s\nforeground #%s\ndim_opacity 0.72\n' "$(scheme_base)" "$(terminal_ink)"
+      # A program that paints its whole page in a color of its own leaves nothing to tell its type
+      # by: the grounds of the common ones are let through (neovim, tokyonight, catppuccin, gruvbox,
+      # one dark), and the lines they mark (neovim, claude) become a veil. kitty takes seven
+      if [ "$(state_get color-scheme dark)" = light ]; then
+        echo 'color8 #6a6f8f'
+        echo 'transparent_background_colors #e0e2ea #e1e2e7 #eff1f5 #fbf1c7 #fafafa #c4c6cd@0.55 #f0f0f0@0.55'
+      else
+        echo 'color8 #8289ad'
+        echo 'transparent_background_colors #14161b #1a1b26 #1e1e2e #282828 #282c34 #2c2e33@0.55 #373737@0.55'
+      fi
+      echo 'text_fg_override_threshold 3 ratio'
+    } > "$MODE_CONF"
+  else
     # The glass brings its own ground for text (tones and tint in
     # surfaces.lua), a veil on top only dulls its colors. Pure base
     # (scheme_base, lib.sh): black stays black behind the terminal
     printf 'background_opacity 0.16\nbackground #%s\n' "$(scheme_base)" > "$MODE_CONF"
-    ;;
+  fi ;;
   blur)
     printf 'background_opacity 0.55\nbackground #%s\n' "$(scheme_base)" > "$MODE_CONF"
     ;;

@@ -49,7 +49,7 @@ if [ "$mode" != "$have" ]; then
   SURFACE_FOLLOWS=1 exec "$HOME/.config/isola/scripts/surface-set.sh" "$mode"
 fi
 # In glass the pills are milk, scenes are cut from it letter by letter, the designs keep panes:
-# the optics follow (surfaces.lua)
+# the optics follow (surfaces.lua), and with them the terminal
 if [ "$(state_get surface-mode blur)" = glass ]; then
-  hl_eval "dofile('$HOME/.config/hypr/surfaces.lua') surface_apply('glass')"
+  exec "$HOME/.config/isola/scripts/surface-set.sh" apply
 fi

@@ -6,11 +6,11 @@ diff --git a/Makefile b/Makefile
  
  TARGET = hyprglass.so
 -SOURCES = src/main.cpp src/LoadGuard.cpp src/GlassDecoration.cpp src/GlassPassElement.cpp src/GlassRenderer.cpp src/GlassLayerSurface.cpp src/GlassLayerPassElement.cpp src/GlassLayerCompositeElement.cpp src/BackgroundDamageObserver.cpp src/PluginConfig.cpp src/ShaderManager.cpp src/Diagnostics.cpp src/GlassSubsurfaceState.cpp src/GlassSubsurfacePassElement.cpp src/GlassSubsurfaceCompositeElement.cpp src/ItemHints.cpp src/MemfdLoad.cpp src/GlassSnapshotElement.cpp src/Frost.cpp src/Contour.cpp src/GeometryEvents.cpp src/SurfaceContrast.cpp src/ContrastMeter.cpp
-+SOURCES = src/main.cpp src/LoadGuard.cpp src/GlassDecoration.cpp src/GlassPassElement.cpp src/GlassRenderer.cpp src/GlassLayerSurface.cpp src/GlassLayerPassElement.cpp src/GlassLayerCompositeElement.cpp src/BackgroundDamageObserver.cpp src/PluginConfig.cpp src/ShaderManager.cpp src/Diagnostics.cpp src/GlassSubsurfaceState.cpp src/GlassSubsurfacePassElement.cpp src/GlassSubsurfaceCompositeElement.cpp src/ItemHints.cpp src/MemfdLoad.cpp src/GlassSnapshotElement.cpp src/Frost.cpp src/Contour.cpp src/GeometryEvents.cpp src/SurfaceContrast.cpp src/ContrastMeter.cpp src/liquid/Liquid.cpp src/liquid/Kit.cpp src/liquid/Milk.cpp
++SOURCES = src/main.cpp src/LoadGuard.cpp src/GlassDecoration.cpp src/GlassPassElement.cpp src/GlassRenderer.cpp src/GlassLayerSurface.cpp src/GlassLayerPassElement.cpp src/GlassLayerCompositeElement.cpp src/BackgroundDamageObserver.cpp src/PluginConfig.cpp src/ShaderManager.cpp src/Diagnostics.cpp src/GlassSubsurfaceState.cpp src/GlassSubsurfacePassElement.cpp src/GlassSubsurfaceCompositeElement.cpp src/ItemHints.cpp src/MemfdLoad.cpp src/GlassSnapshotElement.cpp src/Frost.cpp src/Contour.cpp src/GeometryEvents.cpp src/SurfaceContrast.cpp src/ContrastMeter.cpp src/liquid/Liquid.cpp src/liquid/Kit.cpp src/liquid/Milk.cpp src/liquid/Terminal.cpp
  OBJ = $(SOURCES:.cpp=.o)
 -HEADERS = $(wildcard src/*.hpp)
 +HEADERS = $(wildcard src/*.hpp src/liquid/*.hpp)
-+LIQUID_SHADERS = src/liquid/pyramid.frag.inc src/liquid/material.frag.inc src/liquid/field.frag.inc src/liquid/matter.frag.inc src/liquid/air.frag.inc src/liquid/milk.frag.inc src/liquid/light.frag.inc
++LIQUID_SHADERS = src/liquid/pyramid.frag.inc src/liquid/material.frag.inc src/liquid/field.frag.inc src/liquid/matter.frag.inc src/liquid/air.frag.inc src/liquid/milk.frag.inc src/liquid/light.frag.inc src/liquid/terminal.frag.inc
  
  # ── hyprglass_item_v1 protocol helper ────────────────────────────────────────
  # Built as its own shared library and embedded (via ItemHelperBlob.S) inside
@@ -362,7 +362,26 @@ diff --git a/src/Contour.hpp b/src/Contour.hpp
 diff --git a/src/GlassDecoration.cpp b/src/GlassDecoration.cpp
 --- a/src/GlassDecoration.cpp
 +++ b/src/GlassDecoration.cpp
-@@ -458,6 +458,9 @@ bool CGlassDecoration::wantsBackgroundResample(Render::CRenderContext& ctx, PHLM
+@@ -10,6 +10,7 @@
+ #include "RenderGuards.hpp"
+ #include "WindowGeometry.hpp"
+ #include "WorkspaceAnimation.hpp"
++#include "liquid/Terminal.hpp"
+ 
+ #include <algorithm>
+ #include <GLES3/gl32.h>
+@@ -352,6 +353,10 @@ void CGlassDecoration::draw(Render::CRenderContext& ctx, PHLMONITOR monitor, flo
+         return;
+     }
+ 
++    // A terminal in milk brings its own pane
++    if (Liquid::Terminal::takes(m_window.lock()))
++        return;
++
+     // A foreign render must not queue a pass element at all: it would sample its own
+     // framebuffer into this window's real, persistent background cache.
+     if (RenderGuards::isForeignRender(ctx))
+@@ -458,6 +463,9 @@ bool CGlassDecoration::wantsBackgroundResample(Render::CRenderContext& ctx, PHLM
      if (!m_sampleFramebuffer || !source)
          return true;
  
@@ -372,7 +391,7 @@ diff --git a/src/GlassDecoration.cpp b/src/GlassDecoration.cpp
      // Monitor/scale/DPI/HDR change: recompute the size sampleBackground()
      // would allocate this frame (never cached) and compare against the FBO's
      // actual size/format from the last real sample.
-@@ -465,7 +468,7 @@ bool CGlassDecoration::wantsBackgroundResample(Render::CRenderContext& ctx, PHLM
+@@ -465,7 +473,7 @@ bool CGlassDecoration::wantsBackgroundResample(Render::CRenderContext& ctx, PHLM
      const std::string preset              = resolvePresetName();
      const SResolveContext resolveContext  = {preset, isDark, config, g_pGlobalState->customPresets};
      const float blurStrength              = resolvePresetFloat(resolveContext, &SPresetValues::blurStrength, &SOverridableConfig::blurStrength);
@@ -381,7 +400,7 @@ diff --git a/src/GlassDecoration.cpp b/src/GlassDecoration.cpp
  
      const auto required = GlassRenderer::sampleMapFor(windowBox, source->m_size, downscale);
  
-@@ -576,7 +579,7 @@ void CGlassDecoration::renderPass(Render::CRenderContext& ctx, PHLMONITOR monito
+@@ -576,7 +584,7 @@ void CGlassDecoration::renderPass(Render::CRenderContext& ctx, PHLMONITOR monito
  
          if (covered) {
              float blurStrength   = resolvePresetFloat(resolveContext, &SPresetValues::blurStrength, &SOverridableConfig::blurStrength);
@@ -390,7 +409,7 @@ diff --git a/src/GlassDecoration.cpp b/src/GlassDecoration.cpp
  
              GlassRenderer::sampleBackground(ctx, m_sampleFramebuffer, xray ? snapshot : source, windowBox, m_sampleMap, downscale);
  
-@@ -595,7 +598,12 @@ void CGlassDecoration::renderPass(Render::CRenderContext& ctx, PHLMONITOR monito
+@@ -595,7 +603,12 @@ void CGlassDecoration::renderPass(Render::CRenderContext& ctx, PHLMONITOR monito
                  blurIterations = folded.iterations;
              }
  
@@ -404,7 +423,7 @@ diff --git a/src/GlassDecoration.cpp b/src/GlassDecoration.cpp
  
              m_frost.sampleChanged();
              m_contrast.sampleChanged();
-@@ -652,9 +660,9 @@ void CGlassDecoration::renderPass(Render::CRenderContext& ctx, PHLMONITOR monito
+@@ -652,9 +665,9 @@ void CGlassDecoration::renderPass(Render::CRenderContext& ctx, PHLMONITOR monito
          if (m_frost.step(target, sameMonitor && hyprlandAnimationsEnabled(), std::chrono::steady_clock::now()))
              damageFrost();
  
@@ -416,7 +435,7 @@ diff --git a/src/GlassDecoration.cpp b/src/GlassDecoration.cpp
              // the copy is half the sample's size on top of the sample's own downscale
              const float radius = frostBlurFor(resolveContext) * 12.0f / (2.0f * downscale);
  
-@@ -680,6 +688,19 @@ void CGlassDecoration::renderPass(Render::CRenderContext& ctx, PHLMONITOR monito
+@@ -680,6 +693,19 @@ void CGlassDecoration::renderPass(Render::CRenderContext& ctx, PHLMONITOR monito
          }
      }
  
@@ -976,24 +995,26 @@ diff --git a/src/Globals.hpp b/src/Globals.hpp
 diff --git a/src/PluginConfig.cpp b/src/PluginConfig.cpp
 --- a/src/PluginConfig.cpp
 +++ b/src/PluginConfig.cpp
-@@ -73,6 +73,10 @@ void registerConfig(HANDLE handle) {
+@@ -73,6 +73,11 @@ void registerConfig(HANDLE handle) {
      addConfigValue<Config::Values::Bool>(handle, ConfigKeys::MANAGE_WINDOW_BLUR, true);
      addConfigValue<Config::Values::Bool>(handle, ConfigKeys::SKIP_OPAQUE_WINDOWS, true);
      addConfigValue<Config::Values::Bool>(handle, ConfigKeys::BLUR_FOLD, true);
 +    addConfigValue<Config::Values::Bool>(handle, ConfigKeys::LIQUID, false);
 +    addConfigValue<Config::Values::Bool>(handle, ConfigKeys::MATTER, false);
 +    addConfigValue<Config::Values::Bool>(handle, ConfigKeys::MILK, false);
++    addConfigValue<Config::Values::String>(handle, ConfigKeys::TERMINALS, Config::STRING{});
 +    addConfigValue<Config::Values::Bool>(handle, ConfigKeys::DRAWN_REGION, false);
      addConfigValue<Config::Values::String>(handle, ConfigKeys::DEFAULT_THEME, Config::STRING{"dark"});
      addConfigValue<Config::Values::String>(handle, ConfigKeys::DEFAULT_PRESET, Config::STRING{"default"});
  
-@@ -359,6 +363,10 @@ void initConfigPointers(HANDLE handle, SPluginConfig& config) {
+@@ -359,6 +364,11 @@ void initConfigPointers(HANDLE handle, SPluginConfig& config) {
      config.manageWindowBlur  = getStaticPtr<Config::BOOL>(handle, ConfigKeys::MANAGE_WINDOW_BLUR);
      config.skipOpaqueWindows = getStaticPtr<Config::BOOL>(handle, ConfigKeys::SKIP_OPAQUE_WINDOWS);
      config.blurFold          = getStaticPtr<Config::BOOL>(handle, ConfigKeys::BLUR_FOLD);
 +    config.liquid            = getStaticPtr<Config::BOOL>(handle, ConfigKeys::LIQUID);
 +    config.matter            = getStaticPtr<Config::BOOL>(handle, ConfigKeys::MATTER);
 +    config.milk              = getStaticPtr<Config::BOOL>(handle, ConfigKeys::MILK);
++    config.terminals         = getStringPtr(handle, ConfigKeys::TERMINALS);
 +    config.drawnRegion       = getStaticPtr<Config::BOOL>(handle, ConfigKeys::DRAWN_REGION);
      config.xpMode            = getBoolPtr(handle, "render:xp_mode");
      config.animationsEnabled = getBoolPtr(handle, "animations:enabled");
@@ -1001,24 +1022,26 @@ diff --git a/src/PluginConfig.cpp b/src/PluginConfig.cpp
 diff --git a/src/PluginConfig.hpp b/src/PluginConfig.hpp
 --- a/src/PluginConfig.hpp
 +++ b/src/PluginConfig.hpp
-@@ -95,6 +95,10 @@ inline constexpr auto DEFAULT_PRESET      = "plugin:hyprglass:default_preset";
+@@ -95,6 +95,11 @@ inline constexpr auto DEFAULT_PRESET      = "plugin:hyprglass:default_preset";
  inline constexpr auto MANAGE_WINDOW_BLUR  = "plugin:hyprglass:manage_window_blur";
  inline constexpr auto SKIP_OPAQUE_WINDOWS = "plugin:hyprglass:skip_opaque_windows";
  inline constexpr auto BLUR_FOLD           = "plugin:hyprglass:blur_fold";
 +inline constexpr auto LIQUID              = "plugin:hyprglass:liquid";
 +inline constexpr auto MATTER              = "plugin:hyprglass:matter";
 +inline constexpr auto MILK                = "plugin:hyprglass:milk";
++inline constexpr auto TERMINALS           = "plugin:hyprglass:terminals";
 +inline constexpr auto DRAWN_REGION        = "plugin:hyprglass:drawn_region";
  
  // Performance diagnostics
  inline constexpr auto DEBUG_MODE   = "plugin:hyprglass:debug:mode";
-@@ -448,6 +452,10 @@ struct SPluginConfig {
+@@ -448,6 +453,11 @@ struct SPluginConfig {
      // Derives a smaller blur pass count from the requested radius (GlassRenderer::
      // foldBlurPasses) instead of always running blur_iterations passes at full radius.
      Config::BOOL* const*    blurFold          = nullptr;
 +    Config::BOOL* const*    liquid            = nullptr; // Isola's own optics (liquid/Liquid.hpp)
 +    Config::BOOL* const*    matter            = nullptr; // layers without panes: what they draw is the glass (liquid/field.frag)
 +    Config::BOOL* const*    milk              = nullptr; // layers of milk glass, their type a window to the wallpaper (liquid/milk.frag)
++    StringConfigPtr         terminals;                   // window classes which are drawn in milk as well: "kitty, foot" (liquid/terminal.frag)
 +    Config::BOOL* const*    drawnRegion       = nullptr; // a layer's blur region is all it draws (CGlassLayerSurface::drawnRegion())
      // Hyprland's render:xp_mode: no wallpaper or bottom layers are drawn, so
      // there is nothing for x-ray to show.
@@ -1045,7 +1068,15 @@ diff --git a/src/ShaderManager.cpp b/src/ShaderManager.cpp
 diff --git a/src/main.cpp b/src/main.cpp
 --- a/src/main.cpp
 +++ b/src/main.cpp
-@@ -19,6 +19,7 @@
+@@ -11,6 +11,7 @@
+ #include "GlassSubsurfacePassElement.hpp"
+ #include "GlassSubsurfaceState.hpp"
+ #include "Globals.hpp"
++#include "liquid/Terminal.hpp"
+ #include "Hash.hpp"
+ #include "ItemHints.hpp"
+ #include "LayerGeometry.hpp"
+@@ -19,6 +20,7 @@
  #include "RenderGuards.hpp"
  #include "SubsurfaceGeometry.hpp"
  
@@ -1053,15 +1084,16 @@ diff --git a/src/main.cpp b/src/main.cpp
  #include <hyprland/src/Compositor.hpp>
  #include <hyprland/src/desktop/state/FadingOutState.hpp>
  #include <hyprland/src/desktop/view/window/WindowPresentation.hpp>
-@@ -73,6 +74,7 @@ static void onMonitorGone(PHLMONITOR monitor) {
+@@ -73,6 +75,8 @@ static void onMonitorGone(PHLMONITOR monitor) {
      // instead of keeping dead entries around indefinitely.
      g_pGlobalState->sharedTempFramebuffers.erase(monitor->m_id);
      g_pGlobalState->backgroundSnapshots.erase(monitor->m_id);
 +    Liquid::Milk::forget(monitor->m_id);
++    Liquid::Terminal::forget(monitor->m_id);
  }
  
  // A transform, scale or mode change on a live monitor leaves boxes that read as unchanged
-@@ -315,6 +317,8 @@ static void onRenderStage(const Event::SRenderStageEvent event) {
+@@ -315,6 +319,8 @@ static void onRenderStage(const Event::SRenderStageEvent event) {
              g_pGlobalState->dedupe.resetEpoch();
              if (event.context)
                  queueXraySnapshot(event.context->get());
@@ -1070,7 +1102,7 @@ diff --git a/src/main.cpp b/src/main.cpp
              break;
          case RENDER_PRE_WINDOW:
              if (event.context)
-@@ -556,6 +560,9 @@ static void hkRenderLayer(Render::IHyprRenderer* thisptr, Render::CRenderContext
+@@ -556,6 +562,9 @@ static void hkRenderLayer(Render::IHyprRenderer* thisptr, Render::CRenderContext
          if (xray)
              requestXraySnapshot(monitor);
  
@@ -1080,7 +1112,20 @@ diff --git a/src/main.cpp b/src/main.cpp
          // Pre-surface: sample+blur background, redirect currentFB → temp FBO
          CGlassLayerPassElement::SGlassLayerPassData preData{state, alpha, xray};
          g_pHyprRenderer->currentPass(ctx).add(makeUnique<CGlassLayerPassElement>(preData));
-@@ -853,6 +860,12 @@ void scheduleShadowsForWindowGlass() {
+@@ -694,6 +703,12 @@ static void hkRenderPassAdd(Render::CRenderPass* pass, UP<IPassElement>&& el) {
+         }
+     }
+ 
++    // A terminal in milk glass is drawn by an element of its own, from the same buffer
++    if (auto terminal = Liquid::Terminal::replace(el)) {
++        callOriginalRenderPassAdd(pass, std::move(terminal));
++        return;
++    }
++
+     // Feature off (never enabled, or turned off this session): skip every
+     // further check below, including the per-window glassDecorationFor()
+     // lookup and any per-surface state map access — no item was ever
+@@ -853,6 +868,12 @@ void scheduleShadowsForWindowGlass() {
          g_pGlobalState->shadowFixLock = g_pEventLoopManager->doLaterLock([] { ensureShadowsForWindowGlass(); });
  }
  
@@ -1093,7 +1138,7 @@ diff --git a/src/main.cpp b/src/main.cpp
  // ── Hook target resolution ───────────────────────────────────────────────────
  
  // Hyprland 0.57.0 symbols. Itanium mangling encodes the full signature, so a match is exactly the overload the hooks were written for.
-@@ -865,6 +878,7 @@ namespace HookSymbols {
+@@ -865,6 +886,7 @@ namespace HookSymbols {
          "Render::IHyprRenderer::renderLayer(Render::CRenderContext&, Hyprutils::Memory::CSharedPointer<Desktop::View::CLayerSurface>, "
          "Hyprutils::Memory::CSharedPointer<Monitor::CMonitor>, std::chrono::time_point<std::chrono::_V2::steady_clock, "
          "std::chrono::duration<long, std::ratio<1l, 1000000000l> > > const&, bool, bool, bool)";
@@ -1101,7 +1146,7 @@ diff --git a/src/main.cpp b/src/main.cpp
      inline constexpr auto RENDER_PASS_ADD = "_ZN6Render11CRenderPass3addEON9Hyprutils6Memory14CUniquePointerI12IPassElementEE";
  }
  
-@@ -961,6 +975,25 @@ APICALL EXPORT PLUGIN_DESCRIPTION_INFO PLUGIN_INIT(HANDLE handle) {
+@@ -961,6 +983,25 @@ APICALL EXPORT PLUGIN_DESCRIPTION_INFO PLUGIN_INIT(HANDLE handle) {
      g_pGlobalState->listeners.push_back(Event::bus()->m_events.render.stage.listen(
          [](Event::SRenderStageEvent event) { onRenderStage(event); }));
  
@@ -1127,7 +1172,7 @@ diff --git a/src/main.cpp b/src/main.cpp
      // Every moved or resized window damages a frame, so the frame's first stage sees the change.
      g_pGlobalState->listeners.push_back(Event::bus()->m_events.render.stage.listen(
          [](Event::SRenderStageEvent event) {
-@@ -1085,6 +1118,17 @@ APICALL EXPORT PLUGIN_DESCRIPTION_INFO PLUGIN_INIT(HANDLE handle) {
+@@ -1085,6 +1126,17 @@ APICALL EXPORT PLUGIN_DESCRIPTION_INFO PLUGIN_INIT(HANDLE handle) {
          }
      }
  
@@ -1145,7 +1190,7 @@ diff --git a/src/main.cpp b/src/main.cpp
      // the failure notification waits for the config: see notifyRenderPassAddHookFailure()
      g_pGlobalState->renderPassAddSymbolFound = renderPassAddAddress != nullptr;
  
-@@ -1131,6 +1175,7 @@ APICALL EXPORT void PLUGIN_EXIT() {
+@@ -1131,6 +1183,7 @@ APICALL EXPORT void PLUGIN_EXIT() {
      pass.removeAllOfType("CGlassSubsurfacePassElement");
      pass.removeAllOfType("CGlassSubsurfaceCompositeElement");
      pass.removeAllOfType("CGlassSnapshotElement");
@@ -1153,7 +1198,7 @@ diff --git a/src/main.cpp b/src/main.cpp
      g_pGlobalState->backgroundSnapshots.clear();
  
      Diagnostics::shutdown();
-@@ -1151,6 +1196,11 @@ APICALL EXPORT void PLUGIN_EXIT() {
+@@ -1151,6 +1204,11 @@ APICALL EXPORT void PLUGIN_EXIT() {
          g_pGlobalState->renderPassAddHook = nullptr;
      }
  

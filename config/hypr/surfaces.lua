@@ -34,7 +34,7 @@ local GLASS = {
   blur = {
     -- drawn_region: the shell's layer covers the whole screen, but only the
     -- parts it draws in (Bar.qml) are ever redrawn. liquid: our own optics
-    enabled = true, liquid = false, drawn_region = true,
+    enabled = true, liquid = false, drawn_region = true, terminals = "",
     -- Frosted material in the spirit of Apple's: a deep, even blur, the
     -- backdrop saturated so it reads as color instead of gray, a fine
     -- grain that keeps the blur gradients from banding, and rainbow
@@ -70,6 +70,10 @@ local GLASS = {
     -- letter and sign is a piece of glass (matter.frag), the look "scenes".
     -- Off for the designs, which have panes of their own (surface_apply)
     enabled = true, liquid = true, milk = true, matter = false, drawn_region = true,
+    -- Terminals in milk as well, by window class, separated by commas: their type is clear
+    -- glass (liquid-glass/terminal.frag). They need a ground that lets something through
+    -- (surface-set.sh writes kitty's); one that is opaque is drawn as it is
+    terminals = "kitty, org.ai.panel",
     -- What the keys mean to our optics: liquid-glass/Liquid.hpp.
     -- The body: blurred enough to be calm ground for text, clear enough to
     -- know what is behind it
