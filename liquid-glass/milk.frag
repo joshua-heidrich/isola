@@ -453,9 +453,12 @@ void main() {
         }
         for (int i = 0; i < 8; i++) same += abs(peak(ring[i].rgb) - least) < 0.012 && abs(ring[i].a - bed.a) < 0.012 ? 1 : 0;
         // (inside a bold letter, or on a dyed chip: further away, and once more in a large sign)
-        if (base < 0.0 && high - least > 0.006 || least > 0.22)
+        // and where a sign or a dye is only on its way (a finished dye lets 0.20 through): thin type on a
+        // chip and a thin dye look the same from inside, but not from their edge
+        bool  coming = base < 0.0 && r > 0.25;
+        if (base < 0.0 && high - least > 0.006 || least > 0.22 || coming)
             for (int i = 0; i < 16; i++) {
-                if (i == 8 && (base >= 0.0 || least < 0.22)) break;
+                if (i == 8 && (base >= 0.0 || least < 0.22 && !coming)) break;
                 vec4  o = painted((at + vec2(cos(float(i) * 0.7854), sin(float(i) * 0.7854)) * (i < 8 ? 5.2 : 11.0) * scale) / frame);
                 float m = peak(o.rgb), gap = 1.0 - o.a - r;
                 if (o.a > 0.9965) continue;
@@ -484,7 +487,7 @@ void main() {
         } else if (least < 0.22 && same > 1 && dyeable(bed)) {
             vec3 g = bareDye(least, 1.0 - bed.a);
             c.dyed = g.x; lit = g.y; base = g.z; k = least;
-        } else if (thick < 0.22) {      // (the edge of a chip on its way to a dye)
+        } else if (thick < 0.22 && dyeable(d)) {    // (the edge of a chip on its way to a dye. A large sign that fades in is as thin, but no dye lets that much through)
             vec3 g = bareDye(thick, x);
             c.dyed = g.x; lit = g.y; base = g.z; k = thick;
         } else {
@@ -540,7 +543,8 @@ void main() {
     dye  = mix(dye, mix(hue, vec3(1.0), 0.26), special - single);
     line = max(line, lean);
     // type on a dyed chip: in the dark that is a light glass, and the ink on it dark, whatever it is painted in
-    float inked = (1.0 - light) * smoothstep(0.35, 0.65, c.dyed) * (1.0 - large);
+    // (measured by the type itself: where both fade in together it is dark from the start, and never white first)
+    float inked = (1.0 - light) * smoothstep(0.35, 0.65, c.dyed / clamp(most, 0.10, 1.0)) * (1.0 - large);
     line *= 1.0 - inked; lean *= 1.0 - inked; loud *= 1.0 - inked;
     dye = mix(dye, vec3(1.0), max(large, line * (1.0 - lean)));
 
@@ -677,13 +681,18 @@ void main() {
             }
             // (dark on dyed glass)
             ink = mix(ink, fit(vec3(0.09) + (milk - dot(milk, LUMA)) * 0.16), inked);
-            // (quiet type steps back only as far as it can still be read)
-            float full = smoothstep(0.45, 0.95, most);
-            float dim  = mix(0.45, 1.0, full);
-            ink = mix(mix(ground, ink, dim), ink, full);
-            // (on its way to dark ink it must not turn white first)
-            float ratio = mix(mix(4.7, 3.9, dyed * light), mix(3.2, 2.9, loud), max(max(large, line), loud)) * mix(clamp(most * 2.2, 0.3, 1.0), 1.0, smoothstep(0.42, 0.60, most));
-            ink = mix(stand(ink, on, mix(ratio, 1.0, (1.0 - light) * smoothstep(0.0, 0.45, c.dyed))), ink, inked);
+            // Quiet type steps back toward the milk, and only as far as it can still be read. It stays on
+            // the straight way from the one to the other: type that fades comes by here, and pulled
+            // toward white instead a yellow sign would flash white half way
+            float full = smoothstep(0.45, 0.95, most), dim = mix(mix(0.45, 1.0, full), 1.0, full);
+            float ratio = mix(mix(4.7, 3.9, dyed * light), mix(3.2, 2.9, loud), max(max(large, line), loud));
+            float dark = (1.0 - light) * smoothstep(0.0, 0.45, c.dyed);    // (on its way to dark ink it must not turn white first)
+            ink = mix(stand(ink, on, mix(ratio, 1.0, dark)), ink, inked);
+            ratio = mix(ratio * mix(clamp(most * 2.2, 0.3, 1.0), 1.0, smoothstep(0.42, 0.60, most)), 1.0, dark);
+            float goal = clamp(light > 0.5 ? (on + 0.05) / ratio - 0.05 : ratio * (on + 0.05) - 0.05, 0.0, 1.0);
+            float from = pow(on, 1.0 / 2.2), over = pow(lum(ink), 1.0 / 2.2) - from;
+            float need = abs(over) < 0.01 ? 1.0 : clamp((pow(goal, 1.0 / 2.2) - from) / over, 0.0, 1.0);
+            ink = mix(ground, ink, mix(max(dim, need), dim, inked));
             ground = mix(ground, ink, clamp(c.type / max(most, 0.02), 0.0, 1.0) * smoothstep(0.0, 0.30, most));
         }
         ground += (hash(gl_FragCoord.xy) - 0.5) / 255.0;
