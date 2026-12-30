@@ -142,7 +142,11 @@ vec4 cell(ivec2 p) {
     return p.x < 0 || p.y < 0 || p.x >= int(texPx.x) || p.y >= int(texPx.y) ? ground : texelFetch(tex, p, 0);
 }
 
-int dyed(vec4 c) {
+bool coded(vec4 c) { return c.a > 0.985 && peak(abs(c.rgb - code)) < 0.006; }
+
+const int CODE = 16;     // the default color: reverse video, or a figure of blocks
+int known(vec4 c) {
+    if (coded(c)) return CODE;
     if (c.a > 0.985)
         for (int i = 0; i < dyeCount; i++)
             if (peak(abs(c.rgb - dyes[i])) < 0.003) return i;
@@ -157,7 +161,6 @@ float ends(ivec2 p, ivec2 way) {
     return float(to) + 0.5;
 }
 
-bool coded(vec4 c) { return c.a > 0.985 && peak(abs(c.rgb - code)) < 0.006; }
 
 void main() {
     vec2 px = v_texcoord * sizePx, at = px + origin;
@@ -179,14 +182,13 @@ void main() {
         vec3  c = t > 0.02 ? clamp((d.rgb - ground.rgb * (1.0 - t)) / t, 0.0, 1.0) : d.rgb;
         // An area, or a stroke? A stroke has the ground of the window close by. And at the rim of
         // an area one quarter around it is all solid
-        bool area = false, beside = false;
+        bool area = false;
         vec4 e, w, n, o, ne, nw, se, sw, near[8];
         if (d.a > 0.985) {
             int  r = int(3.2 * scale + 0.5), s = int(2.3 * scale + 0.5);
             e = cell(p + ivec2(r, 0)), w = cell(p - ivec2(r, 0)), n = cell(p - ivec2(0, r)), o = cell(p + ivec2(0, r));
             ne = cell(p + ivec2(s, -s)), nw = cell(p - ivec2(s)), se = cell(p + ivec2(s)), sw = cell(p + ivec2(-s, s));
             near = vec4[8](e, w, n, o, ne, nw, se, sw);
-            beside = coded(e) || coded(w) || coded(n) || coded(o) || coded(ne) || coded(nw) || coded(se) || coded(sw);
             area = min(min(min(e.a, w.a), min(n.a, o.a)), min(min(ne.a, nw.a), min(se.a, sw.a))) > 0.985;
             area = area || min(min(e.a, n.a), ne.a) > 0.985 || min(min(w.a, n.a), nw.a) > 0.985 ||
                 min(min(e.a, o.a), se.a) > 0.985 || min(min(w.a, o.a), sw.a) > 0.985;
@@ -198,35 +200,45 @@ void main() {
         float on = calm.a, y = dot(c, LUMA), chroma = peak(c) - min(c.r, min(c.g, c.b));
         float way = (px.x + 0.45 * px.y) / (min(sizePx.x, 1250.0 * scale));
         vec3  ink = mix(one, two, 0.5 - 0.5 * cos(3.14159 * way));
-        // Reverse video: the page's own ground written on the default color
-        float held = 0.0;
-        if (area) {
-            float full = dot(code, LUMA);
-            held = coded(d) ? 1.0 : chroma < 0.06 && beside ?
-                clamp(light > 0.5 ? (1.0 - y) / (1.0 - full) : y / full, 0.0, 1.0) : -1.0;
+        // Which of the grounds that are known it stands on: the one most of the pixels around have.
+        // (the color of a letter may be one of them as well, but a letter is thin)
+        int which = -1;
+        if (area && dot(abs(e.rgb - w.rgb) + abs(n.rgb - o.rgb) + abs(d.rgb - e.rgb) + abs(ne.rgb - sw.rgb), vec3(1.0)) < 0.004) which = known(d);
+        else if (area) {
+            int ids[17], best = 3;     // (fewer are letters of the next line)
+            ivec2 far[8] = ivec2[8](ivec2(7, 3), ivec2(-7, 3), ivec2(7, -3), ivec2(-7, -3), ivec2(3, 7), ivec2(-3, 7), ivec2(3, -7), ivec2(-3, -7));
+            for (int i = 0; i < 8; i++) { ids[i] = known(near[i]); ids[8 + i] = known(cell(p + far[i])); }
+            ids[16] = known(d);
+            for (int i = 0; i < 17; i++) {
+                int many = 0;
+                for (int k = 0; k < 17; k++) many += ids[k] == ids[i] ? (ids[i] == 0 ? 2 : 1) : 0;    // (the selection comes first in the list, and is over all of it)
+                if (ids[i] >= 0 && many > best) { best = many; which = ids[i]; }
+            }
         }
-        if (held < 0.0) {
+        // Reverse video: the page's own ground written on the default color
+        float held = which != CODE ? -1.0 : coded(d) || chroma > 0.06 ? 1.0 : clamp(light > 0.5 ? (1.0 - y) / (1.0 - dot(code, LUMA)) : y / dot(code, LUMA), 0.0, 1.0);
+        if (area && held < 0.0) {
             col = c;
-            // A cell with a known ground: which one, and what in front of it differs most from it
-            int which = dyed(d);
-            if (which < 0 && peak(abs(e.rgb - w.rgb) + abs(n.rgb - o.rgb) + abs(d.rgb - e.rgb) + abs(ne.rgb - sw.rgb)) > 0.004)
-                for (int i = 0; i < 8 && which < 0; i++) which = dyed(near[i]);
+            // A cell with a known ground
             float up = 0.0, down = 0.0;
             if (which >= 0) { up = ends(p, ivec2(0, -1)); down = ends(p, ivec2(0, 1)); }
             // (as tall as a line. Lower, it is a bar of squares, and those are type)
             if (up + down > 12.0 * scale) {
                 vec3 from = dyes[which], to = dyesTo[which], front = d.rgb;
-                near[4] = cell(p + ivec2(1, 0)); near[5] = cell(p - ivec2(1, 0)); near[6] = cell(p + ivec2(0, 1)); near[7] = cell(p - ivec2(0, 1));
-                for (int i = 0; i < 8; i++)
-                    if (near[i].a > 0.985 && distance(near[i].rgb, from) > distance(front, from)) front = near[i].rgb;
+                for (int i = 0; i < 9; i++) {
+                    vec4 next = cell(p + ivec2(i % 3 - 1, i / 3 - 1));
+                    if (next.a > 0.985 && distance(next.rgb, from) > distance(front, from)) front = next.rgb;
+                }
                 vec3  off   = front - from;
                 float share = clamp(dot(d.rgb - from, off) / max(dot(off, off), 1e-4), 0.0, 1.0) * smoothstep(0.02, 0.06, length(off));
                 // The dye at full strength in it, the milk shows through
                 float rich  = peak(to) - min(to.r, min(to.g, to.b));
-                to = light > 0.5 ? to : to / max(peak(to), 0.05) * 0.92;
-                vec3 glass  = mix(pane, to, light > 0.5 ? mix(0.75, 0.42, smoothstep(0.25, 0.6, rich)) : 0.40);
-                float most  = light > 0.5 ? 1.0 : 0.095;
-                glass      *= pow(min(1.0, most / max(lum(glass), 1e-4)), 1.0 / 2.2);
+                to /= max(peak(to), 0.05) * mix(1.09, 1.0, light);
+                vec3 glass  = mix(pane, to, mix(0.42, mix(0.70, 0.38, smoothstep(0.25, 0.6, rich)), light));
+                // (orange over blue is no brown: the hue is the dye's own)
+                float yg = dot(glass, LUMA), yt = dot(to, LUMA);
+                glass  = fit(mix(glass, yg * (1.0 + 0.85 * (to - yt) / max(yt, 0.2)), 0.7));
+                glass *= pow(min(1.0, mix(0.105, 1.0, light) / max(lum(glass), 1e-4)), 1.0 / 2.2);
                 float under = lum(glass), full = peak(front) - min(front.r, min(front.g, front.b));
                 vec3  type  = stand(mix(light > 0.5 ? ink * 0.8 : mix(ink, vec3(1.0), 0.3), front, smoothstep(0.08, 0.20, full)), under, 4.7);
                 col = mix(glass, type, share);
