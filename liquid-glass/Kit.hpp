@@ -30,7 +30,8 @@ struct SProgram {
 GLuint fbId(const SP<Render::IFramebuffer>& framebuffer);
 
 // False, with a notice, when the driver rejects the source
-bool compile(SProgram& program, std::string source, const char* define);
+// `vertex`: of its own, or that of a plain textured quad
+bool compile(SProgram& program, std::string source, const char* define, const char* vertex = nullptr);
 
 // The value of SDR white where Hyprland composites in linear light (HDR), 0 where it does not
 float linearWhite(Render::CRenderContext& ctx);

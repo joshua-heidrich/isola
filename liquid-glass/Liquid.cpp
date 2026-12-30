@@ -38,7 +38,26 @@ const char* const MATERIAL_FRAG =
 #include "material.frag.inc"
     ;
 
-SProgram g_pyramid, g_window, g_layer, g_field, g_air, g_matter;
+// A pass in tiles of 32 px, and none where there is no glass and was none: most of the desk is empty
+const char* const TILES_VERT = R"GLSL(#version 300 es
+precision highp float;
+uniform mat3 proj;
+uniform sampler2D coarseTex;  // how much glass, 1/32
+uniform sampler2D beforeTex;  // and how much the last time: there it has to go
+uniform ivec2 grid;
+in vec2 pos;
+in vec2 texcoord;
+out vec2 v_texcoord;
+void main() {
+    vec2 tile = vec2(float(gl_InstanceID % grid.x), float(gl_InstanceID / grid.x));
+    vec2 at   = (tile + 0.5) / vec2(grid);
+    bool some = textureLod(coarseTex, at, 0.0).a + textureLod(beforeTex, at, 0.0).a > 0.0;
+    v_texcoord = (tile + (some ? texcoord : vec2(0.0))) / vec2(grid);
+    gl_Position = vec4(proj * vec3((tile + (some ? pos : vec2(0.0))) / vec2(grid), 1.0), 1.0);
+}
+)GLSL";
+
+SProgram g_pyramid, g_window, g_layer, g_field, g_tiles, g_air, g_matter;
 
 bool compileAll() {
     return compile(g_pyramid, PYRAMID_FRAG, nullptr) && compile(g_window, MATERIAL_FRAG, nullptr) && compile(g_layer, MATERIAL_FRAG, "LIQUID_LAYER");
@@ -268,6 +287,7 @@ struct SWork {
 
     std::array<std::array<FB, 2>, LEVELS> height;  // r: height squared, g: glass
     std::array<FB, 6>                     color;   // [1] 1/2 .. [5] 1/32
+    FB                                    before;  // color[5] of the last time
     std::array<FB, 6>                     blurred; // [2] 1/4, [3], [4]
     std::array<FB, 3>                     haze;    // 1/8 .. 1/32
     std::array<FB, 2>                     hazeUp;
@@ -305,7 +325,7 @@ CBox workBox(const CRegion& parts, const CBox& box) {
     return {box.x + x, box.y + y, std::ceil((extents.x + extents.w - box.x - x) / 64.0) * 64.0, std::ceil((extents.y + extents.h - box.y - y) / 64.0) * 64.0};
 }
 
-bool solve(Render::CRenderContext& ctx, const SMatterDraw& data, float scale, float white) {
+bool solve(Render::CRenderContext& ctx, const SMatterDraw& data, const CRegion& damage, float scale, float white) {
     const CBox box   = workBox(data.parts, data.box);
     const bool moved = box != g_work.box || !sameRegion(data.parts, g_work.parts);
     if (!moved && !data.changed && g_work.owner == data.owner && g_work.fade == data.alpha && g_work.white == white)
@@ -331,23 +351,29 @@ bool solve(Render::CRenderContext& ctx, const SMatterDraw& data, float scale, fl
     for (int l = 0; l < 2; l++)
         level(g_work.bulkUp[l], l + 3);
     level(g_work.middle, 4);
+    level(g_work.before, 5);
     if (!ok)
         return false;
 
     g_pHyprRenderer->blend(false);
-    auto shader = g_pHyprOpenGL->useShader(g_field.shader);
-    shader->setUniformMatrix3fv(SHADER_PROJ, 1, GL_FALSE, FULLSCREEN);
-    const auto at = [&](const char* name) { return g_field.at(name); };
-    glUniform1i(at("tex"), 0);
-    glUniform1i(at("coverTex"), 1);
-    glUniform2f(at("uvOffset"), box.x / data.drawn->m_size.x, box.y / data.drawn->m_size.y);
-    glUniform2f(at("uvScale"), box.w / data.drawn->m_size.x, box.h / data.drawn->m_size.y);
-    glUniform1f(at("fade"), std::max(data.alpha, 0.01f));
-    glUniform1f(at("white"), white);
-    glUniform1f(at("spread"), 18.0f * scale);
-    glUniform4f(at("mark"), data.box.x / data.drawn->m_size.x, data.box.y / data.drawn->m_size.y, (data.box.x + MARK_LOGICAL_PX * scale) / data.drawn->m_size.x,
-                (data.box.y + MARK_LOGICAL_PX * scale) / data.drawn->m_size.y);
-    glBindVertexArray(shader->getUniformLocation(SHADER_SHADER_VAO));
+    SProgram*  program = nullptr;
+    const auto at      = [&](const char* name) { return program->at(name); };
+    const auto use     = [&](SProgram& which) {
+        program     = &which;
+        auto shader = g_pHyprOpenGL->useShader(which.shader);
+        shader->setUniformMatrix3fv(SHADER_PROJ, 1, GL_FALSE, FULLSCREEN);
+        glUniform1i(at("tex"), 0);
+        glUniform1i(at("coverTex"), 1);
+        glUniform2f(at("uvOffset"), box.x / data.drawn->m_size.x, box.y / data.drawn->m_size.y);
+        glUniform2f(at("uvScale"), box.w / data.drawn->m_size.x, box.h / data.drawn->m_size.y);
+        glUniform1f(at("fade"), std::max(data.alpha, 0.01f));
+        glUniform1f(at("white"), white);
+        glUniform1f(at("spread"), 18.0f * scale);
+        glUniform4f(at("mark"), data.box.x / data.drawn->m_size.x, data.box.y / data.drawn->m_size.y, (data.box.x + MARK_LOGICAL_PX * scale) / data.drawn->m_size.x,
+                    (data.box.y + MARK_LOGICAL_PX * scale) / data.drawn->m_size.y);
+        glBindVertexArray(shader->getUniformLocation(SHADER_SHADER_VAO));
+    };
+    use(g_field);
 
     const auto bind = [&](int unit, const FB& from) {
         g_pHyprOpenGL->setActiveTexture(GL_TEXTURE0 + unit);
@@ -360,7 +386,30 @@ bool solve(Render::CRenderContext& ctx, const SMatterDraw& data, float scale, fl
     };
     // `whole`: the parts moved, nothing of the old ones may stay behind
     std::vector<CBox> rects;
-    data.parts.copy().translate(-box.pos()).forEachRect([&](const auto& r) { rects.emplace_back(r.x1, r.y1, r.x2 - r.x1, r.y2 - r.y1); });
+    double            area   = 0.0;
+    const auto        around = [&](double reach) {
+        rects.clear();
+        area = 0.0;
+        if (moved) {
+            rects.emplace_back(0.0, 0.0, box.w, box.h);
+            area = box.w * box.h;
+            return;
+        }
+        // Only what changed, and as far as it is felt. The rest still is what it was
+        damage.copy().expand(reach * scale).intersect(data.parts).translate(-box.pos()).forEachRect([&](const auto& r) {
+            rects.emplace_back(r.x1, r.y1, r.x2 - r.x1, r.y2 - r.y1);
+            area += rects.back().w * rects.back().h;
+        });
+    };
+    around(160.0);
+    const Vector2D grid{box.w / 32.0, box.h / 32.0};
+    int            tiles = 0; // while the steps run: how many there are
+    const auto     draw  = [&] {
+        if (tiles)
+            glDrawArraysInstanced(GL_TRIANGLE_STRIP, 0, 4, tiles);
+        else
+            glDrawArrays(GL_TRIANGLE_STRIP, 0, 4);
+    };
     const auto pass = [&](int mode, const FB& from, const FB& to) {
         g_pHyprOpenGL->setViewport(0, 0, static_cast<int>(to->m_size.x), static_cast<int>(to->m_size.y));
         g_pHyprOpenGL->bindFramebuffer(GL_FRAMEBUFFER, fbId(to));
@@ -368,23 +417,38 @@ bool solve(Render::CRenderContext& ctx, const SMatterDraw& data, float scale, fl
         glUniform1i(at("mode"), mode);
         glUniform2f(at("texel"), 1.0f / from->m_size.x, 1.0f / from->m_size.y);
         if (moved) {
-            glDrawArrays(GL_TRIANGLE_STRIP, 0, 4);
+            draw();
             return;
         }
         const double cell = box.w / to->m_size.x;
         for (const auto& r : rects) {
             const double x = std::floor(r.x / cell), y = std::floor(r.y / cell);
             g_pHyprOpenGL->scissor(ctx, CBox(x, y, std::ceil((r.x + r.w) / cell) - x, std::ceil((r.y + r.h) / cell) - y), false);
-            glDrawArrays(GL_TRIANGLE_STRIP, 0, 4);
+            draw();
         }
         g_pHyprOpenGL->scissor(ctx, nullptr);
         scissorOff();
     };
 
+    glBindFramebuffer(GL_READ_FRAMEBUFFER, fbId(g_work.color[5]));
+    glBindFramebuffer(GL_DRAW_FRAMEBUFFER, fbId(g_work.before));
+    glBlitFramebuffer(0, 0, w >> 5, h >> 5, 0, 0, w >> 5, h >> 5, GL_COLOR_BUFFER_BIT, GL_NEAREST);
+
     // How much glass, at every size
     pass(0, data.drawn, g_work.color[1]);
     for (int l = 2; l <= 5; l++)
         pass(1, g_work.color[l - 1], g_work.color[l]);
+
+    // (a small change is quicker without them)
+    if (area > box.w * box.h * 0.1) {
+        use(g_tiles);
+        glUniform1i(at("coarseTex"), 2);
+        glUniform1i(at("beforeTex"), 3);
+        glUniform2i(at("grid"), static_cast<int>(grid.x), static_cast<int>(grid.y));
+        bind(2, g_work.color[5]);
+        bind(3, g_work.before);
+        tiles = static_cast<int>(grid.x * grid.y);
+    }
 
     // The surface: a coarse guess first, every finer level only corrects it
     const FB* guess = nullptr;
@@ -399,6 +463,11 @@ bool solve(Render::CRenderContext& ctx, const SMatterDraw& data, float scale, fl
             pass(2, *guess, pair[i & 1]);
             guess = &pair[i & 1];
         }
+    }
+
+    if (tiles) {
+        tiles = 0;
+        use(g_field);
     }
 
     pass(4, g_work.color[5], g_work.blurred[4]);
@@ -421,6 +490,7 @@ bool solve(Render::CRenderContext& ctx, const SMatterDraw& data, float scale, fl
     glUniform1f(at("cell"), 16.0f);
     // (the scenes grow with the screen: on a small one the next figure is nearer)
     glUniform1f(at("spread"), std::min(18.0f * scale, static_cast<float>(box.h) / 96.0f));
+    around(440.0); // (the widest of them all)
     pass(6, g_work.bulkUp[1], g_work.middle);
 
     glBindVertexArray(0);
@@ -508,7 +578,7 @@ bool restless() {
 
 bool drawMatter(Render::CRenderContext& ctx, const SMatterDraw& data, const GlassRenderer::SSampleMap& map, const SResolveContext& settings) {
     if (!data.sample || !data.sample->getTexture() || !data.pyramid || !data.pyramid->ready() || !data.target || !data.drawn || data.parts.empty() ||
-        !compile(g_field, FIELD_FRAG, nullptr) || !compile(g_matter, MATTER_FRAG, nullptr) || !compile(g_air, AIR_FRAG, nullptr))
+        !compile(g_field, FIELD_FRAG, nullptr) || !compile(g_tiles, FIELD_FRAG, nullptr, TILES_VERT) || !compile(g_matter, MATTER_FRAG, nullptr) || !compile(g_air, AIR_FRAG, nullptr))
         return false;
 
     const auto monitor = ctx.m_data.pMonitor.lock();
@@ -521,7 +591,7 @@ bool drawMatter(Render::CRenderContext& ctx, const SMatterDraw& data, const Glas
     if (damage.empty())
         return true;
 
-    if (!solve(ctx, data, scale, white))
+    if (!solve(ctx, data, damage, scale, white))
         return false;
 
     using P = SPresetValues;
@@ -621,7 +691,7 @@ bool drawMatter(Render::CRenderContext& ctx, const SMatterDraw& data, const Glas
 }
 
 void destroy() {
-    for (auto* program : {&g_pyramid, &g_window, &g_layer, &g_field, &g_air, &g_matter}) {
+    for (auto* program : {&g_pyramid, &g_window, &g_layer, &g_field, &g_tiles, &g_air, &g_matter}) {
         if (program->shader)
             program->shader->destroy();
         *program = {};

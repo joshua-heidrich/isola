@@ -10,7 +10,7 @@ GLuint fbId(const SP<Render::IFramebuffer>& framebuffer) {
     return dynamic_cast<Render::GL::CGLFramebuffer*>(framebuffer.get())->getFBID();
 }
 
-bool compile(SProgram& program, std::string source, const char* define) {
+bool compile(SProgram& program, std::string source, const char* define, const char* vertex) {
     if (program.shader)
         return !program.failed;
 
@@ -21,7 +21,7 @@ bool compile(SProgram& program, std::string source, const char* define) {
 
     program.shader = makeShared<CShader>();
     // dynamic: a program the driver rejects comes back false instead of aborting the compositor
-    program.failed = !program.shader->createProgram(g_pHyprOpenGL->m_shaders->TEXVERTSRC, source, true, true);
+    program.failed = !program.shader->createProgram(vertex ? std::string(vertex) : g_pHyprOpenGL->m_shaders->TEXVERTSRC, source, true, true);
     if (program.failed) {
         Log::logger->log(Log::ERR, "[{}] The liquid glass shader failed to compile", PLUGIN_NAME);
         HyprlandAPI::addNotification(PHANDLE, std::format("[{}] The liquid glass shader failed to compile, drawing the classic glass", PLUGIN_NAME),
