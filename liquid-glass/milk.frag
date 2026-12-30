@@ -121,6 +121,7 @@ uniform sampler2D tex;
 uniform int  mode;
 uniform sampler2D farTex;    // mode 8
 uniform float black;         // linear framebuffers: the value of SDR black
+uniform bool  pieces;        // which curve led there, see linearWhite (Kit.hpp)
 uniform vec2 texel;     // of the source
 uniform vec2 uvOffset, uvScale;   // target -> drawing (mode 0)
 uniform float reach;    // mode 4: a step, in texels
@@ -140,8 +141,10 @@ void main() {
     if (mode == 7) {            // HDR: back to the eight bits the shell painted, once. The codes are exact again, and cheap to read
         vec4 d = texelFetch(tex, ivec2(gl_FragCoord.xy), 0);
         // (black comes lifted, and read as a trace of type it would cost every pixel the long way)
-        vec3 c = max(d.rgb / max(d.a, 1e-4) - black, 0.0) * white / max(white - black, 1e-4);
-        fragColor = vec4(decode(c) * d.a, d.a);
+        vec3 c = max(d.rgb / max(d.a, 1e-4) - black, 0.0) / max(white - black, 1e-4);
+        // (by the other curve the smallest channel of a dye comes back too bright: that is another hue)
+        c = pieces ? mix(1.055 * pow(c, vec3(1.0 / 2.4)) - 0.055, c * 12.92, lessThan(c, vec3(0.0031308))) : pow(c, vec3(1.0 / 2.2));
+        fragColor = vec4(c * d.a, d.a);
     } else if (mode == 0) {     // 1/4: type, pane, chip
         vec2 uv = v_texcoord * uvScale + uvOffset;
         vec4 d = 0.25 * (painted(uv + texel * vec2(-1.0, -1.0)) + painted(uv + texel * vec2(1.0, -1.0))

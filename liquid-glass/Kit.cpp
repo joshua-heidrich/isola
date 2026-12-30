@@ -40,7 +40,8 @@ float linearWhite(Render::CRenderContext& ctx, float* black, bool* pieces) {
     const auto space   = g_pHyprRenderer->workBufferImageDescription(ctx);
     if (!monitor || !space || space->value().transferFunction != NColorManagement::CM_TRANSFER_FUNCTION_EXT_LINEAR)
         return 0.0f;
-    const auto sdr = g_pHyprRenderer->getCMSettings(ctx, NColorManagement::DEFAULT_SRGB_IMAGE_DESCRIPTION, space, nullptr, true, monitor->m_sdrMinLuminance,
+    // (what a surface is taken for that says nothing itself: render:cm_sdr_eotf, whatever the monitor has)
+    const auto sdr = g_pHyprRenderer->getCMSettings(ctx, NColorManagement::getDefaultImageDescription(), space, nullptr, true, monitor->m_sdrMinLuminance,
                                                     monitor->m_sdrMaxLuminance, false);
     if (pieces)
         *pieces = sdr.sourceTF == NColorManagement::CM_TRANSFER_FUNCTION_SRGB;

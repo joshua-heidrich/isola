@@ -185,8 +185,10 @@ bool film(Render::CRenderContext& ctx, const SDraw& data, const CRegion& damage,
         bindTexture(0, data.drawn->getTexture());
         glUniform1i(g_film.at("mode"), 7);
         float black = 0.0f;
-        linearWhite(ctx, &black);
+        bool pieces = false;
+        linearWhite(ctx, &black, &pieces);
         glUniform1f(g_film.at("black"), black);
+        glUniform1i(g_film.at("pieces"), pieces);
         source.forEachRect([&](const auto& r) {
             g_pHyprOpenGL->scissor(ctx, CBox(r.x1, r.y1, r.x2 - r.x1, r.y2 - r.y1), false);
             glDrawArrays(GL_TRIANGLE_STRIP, 0, 4);
