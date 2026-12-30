@@ -125,7 +125,7 @@ ColumnLayout {
                 Text {
                     Layout.fillWidth: true
                     text: row.upd.brief
-                    color: row.upd.fillActive ? (Theme.liquid ? Theme.text : Theme.veil(Theme.text, 0.85))
+                    color: row.upd.fillActive ? (Theme.liquid ? Theme.text : Theme.milk ? Theme.textDim : Theme.veil(Theme.text, 0.85))
                         : row.upd.mode === "failed" ? Theme.danger : Theme.textDim
                     Behavior on color { ColorAnimation { duration: Theme.animBase; easing.type: Easing.OutCubic } }
                     elide: Text.ElideRight

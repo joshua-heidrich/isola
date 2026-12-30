@@ -80,6 +80,10 @@ Item {
         active: Theme.milk
         sourceComponent: Shape {
             id: shape
+            // On a window its joints, painted twice, would be as dense as a picture: once and as a whole
+            readonly property color line: spark.bare ? Qt.rgba(1, 1, 1, 1) : spark.stroke
+            opacity: spark.bare ? Theme.onDye.a : 1
+            layer.enabled: spark.bare
             preferredRendererType: Shape.CurveRenderer
             LinearGradient {
                 id: fade
@@ -102,15 +106,18 @@ Item {
             ShapePath {
                 strokeColor: "transparent"
                 strokeWidth: -1
-                fillGradient: LinearGradient {
-                    y2: spark.height
-                    GradientStop { position: 0; color: Qt.alpha(spark.stroke, 0.26 * 0.45 * spark.stroke.a) }
-                    GradientStop { position: 1; color: Qt.alpha(spark.stroke, 0) }
-                }
+                fillColor: "transparent"
+                fillGradient: spark.bare ? null : second
                 PathSvg { path: shape.trace(spark.values2, true) }
             }
+            LinearGradient {
+                id: second
+                y2: spark.height
+                GradientStop { position: 0; color: Qt.alpha(spark.stroke, 0.26 * 0.45 * spark.stroke.a) }
+                GradientStop { position: 1; color: Qt.alpha(spark.stroke, 0) }
+            }
             ShapePath {
-                strokeColor: Qt.alpha(spark.stroke, 0.45 * spark.stroke.a)
+                strokeColor: Qt.alpha(shape.line, 0.45 * shape.line.a)
                 strokeWidth: spark.lineWidth
                 fillColor: "transparent"
                 capStyle: ShapePath.RoundCap
@@ -125,7 +132,7 @@ Item {
                 PathSvg { path: shape.trace(spark.values, true) }
             }
             ShapePath {
-                strokeColor: spark.open ? "transparent" : spark.stroke
+                strokeColor: spark.open ? "transparent" : shape.line
                 strokeWidth: spark.open ? -1 : spark.lineWidth
                 fillColor: "transparent"
                 capStyle: ShapePath.RoundCap
