@@ -9,7 +9,8 @@ Rectangle {
     id: opening
 
     property bool on: false
-    property real from: height / 2          // where the sign has its middle, from the top of the tile
+    property real from: tile.height / 2     // where the sign has its middle, from the top of the tile
+    property real across: tile.width / 2    // and from its left
     readonly property Item tile: parent
 
     // Only what happens while somebody looks moves
@@ -26,7 +27,7 @@ Rectangle {
     width: seed + (tile.width - seed) * wide
     height: seed + (tile.height - seed) * tall
     opacity: Math.max(0, Math.min(1, way / 0.14))
-    x: (tile.width - width) / 2
+    x: Math.max(0, across - seed / 2) * (1 - wide)
     y: Math.max(0, from - seed / 2) * (1 - tall)
     radius: Math.min(width, height) / 2 + (Math.min(tile.radius, tile.height / 2) - Math.min(width, height) / 2) * Math.pow(wide, 3)
     visible: Theme.milk && way > 0

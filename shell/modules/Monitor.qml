@@ -28,6 +28,7 @@ import Quickshell.Wayland
 import "../theme"
 import "../liquid"
 import "./monitor"
+import "./quicksettings"
 import "./monitor/Format.js" as Fmt
 
 Scope {
@@ -289,8 +290,18 @@ Scope {
                             spacing: win.tileGap
                             opacity: mon.haveSample ? 1 : 0.35
                             Behavior on opacity { NumberAnimation { duration: 400; easing.type: Easing.OutCubic } }
+                            readonly property Item at: children[["cpu", "mem", "gpu", "disk", "net"].indexOf(mon.vital)] ?? null
+                            Passage {
+                                id: passage
+                                begin: tiles.at?.y ?? 0
+                                end: (tiles.at?.y ?? 0) + (tiles.at?.height ?? 0)
+                                live: arrived.live
+                            }
+                            // (not while the sheet is laid out)
+                            Timer { id: arrived; property bool live: false; interval: 400; running: true; onTriggered: live = true }
 
                             VitalTile {
+                                way: Theme.milk ? passage : null
                                 gutter: win.tileGap
                                 label: "CPU"
                                 value: Fmt.pct(mon.cpu.usage)
@@ -301,6 +312,7 @@ Scope {
                                 onClicked: mon.selectVital("cpu")
                             }
                             VitalTile {
+                                way: Theme.milk ? passage : null
                                 gutter: win.tileGap
                                 label: "MEMORY"
                                 value: Fmt.bytes(mon.mem.used)
@@ -311,6 +323,7 @@ Scope {
                                 onClicked: mon.selectVital("mem")
                             }
                             VitalTile {
+                                way: Theme.milk ? passage : null
                                 gutter: win.tileGap
                                 label: "GPU"
                                 value: mon.gpu ? Fmt.pct(mon.gpu.busy) : "—"
@@ -321,6 +334,7 @@ Scope {
                                 onClicked: mon.selectVital("gpu")
                             }
                             VitalTile {
+                                way: Theme.milk ? passage : null
                                 gutter: win.tileGap
                                 label: "DISK"
                                 value: Fmt.rate(mon.io.read + mon.io.write)
@@ -333,6 +347,7 @@ Scope {
                                 onClicked: mon.selectVital("disk")
                             }
                             VitalTile {
+                                way: Theme.milk ? passage : null
                                 gutter: win.tileGap
                                 label: "NETWORK"
                                 value: "↓ " + Fmt.rate(mon.net.rx)

@@ -111,7 +111,7 @@ ModalSheet {
                 }
                 MouseArea { id: back; anchors.fill: parent; anchors.margins: -6; hoverEnabled: true; onClicked: sheet.panel.page = "" }
             }
-            Text {
+            CrossText {
                 id: title
                 x: sheet.front ? 4 : 62
                 Behavior on x { Spring { kind: "smooth" } }
@@ -152,7 +152,7 @@ ModalSheet {
                 }
             }
             Leaf {
-                on: sheet.front
+                on: sheet.front || sheet.at === "look"       // (there all of the column leaves)
                 way: 0
                 y: stay.implicitHeight + sheet.gap
                 Column {
@@ -177,7 +177,7 @@ ModalSheet {
                 }
             }
             Leaf {
-                on: !sheet.front
+                on: !sheet.front && sheet.at !== "look"
                 deep: true
                 way: 0
                 y: stay.implicitHeight + sheet.gap

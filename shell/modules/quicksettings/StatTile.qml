@@ -35,12 +35,21 @@ Plate {
     Column {
         anchors { horizontalCenter: parent.horizontalCenter; top: parent.top; topMargin: Theme.milk ? 7 : 11 }
         spacing: 0
+        RollingText {
+            anchors.horizontalCenter: parent.horizontalCenter
+            visible: Theme.milk
+            text: visible ? tile.value : ""
+            still: !Theme.glide
+            color: Theme.reading(tile.alarm, tile.tone)
+            font { family: Theme.headFont; pixelSize: 34; weight: Font.ExtraBold }
+        }
         Text {
             anchors.horizontalCenter: parent.horizontalCenter
+            visible: !Theme.milk
             text: tile.value
-            color: Theme.reading(tile.alarm, tile.tone)
-            Behavior on color { enabled: !Theme.milk; ColorAnimation { duration: 400; easing.type: Easing.OutCubic } }
-            font { family: Theme.headFont; pixelSize: Theme.milk ? 34 : 26; weight: Theme.milk ? Font.ExtraBold : Font.Bold }
+            color: tile.tone
+            Behavior on color { ColorAnimation { duration: 400; easing.type: Easing.OutCubic } }
+            font { family: Theme.headFont; pixelSize: 26; bold: true }
         }
         Text {
             anchors.horizontalCenter: parent.horizontalCenter

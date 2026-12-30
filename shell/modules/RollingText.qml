@@ -14,6 +14,7 @@ Row {
     property string text: ""
     property color color: Theme.text
     property font font
+    property bool still: false          // it only steps: nobody is there, or it changes too often
 
     Repeater {
         model: roll.text.length
@@ -22,7 +23,7 @@ Row {
             required property int index
             readonly property string letter: roll.text.charAt(index)
             sourceComponent: Theme.liquid ? melting : rolling
-            Component { id: rolling; RollingDigit { text: cell.letter; font: roll.font; color: roll.color } }
+            Component { id: rolling; RollingDigit { text: cell.letter; font: roll.font; color: roll.color; still: roll.still } }
             Component { id: melting; Morph { text: cell.letter; font: roll.font; color: roll.color } }
         }
     }

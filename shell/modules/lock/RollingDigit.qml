@@ -13,6 +13,7 @@ Item {
     property string text: ""
     property font font
     property color color: Theme.text
+    property bool still: false          // it only steps
 
     // How far a glyph travels on a change
     readonly property real rise: font.pixelSize * 0.22
@@ -39,7 +40,7 @@ Item {
     }
 
     onTextChanged: {
-        if (_prev === "" || _prev === text) { _prev = text; return; }
+        if (_prev === "" || _prev === text || still) { _prev = text; return; }
         outgoing.text = _prev;
         _prev = text;
         roll.restart();

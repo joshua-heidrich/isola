@@ -188,7 +188,15 @@ Plate {
                     elide: Text.ElideRight
                     font { family: Theme.font; pixelSize: Theme.fontCaption }
                 }
+                RollingText {
+                    visible: Theme.milk
+                    text: visible ? Math.round(lp.vol * 100) + "%" : ""
+                    still: slider.pressed && slider.travelled
+                    color: labels.accented ? Theme.accentFg : Theme.textDim
+                    font { family: Theme.font; pixelSize: Theme.islandFontSize - 2; bold: true }
+                }
                 Text {
+                    visible: !Theme.milk
                     text: Math.round(lp.vol * 100) + "%"
                     color: labels.accented ? Theme.accentFg : Theme.textDim
                     Behavior on color { ColorAnimation { duration: Theme.animBase; easing.type: Easing.OutCubic } }
@@ -211,8 +219,9 @@ Plate {
         anchors.fill: parent
         anchors.leftMargin: 44
         anchors.rightMargin: Theme.liquid ? parent.width - thread.x - thread.width - 24 : 0   // the mute icon stays clickable
-        onPressed: ev => lp.setFromX(44 + ev.x)
-        onPositionChanged: ev => { if (pressed) lp.setFromX(44 + ev.x); }
+        property bool travelled: false      // it is dragged, not just clicked
+        onPressed: ev => { travelled = false; lp.setFromX(44 + ev.x); }
+        onPositionChanged: ev => { if (pressed) { travelled = true; lp.setFromX(44 + ev.x); } }
     }
     // Declared after the slider area: wins the clicks in the chevron zone
     MouseArea {

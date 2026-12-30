@@ -6,6 +6,7 @@ import QtQuick
 import QtQuick.Layouts
 import "../../theme"
 import ".."
+import "../quicksettings"
 
 Item {
     id: tile
@@ -21,6 +22,7 @@ Item {
     property int unitBase: 1
     property int capacity: 120
     property bool on: false
+    property Passage way: null          // milk: the piece of clear glass that all of them share
     property real alarm: 0              // how bad it is, as in Theme.level()
     // Clear of the panel's edge, as far as the tiles are from each other
     property real gutter: 12
@@ -39,8 +41,9 @@ Item {
         scale: press.pressed ? 0.97 : 1
         Behavior on scale { Spring { kind: "press" } }
         radius: tile.radius
-        color: tile.on ? Theme.fill : Theme.card
+        color: tile.on && !tile.way ? Theme.fill : Theme.card
         Behavior on color { ColorAnimation { duration: Theme.animBase; easing.type: Easing.OutCubic } }
+        Passing { way: tile.way; origin: tile.y }
         HoverGlow { active: press.containsMouse; watch: press; onAccent: tile.on }
     }
     // Light for the tiles that are not on the tab
@@ -66,12 +69,21 @@ Item {
             anchors.topMargin: Math.max(6, Math.min(22, (tile.height - words.implicitHeight) / 2))
             spacing: 2
             Eyebrow { text: tile.label; accent: tile.on && !Theme.milk; color: Theme.milk ? tile.inkDim : accent ? Theme.accent : Theme.textDim; font.pixelSize: 12; font.letterSpacing: 2.5 }
+            RollingText {
+                Layout.topMargin: 4
+                visible: Theme.milk
+                text: visible ? tile.value : ""
+                still: !Theme.glide
+                color: tile.on ? tile.ink : Theme.reading(tile.alarm, tile.ink)
+                font { family: Theme.headFont; pixelSize: 42; weight: Font.ExtraBold }
+            }
             BigText {
                 Layout.topMargin: 4
+                visible: !Theme.milk
                 text: tile.value
-                font { pixelSize: Theme.liquid ? 46 : Theme.milk ? 42 : 32; weight: Theme.milk ? Font.ExtraBold : Font.Bold }
-                color: Theme.milk ? tile.on ? tile.ink : Theme.reading(tile.alarm, tile.ink) : tile.on ? (Theme.liquid ? Theme.accent : Theme.text) : Theme.liquid ? Theme.text : Theme.veil(Theme.text, 0.82)
-                Behavior on color { enabled: !Theme.milk; ColorAnimation { duration: Theme.animBase; easing.type: Easing.OutCubic } }
+                font.pixelSize: Theme.liquid ? 46 : 32
+                color: tile.on ? (Theme.liquid ? Theme.accent : Theme.text) : Theme.liquid ? Theme.text : Theme.veil(Theme.text, 0.82)
+                Behavior on color { ColorAnimation { duration: Theme.animBase; easing.type: Easing.OutCubic } }
             }
             DimText { text: tile.detail; color: tile.inkDim; Layout.fillWidth: true }
         }

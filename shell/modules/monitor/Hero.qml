@@ -29,12 +29,20 @@ ColumnLayout {
     spacing: 0
 
     Eyebrow { text: hero.eyebrow; accent: true; Layout.fillWidth: true; elide: Text.ElideRight }
+    RollingText {
+        Layout.topMargin: 6
+        visible: Theme.milk
+        text: visible ? hero.value : ""
+        still: !Theme.glide
+        color: Theme.reading(hero.alarm, Theme.text)
+        font { family: Theme.headFont; pixelSize: 80; weight: Font.ExtraBold }
+    }
     BigText {
         Layout.fillWidth: true
         Layout.topMargin: 6
+        visible: !Theme.milk
         text: hero.value
-        font { pixelSize: Theme.milk ? 80 : 64; weight: Theme.milk ? Font.ExtraBold : Font.Bold }
-        color: Theme.reading(hero.alarm, Theme.text)
+        font.pixelSize: 64
         fontSizeMode: Text.HorizontalFit
         minimumPixelSize: 36
     }
