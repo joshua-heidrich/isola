@@ -22,9 +22,9 @@ u1i=G("glUniform1i",None,I,I); u1=G("glUniform1f",None,I,F); u2=G("glUniform2f",
 gf=G("glGenFramebuffers",None,I,V); bf=G("glBindFramebuffer",None,U,U); ft=G("glFramebufferTexture2D",None,U,U,U,U,I); vp=G("glViewport",None,I,I,I,I); da=G("glDrawArrays",None,U,I,I); rp=G("glReadPixels",None,I,I,I,I,U,U,V); err=G("glGetError",U); db=G("glDrawBuffers",None,I,V)
 VERT="""#version 300 es
 out vec2 v_texcoord;
-flat out highp float faded; flat out highp vec4 way;
+flat out highp float faded; flat out highp vec4 way; flat out highp vec2 caller;
 void main(){ vec2 p=vec2(gl_VertexID&1,gl_VertexID>>1); v_texcoord=p; gl_Position=vec4(p*2.0-1.0,0.0,1.0);
-faded=1.0; way=vec4(1.0,1.0,1.0,0.0);
+faded=1.0; caller=vec2(0.5); way=vec4(1.0,1.0,1.0,0.0);
 }"""
 def sh(kind,text):
     s=mk(kind); b=C.c_char_p(text.encode()); src(s,1,C.byref(b),None); comp(s); k=I(); iv(s,0x8B81,C.byref(k))
