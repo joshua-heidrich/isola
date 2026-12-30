@@ -137,6 +137,21 @@ three steps and no more: island, chip, type. Nothing is painted on.
   empty sky, so they look at the best part of the wallpaper, where light, dark and
   color change most (`light.frag` finds it), and show it much smaller than it is.
 - The tone of a pane is limited, so that type on it reads on every wallpaper.
+- The color of type says what kind it is, by what little it lacks to white: a figure,
+  a headline (one slow run of the wallpaper's light along the line), a headline that
+  leans toward a color (`Theme.lean()`), or type on a dyed chip (`Theme.onDye`, dark
+  ink; use it for everything that stands on `Theme.dye()`).
+- A chip on a chip is told from a dyed one by its density alone (0.643). A chip that
+  is chosen but has no color takes `Theme.chosen`; do not invent densities of your
+  own, type on them is misread. A third chip on a lit one is one too many.
+- What covers the screen is a sheet (`ModalSheet`): its tone is the wallpaper's hue
+  with one soft glow, no window shows through. It fades as one layer. Quick settings
+  are such a sheet here (`ControlSheet`), and keep their panel on every other surface.
+- A large draw comes in two passes: `BARE` draws what is only pane, chip or picture
+  and marks it in the stencil, the full shader does the rest. Whatever keeps a pixel
+  from being recognized as bare makes a sheet three times as expensive.
+- In HDR the drawing is first brought back to the eight bits the shell painted, the
+  black that Hyprland lifts included (`FILM`, mode 7).
 
 #### Scenes
 
@@ -425,7 +440,8 @@ at the lower edge (`EdgeFade.qml`).
   against fast.com (`network-speedtest.sh`); at rest the cards show the best
   second and the average.
 - `Super+K` — keyboard shortcut sheet (fullscreen modal, searchable; also the
-  keyboard icon in the tools pill). It is generated
+  keyboard icon in the tools pill), as a keyboard in the layout of the real device
+  or as a list. It is generated
   from the `section()`/`bind()` lines in `config/hypr/hyprland.lua` by
   `keybindings-list.py`; every bind carries its sheet label.
 - `Super+Space` — app launcher (Dynamic Island, also `ai <question>`)
