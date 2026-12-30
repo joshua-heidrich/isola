@@ -1,0 +1,152 @@
+--- a/Makefile
++++ b/Makefile
+@@ -27,10 +27,10 @@
+ endif
+ 
+ TARGET = hyprglass.so
+-SOURCES = src/main.cpp src/LoadGuard.cpp src/GlassDecoration.cpp src/GlassPassElement.cpp src/GlassRenderer.cpp src/GlassLayerSurface.cpp src/GlassLayerPassElement.cpp src/GlassLayerCompositeElement.cpp src/BackgroundDamageObserver.cpp src/PluginConfig.cpp src/ShaderManager.cpp src/Diagnostics.cpp src/GlassSubsurfaceState.cpp src/GlassSubsurfacePassElement.cpp src/GlassSubsurfaceCompositeElement.cpp src/ItemHints.cpp src/MemfdLoad.cpp src/GlassSnapshotElement.cpp src/Frost.cpp src/Contour.cpp src/GeometryEvents.cpp src/SurfaceContrast.cpp src/ContrastMeter.cpp src/liquid/Liquid.cpp src/liquid/Kit.cpp src/liquid/Milk.cpp src/liquid/Terminal.cpp
++SOURCES = src/main.cpp src/LoadGuard.cpp src/GlassDecoration.cpp src/GlassPassElement.cpp src/GlassRenderer.cpp src/GlassLayerSurface.cpp src/GlassLayerPassElement.cpp src/GlassLayerCompositeElement.cpp src/BackgroundDamageObserver.cpp src/PluginConfig.cpp src/ShaderManager.cpp src/Diagnostics.cpp src/GlassSubsurfaceState.cpp src/GlassSubsurfacePassElement.cpp src/GlassSubsurfaceCompositeElement.cpp src/ItemHints.cpp src/MemfdLoad.cpp src/GlassSnapshotElement.cpp src/Frost.cpp src/Contour.cpp src/GeometryEvents.cpp src/SurfaceContrast.cpp src/ContrastMeter.cpp src/liquid/Liquid.cpp src/liquid/Kit.cpp src/liquid/Milk.cpp src/liquid/Terminal.cpp src/liquid/Crystal.cpp
+ OBJ = $(SOURCES:.cpp=.o)
+ HEADERS = $(wildcard src/*.hpp src/liquid/*.hpp)
+-LIQUID_SHADERS = src/liquid/pyramid.frag.inc src/liquid/material.frag.inc src/liquid/field.frag.inc src/liquid/matter.frag.inc src/liquid/air.frag.inc src/liquid/milk.frag.inc src/liquid/light.frag.inc src/liquid/terminal.frag.inc
++LIQUID_SHADERS = src/liquid/pyramid.frag.inc src/liquid/material.frag.inc src/liquid/field.frag.inc src/liquid/matter.frag.inc src/liquid/air.frag.inc src/liquid/milk.frag.inc src/liquid/light.frag.inc src/liquid/terminal.frag.inc src/liquid/crystal.frag.inc
+ 
+ # ── hyprglass_item_v1 protocol helper ────────────────────────────────────────
+ # Built as its own shared library and embedded (via ItemHelperBlob.S) inside
+@@ -52,13 +52,18 @@
+ 
+ ITEM_HELPER_BLOB_OBJ = src/ItemHelperBlob.o
+ 
++# isola_material_v1, embedded in the same way
++MATERIAL        = src/liquid/isola-material-v1
++MATERIAL_SO     = src/liquid/material-helper.so
++MATERIAL_BLOB   = src/liquid/material-helper-blob.o
++
+ all: $(TARGET)
+ 
+ # The liquid glass shaders, as string literals
+ %.frag.inc: %.frag
+ 	@{ printf 'R"GLSL('; cat $<; printf ')GLSL"'; } > $@
+ 
+-src/liquid/Liquid.o src/liquid/Milk.o: $(LIQUID_SHADERS)
++src/liquid/Liquid.o src/liquid/Milk.o src/liquid/Crystal.o: $(LIQUID_SHADERS)
+ 
+ %.o : %.cpp $(HEADERS)
+ 	@echo "[$(CXX)] $<"
+@@ -90,9 +95,22 @@
+ 	@echo "[as] $<"
+ 	@$(CC) -c $< -o $@
+ 
+-$(TARGET): $(OBJ) $(ITEM_HELPER_BLOB_OBJ)
++$(MATERIAL)-server-protocol.h: $(MATERIAL).xml
++	@$(WAYLAND_SCANNER) server-header $< $@
++
++$(MATERIAL)-protocol.c: $(MATERIAL).xml
++	@$(WAYLAND_SCANNER) private-code $< $@
++
++$(MATERIAL_SO): src/liquid/material-helper.c src/liquid/material-helper.h $(MATERIAL)-server-protocol.h $(MATERIAL)-protocol.c
++	@echo "[$(CC)] $@"
++	@$(CC) -shared -fPIC -O2 -std=c11 -Wall -Wextra -Wl,-z,noexecstack $(WAYLAND_SERVER_CFLAGS) -Isrc/liquid $< $(MATERIAL)-protocol.c -o $@ $(WAYLAND_SERVER_LIBS)
++
++$(MATERIAL_BLOB): src/liquid/material-helper-blob.S $(MATERIAL_SO)
++	@$(CC) -c $< -o $@
++
++$(TARGET): $(OBJ) $(ITEM_HELPER_BLOB_OBJ) $(MATERIAL_BLOB)
+ 	@echo "Linking $(TARGET)..."
+-	@$(CXX) $(LDFLAGS) $(OBJ) $(ITEM_HELPER_BLOB_OBJ) -o $@ $(LIBS)
++	@$(CXX) $(LDFLAGS) $(OBJ) $(ITEM_HELPER_BLOB_OBJ) $(MATERIAL_BLOB) -o $@ $(LIBS)
+ 	@echo "Done!"
+ 
+ # ── tests (no Hyprland needed) ───────────────────────────────────────────────
+--- a/src/main.cpp
++++ b/src/main.cpp
+@@ -11,6 +11,7 @@
+ #include "GlassSubsurfacePassElement.hpp"
+ #include "GlassSubsurfaceState.hpp"
+ #include "Globals.hpp"
++#include "liquid/Crystal.hpp"
+ #include "liquid/Terminal.hpp"
+ #include "Hash.hpp"
+ #include "ItemHints.hpp"
+@@ -77,6 +78,7 @@
+     g_pGlobalState->backgroundSnapshots.erase(monitor->m_id);
+     Liquid::Milk::forget(monitor->m_id);
+     Liquid::Terminal::forget(monitor->m_id);
++    Liquid::Crystal::forget(monitor->m_id);
+ }
+ 
+ // A transform, scale or mode change on a live monitor leaves boxes that read as unchanged
+@@ -703,6 +705,12 @@
+         }
+     }
+ 
++    // A window that hands over a material
++    if (auto crystal = Liquid::Crystal::replace(el)) {
++        callOriginalRenderPassAdd(pass, std::move(crystal));
++        return;
++    }
++
+     // A terminal in milk glass is drawn by an element of its own, from the same buffer
+     if (auto terminal = Liquid::Terminal::replace(el)) {
+         callOriginalRenderPassAdd(pass, std::move(terminal));
+@@ -1061,6 +1069,7 @@
+         commitPendingPresets();
+         commitPendingLayers(); // apply hg.layer() entries
+         validateConfig();
++        Liquid::Crystal::refresh();
+         // a layer namespace or mask mode that no longer asks for contour keeps no field
+         releaseContourFields(false);
+         // config values are only final here: Hyprland reloads the config after PLUGIN_INIT returns
+@@ -1152,6 +1161,7 @@
+     // Last: a PLUGIN_INIT that throws is unloaded without PLUGIN_EXIT, which
+     // would leave the persistent helper calling back into this library.
+     ItemHints::init();
++    Liquid::Crystal::init();
+ 
+     return {std::string(PLUGIN_NAME), std::string(PLUGIN_DESCRIPTION), std::string(PLUGIN_AUTHOR), std::string(PLUGIN_VERSION)};
+ }
+@@ -1167,6 +1177,7 @@
+     // Withdraws the global and clears every callback into this plugin before
+     // anything else runs, since the helper library itself is never unloaded.
+     ItemHints::exit();
++    Liquid::Crystal::exit();
+ 
+     g_pGlobalState->listeners.clear();
+     BackgroundDamageObserver::setEnabled(false);
+--- a/src/GlassDecoration.cpp
++++ b/src/GlassDecoration.cpp
+@@ -10,6 +10,7 @@
+ #include "RenderGuards.hpp"
+ #include "WindowGeometry.hpp"
+ #include "WorkspaceAnimation.hpp"
++#include "liquid/Crystal.hpp"
+ #include "liquid/Terminal.hpp"
+ 
+ #include <algorithm>
+@@ -354,7 +355,7 @@
+     }
+ 
+     // A terminal in milk brings its own pane
+-    if (Liquid::Terminal::takes(m_window.lock()))
++    if (Liquid::Crystal::takes(m_window.lock()) || Liquid::Terminal::takes(m_window.lock()))
+         return;
+ 
+     // A foreign render must not queue a pass element at all: it would sample its own
+--- a/src/ShaderManager.cpp
++++ b/src/ShaderManager.cpp
+@@ -1,6 +1,7 @@
+ #include "ShaderManager.hpp"
+ #include "Globals.hpp"
+ #include "Shaders.hpp"
++#include "liquid/Crystal.hpp"
+ #include "liquid/Liquid.hpp"
+ 
+ #include <GLES3/gl32.h>
+@@ -260,6 +261,7 @@
+ 
+ void CShaderManager::destroy() noexcept {
+     Liquid::destroy();
++    Liquid::Crystal::destroy();
+     m_defaultGlass.shader->destroy();
+     m_defaultGlass.uniforms = {};
+     for (auto& [features, variant] : m_glassVariants)

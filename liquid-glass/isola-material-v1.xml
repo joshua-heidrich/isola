@@ -1,0 +1,76 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<protocol name="isola_material_v1">
+  <copyright>
+    MIT License, see LICENSE
+  </copyright>
+
+  <description summary="windows that hand over a material instead of a picture">
+    A terminal knows of every pixel what it is: a letter or its ground, the default color or
+    one that means something. With this protocol it hands that to the compositor, which knows
+    what a client never learns: where the window is and what lies behind it. The compositor
+    gives every pixel its light, in the frame it shows, wherever the window has just moved to.
+
+    Such a buffer has the DRM format ABGR16161616, and that is the only sign: any other buffer
+    of the same surface is an ordinary picture. Every channel holds two bytes. The high ones
+    are the type: red, green, blue and how much of it covers the pixel. The low ones are the
+    ground: red, green, blue and the class, which says what the two are:
+
+      bits 0-1  the type: 0 the default color or a gray, 1 a color, 2 a picture, 3 the empty part of a meter
+      bit  2    dim
+      bit  3    bold
+      bit  4    an area, large enough to look through
+      bits 5-7  the ground: 0 the bare pane, 1 a color, 2 the default color (reverse video),
+                3 the selection, 4 a gray, 5 the cursor, 6 the bare pane with the rounded end of
+                another ground over it: then the high bytes are that ground, and bits 0-2 say
+                which one, 7 what was searched for
+  </description>
+
+  <interface name="isola_material_manager_v1" version="1">
+    <request name="destroy" type="destructor"/>
+
+    <request name="get_material">
+      <description summary="this surface may show material">
+        One for each surface. The object says at once, and again whenever that changes, whether
+        such buffers are drawn.
+      </description>
+      <arg name="id" type="new_id" interface="isola_material_v1"/>
+      <arg name="surface" type="object" interface="wl_surface"/>
+    </request>
+
+    <event name="finished">
+      <description summary="there will be no more of it">
+        The compositor stops drawing material. The objects stay valid and do nothing.
+      </description>
+    </event>
+
+    <enum name="error">
+      <entry name="exists" value="0" summary="the surface has one already"/>
+    </enum>
+  </interface>
+
+  <interface name="isola_material_v1" version="1">
+    <request name="destroy" type="destructor"/>
+
+    <request name="set_look">
+      <description summary="how strong, how thin">
+        Takes effect with the next commit of the surface.
+      </description>
+      <arg name="strength" type="fixed" summary="how much of the picture the type carries: 0 none, 1 as designed, up to 2"/>
+      <arg name="thinness" type="fixed" summary="how much of it the wall lets through: 0 to 1"/>
+      <arg name="scheme" type="uint" enum="scheme"/>
+      <arg name="text" type="uint" summary="the default color of the type, 0xRRGGBB"/>
+    </request>
+
+    <enum name="scheme">
+      <entry name="dark" value="0"/>
+      <entry name="light" value="1"/>
+    </enum>
+
+    <event name="drawn">
+      <description summary="whether material is drawn">
+        1: the compositor draws it. 0: it does not, and the client has to paint pictures.
+      </description>
+      <arg name="yes" type="uint"/>
+    </event>
+  </interface>
+</protocol>
