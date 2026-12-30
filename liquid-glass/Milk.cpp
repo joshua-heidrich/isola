@@ -29,7 +29,7 @@ const char* const LIGHT_FRAG =
 #include "light.frag.inc"
     ;
 
-SProgram g_milk, g_film, g_light;
+SProgram g_milk, g_film, g_tone, g_light;
 
 struct SWall {
     SWallpaper picture;
@@ -42,7 +42,7 @@ std::unordered_map<MONITORID, SWall> g_walls;
 std::array<SP<Render::IFramebuffer>, 2> g_between; // of soften(), of no use after it
 
 bool                                      compileAll() {
-    return compile(g_milk, MILK_FRAG, nullptr) && compile(g_film, MILK_FRAG, "FILM") && compile(g_light, LIGHT_FRAG, nullptr);
+    return compile(g_milk, MILK_FRAG, nullptr) && compile(g_film, MILK_FRAG, "FILM") && compile(g_tone, MILK_FRAG, "TONE") && compile(g_light, LIGHT_FRAG, nullptr);
 }
 
 // Framebuffer px -> UV of what was sampled: offset, scale
@@ -51,14 +51,15 @@ std::array<float, 4> mapOf(const GlassRenderer::SSampleMap& map) {
 }
 
 // The small passes, only around what changed
-bool film(Render::CRenderContext& ctx, const SDraw& data, const CRegion& damage, float scale, float white) {
+bool film(Render::CRenderContext& ctx, const SDraw& data, const CRegion& damage, float scale, float light, float white) {
     auto&     f = data.film;
     const int w = static_cast<int>(data.box.w), h = static_cast<int>(data.box.h);
     const auto at = [](int size, int by) { return std::max((size + by - 1) / by, 1); };
     const bool fresh = f.box != data.box || !f.quarter;
     if (!allocate(f.quarter, at(w, 4), at(h, 4), DRM_FORMAT_ABGR8888) || !allocate(f.eighth, at(w, 8), at(h, 8), DRM_FORMAT_ABGR8888) ||
         !allocate(f.between, at(w, 16), at(h, 16), DRM_FORMAT_ABGR16161616F) || !allocate(f.far, at(w, 16), at(h, 16), DRM_FORMAT_ABGR16161616F) ||
-        !allocate(f.middle, at(w, 16), at(h, 16), DRM_FORMAT_ABGR16161616F))
+        !allocate(f.middle, at(w, 16), at(h, 16), DRM_FORMAT_ABGR16161616F) || !allocate(f.pane, at(w, 8), at(h, 8), DRM_FORMAT_ABGR16161616F) ||
+        !allocate(f.chip, at(w, 8), at(h, 8), DRM_FORMAT_ABGR16161616F))
         return false;
     f.box = data.box;
 
@@ -76,18 +77,24 @@ bool film(Render::CRenderContext& ctx, const SDraw& data, const CRegion& damage,
     glUniform1f(g_film.at("reach"), 13.0f * scale);
     glBindVertexArray(shader->getUniformLocation(SHADER_SHADER_VAO));
 
-    const auto pass = [&](int mode, const SP<Render::IFramebuffer>& from, const SP<Render::IFramebuffer>& to, int cell, double grow) {
+    const auto into = [&](const SP<Render::IFramebuffer>& to) {
         g_pHyprOpenGL->setViewport(0, 0, static_cast<int>(to->m_size.x), static_cast<int>(to->m_size.y));
         g_pHyprOpenGL->bindFramebuffer(GL_FRAMEBUFFER, fbId(to));
-        bindTexture(0, from->getTexture());
-        glUniform1i(g_film.at("mode"), mode);
-        glUniform2f(g_film.at("texel"), 1.0f / from->m_size.x, 1.0f / from->m_size.y);
-        glUniform2f(g_film.at("uvScale"), to->m_size.x * cell / from->m_size.x, to->m_size.y * cell / from->m_size.y);
+    };
+    const auto fill = [&](int cell, double grow) {
         region.copy().expand(grow).intersect(CBox{0, 0, data.box.w, data.box.h}).forEachRect([&](const auto& r) {
             const double x = std::floor(static_cast<double>(r.x1) / cell), y = std::floor(static_cast<double>(r.y1) / cell);
             g_pHyprOpenGL->scissor(ctx, CBox(x, y, std::ceil(static_cast<double>(r.x2) / cell) - x, std::ceil(static_cast<double>(r.y2) / cell) - y), false);
             glDrawArrays(GL_TRIANGLE_STRIP, 0, 4);
         });
+    };
+    const auto pass = [&](int mode, const SP<Render::IFramebuffer>& from, const SP<Render::IFramebuffer>& to, int cell, double grow) {
+        into(to);
+        bindTexture(0, from->getTexture());
+        glUniform1i(g_film.at("mode"), mode);
+        glUniform2f(g_film.at("texel"), 1.0f / from->m_size.x, 1.0f / from->m_size.y);
+        glUniform2f(g_film.at("uvScale"), to->m_size.x * cell / from->m_size.x, to->m_size.y * cell / from->m_size.y);
+        fill(cell, grow);
     };
     // The box starts at the framebuffer's corner or the drawing is read from there on
     glUniform2f(g_film.at("uvOffset"), data.box.x / data.drawn->m_size.x, data.box.y / data.drawn->m_size.y);
@@ -96,6 +103,28 @@ bool film(Render::CRenderContext& ctx, const SDraw& data, const CRegion& damage,
     pass(2, f.eighth, f.between, 16, 32);
     pass(3, f.between, f.far, 16, 64);
     pass(4, f.far, f.middle, 16, 64);
+
+    shader = g_pHyprOpenGL->useShader(g_tone.shader);
+    shader->setUniformMatrix3fv(SHADER_PROJ, 1, GL_FALSE, FULLSCREEN);
+    glUniform1i(g_tone.at("wallDeep"), 0);
+    glUniform1i(g_tone.at("liveDeep"), 1);
+    glUniform1i(g_tone.at("lightTex"), 2);
+    glUniform2f(g_tone.at("sizePx"), data.box.w, data.box.h);
+    glUniform2f(g_tone.at("origin"), data.box.x, data.box.y);
+    glUniform4fv(g_tone.at("wallMap"), 1, mapOf(data.wall.map).data());
+    glUniform4fv(g_tone.at("liveMap"), 1, mapOf(data.live ? data.liveMap : data.wall.map).data());
+    glUniform2f(g_tone.at("live"), data.live ? data.liveFrom : -1.0f, 56.0f * scale);
+    glUniform1f(g_tone.at("light"), light);
+    glUniform1f(g_tone.at("white"), white);
+    glBindVertexArray(shader->getUniformLocation(SHADER_SHADER_VAO));
+    for (int chip = 0; chip < 2; chip++) {
+        into(chip ? f.chip : f.pane);
+        bindTexture(0, data.wall.deep->getTexture());
+        bindTexture(1, (data.live ? data.live : data.wall.deep)->getTexture());
+        bindTexture(2, data.wall.light->getTexture());
+        glUniform1f(g_tone.at("chip"), static_cast<float>(chip));
+        fill(8, 16);
+    }
 
     g_pHyprOpenGL->scissor(ctx, nullptr);
     glBindVertexArray(0);
@@ -329,7 +358,7 @@ bool draw(Render::CRenderContext& ctx, const SDraw& data, const SResolveContext&
         return true;
     const float scale = monitor->m_scale > 0.0f ? monitor->m_scale : 1.0f;
     const float white = linearWhite(ctx);
-    if (!film(ctx, data, damage, scale, white))
+    if (!film(ctx, data, damage, scale, settings.isDark ? 0.0f : 1.0f, white))
         return false;
 
     g_pHyprOpenGL->bindFramebuffer(GL_FRAMEBUFFER, fbId(data.target));
@@ -346,11 +375,10 @@ bool draw(Render::CRenderContext& ctx, const SDraw& data, const SResolveContext&
         bindTexture(unit, from->getTexture(), filter);
         glUniform1i(at(name), unit++);
     };
-    const auto& deep = data.wall.deep;
     bind("drawnTex", data.drawn);
     bind("wallTex", data.wall.sharp, GL_LINEAR_MIPMAP_LINEAR);
-    bind("wallDeep", deep);
-    bind("liveDeep", data.live ? data.live : deep);
+    bind("paneTex", data.film.pane);
+    bind("chipTex", data.film.chip);
     bind("lightTex", data.wall.light);
     bind("filmTex", data.film.quarter);
     bind("farTex", data.film.far);
@@ -360,9 +388,6 @@ bool draw(Render::CRenderContext& ctx, const SDraw& data, const SResolveContext&
     glUniform2f(at("sizePx"), data.box.w, data.box.h);
     glUniform2f(at("origin"), data.box.x, data.box.y);
     glUniform2f(at("frame"), data.drawn->m_size.x, data.drawn->m_size.y);
-    glUniform4fv(at("wallMap"), 1, mapOf(data.wall.map).data());
-    glUniform4fv(at("liveMap"), 1, mapOf(data.live ? data.liveMap : data.wall.map).data());
-    glUniform2f(at("live"), data.live ? data.liveFrom : -1.0f, 56.0f * scale);
     glUniform1f(at("scale"), scale);
     glUniform1f(at("fade"), std::max(data.alpha, 0.01f));
     glUniform1f(at("light"), settings.isDark ? 0.0f : 1.0f);
@@ -383,7 +408,7 @@ bool draw(Render::CRenderContext& ctx, const SDraw& data, const SResolveContext&
 }
 
 void destroy() {
-    for (auto* program : {&g_milk, &g_film, &g_light}) {
+    for (auto* program : {&g_milk, &g_film, &g_tone, &g_light}) {
         if (program->shader)
             program->shader->destroy();
         *program = {};

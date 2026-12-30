@@ -50,10 +50,12 @@ void soften(Render::CRenderContext& ctx, const SPyramid& pyramid, SP<Render::IFr
 // few boxes and not a new one in every frame
 [[nodiscard]] CBox sampleBox(PHLMONITOR monitor, const CBox& behind);
 
-// Where the panes of a layer end and its figures have their middle, at a fraction of its size
+// Where the panes of a layer end, its figures have their middle, and what color a pane and a
+// chip have, at a fraction of its size
 struct SFilm {
     SP<Render::IFramebuffer> quarter, eighth;
     SP<Render::IFramebuffer> between, far, middle; // 1/16
+    SP<Render::IFramebuffer> pane, chip;           // 1/8
     CBox                     box;
 };
 

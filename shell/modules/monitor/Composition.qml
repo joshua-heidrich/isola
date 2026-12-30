@@ -52,7 +52,7 @@ ColumnLayout {
                     width: Math.max(0, (bar.width - comp.gap * (comp.parts.length - 1)) * share)
                     height: bar.height
                     color: comp.tint(modelData)
-                    Behavior on width { NumberAnimation { duration: 600; easing.type: Easing.OutCubic } }
+                    Behavior on width { NumberAnimation { duration: Theme.milk ? 280 : 600; easing.type: Easing.OutCubic } }
                 }
             }
         }

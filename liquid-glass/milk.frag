@@ -49,6 +49,19 @@ vec4 painted(vec2 uv) {
     return min(d / fade, 1.0);
 }
 
+float lum(vec3 c) { return dot(pow(max(c, 0.0), vec3(2.2)), LUMA); }
+
+// Back into the cube along its own gray, so a color never clips to another hue
+vec3 fit(vec3 c) {
+    float y = clamp(dot(c, LUMA), 0.0, 1.0);
+    vec3  d = c - y;
+    float over = max(peak(d) / max(1.0 - y, 1e-3), peak(-d) / max(y, 1e-3));
+    return y + d / max(over, 1.0);
+}
+
+// White has to stand out on a pane, whatever is behind
+vec3 calm(vec3 c, float light) { return light < 0.5 ? c * pow(min(1.0, 0.152 / max(lum(c), 1e-4)), 1.0 / 2.2) : c; }
+
 struct Code { float pane, chip, dyed, type, picture; };
 
 Code read(vec4 d) {
@@ -132,36 +145,62 @@ void main() {
     }
 }
 
+#elif defined(TONE)
+
+// The color of a pane without anything on it, and in alpha how bright it is behind it.
+// All of it is soft, so it is worked out at 1/8 and only read where a pane is drawn
+uniform sampler2D wallDeep;  // the wallpaper, blurred
+uniform sampler2D liveDeep;  // what is really behind, windows and all, blurred
+uniform sampler2D lightTex;
+uniform vec2  sizePx, origin;   // the drawn box, and where it lies in the framebuffer, px
+uniform vec4  wallMap, liveMap; // framebuffer px -> their UV: offset, scale
+uniform vec2  live;          // from this y on (box px) windows count, and how softly that begins. x < 0: nowhere
+uniform float light;         // the scheme
+uniform float chip;          // 0: a pane, 1: a chip on it
+
+void main() {
+    vec2 px = v_texcoord * sizePx, at = px + origin;
+    vec3 mean   = texelFetch(lightTex, ivec2(1, 0), 0).rgb;
+    vec3 behind = decode(texture(wallDeep, at * wallMap.zw + wallMap.xy).rgb);
+    float to = 0.0;
+    if (live.x >= 0.0) {
+        to = smoothstep(live.x, live.x + live.y, px.y);
+        if (to > 0.0) behind = mix(behind, decode(texture(liveDeep, at * liveMap.zw + liveMap.xy).rgb), to);
+    }
+    behind = min(mix(behind, mean, 0.14), 1.0);
+    float y = dot(behind, LUMA);
+    vec3  own = behind - y;
+    // Dimmed, a white cloud would turn to mud: what has little color of its own takes that of the whole
+    float ym  = max(dot(mean, LUMA), 0.02);
+    own = mix(own, (mean - ym) * y / ym, 0.75 * (1.0 - 0.7 * to) * smoothstep(0.30, 0.06, (peak(own) + peak(-own)) / max(y, 0.05)));
+    vec3  milk;
+    if (light > 0.5) {
+        float tone = mix(0.80 + 0.13 * y, 0.955, 0.70 * chip);
+        milk = tone + own * mix(0.50, 0.34, chip);
+    } else {
+        float tone = 0.165 + 0.215 * pow(y, 0.8) + 0.066 * chip;
+        milk = tone + own * min(1.25 * tone / max(y, 0.06), 1.7);
+    }
+    fragColor = vec4(calm(fit(milk), light), y);
+}
+
 #else
 
 uniform sampler2D wallTex;   // the wallpaper in focus, with its mipmaps
-uniform sampler2D wallDeep;  // and blurred
-uniform sampler2D liveDeep;  // what is really behind, windows and all, blurred
+uniform sampler2D paneTex, chipTex; // the color of a pane and of a chip (TONE)
 uniform sampler2D lightTex;  // x 0: where the wallpaper is brightest and how much; x 1: its mean
 uniform sampler2D filmTex, farTex, middleTex;  // type, pane, chip at 1/4 and 1/16; mode 4
 
 uniform vec2  sizePx;        // the drawn box
 uniform vec2  origin;        // and where it lies in the framebuffer, px
 uniform vec2  frame;         // the framebuffer
-uniform vec4  wallMap, liveMap; // framebuffer px -> their UV: offset, scale
-uniform vec2  live;          // from this y on (box px) windows count, and how softly that begins. x < 0: nowhere
 uniform float scale;
 uniform float light;         // the scheme
-
-float lum(vec3 c) { return dot(pow(max(c, 0.0), vec3(2.2)), LUMA); }
 
 float hash(vec2 p) {
     vec3 q = fract(vec3(p.xyx) * 0.1031);
     q += dot(q, q.yzx + 33.33);
     return fract((q.x + q.y) * q.z);
-}
-
-// Back into the cube along its own gray, so a color never clips to another hue
-vec3 fit(vec3 c) {
-    float y = clamp(dot(c, LUMA), 0.0, 1.0);
-    vec3  d = c - y;
-    float over = max(peak(d) / max(1.0 - y, 1e-3), peak(-d) / max(y, 1e-3));
-    return y + d / max(over, 1.0);
 }
 
 // The hue of a dye at full strength
@@ -190,7 +229,10 @@ void main() {
     vec4 film = texture(filmTex, v_texcoord);
     float thick  = peak(d.rgb);
     // Most of a pane is just that
-    bool  plain  = thick < 0.004 && (abs(d.a - PANE) < 0.008 || abs(d.a - CHIP) < 0.008);
+    // (a chip may be of any strength: then it is the same all around)
+    float own    = clamp((d.a - PANE - 0.004) / (CHIP - PANE - 0.008), 0.0, 1.0);
+    bool  even   = fwidth(d.a) < 0.003 && abs(film.b - own) < 0.02;
+    bool  plain  = thick < 0.004 && (abs(d.a - PANE) < 0.008 || abs(d.a - CHIP) < 0.008 || even && d.a > PANE && d.a < CHIP);
     float fallen = plain ? 0.0 : texture(farTex, v_texcoord - vec2(0.0, 6.0 * scale / sizePx.y)).g;
     if (d.a < 0.004 && fallen < 0.004) { fragColor = fragCopy = vec4(0.0); return; }
 
@@ -242,38 +284,18 @@ void main() {
     float solid = max(c.pane, c.picture);
     if (solid > 0.0 || c.type > 0.0) {
         // ---- milk ----
-        vec3  behind = decode(texture(wallDeep, at * wallMap.zw + wallMap.xy).rgb);
-        float to     = 0.0;
-        if (live.x >= 0.0) {
-            to = smoothstep(live.x, live.x + live.y, px.y);
-            if (to > 0.0) behind = mix(behind, decode(texture(liveDeep, at * liveMap.zw + liveMap.xy).rgb), to);
-        }
-        behind = min(mix(behind, mean, 0.14), 1.0);
-        float y = dot(behind, LUMA);
-        vec3  own = behind - y;
-        // Dimmed, a white cloud would turn to mud: what has little color of its own takes that of the whole
-        float ym  = max(dot(mean, LUMA), 0.02);
-        own = mix(own, (mean - ym) * y / ym, 0.75 * (1.0 - 0.7 * to) * smoothstep(0.30, 0.06, (peak(own) + peak(-own)) / max(y, 0.05)));
-        vec3  milk;
-        if (light > 0.5) {
-            float to = mix(0.80 + 0.13 * y, 0.955, 0.70 * c.chip);
-            milk = to + own * mix(0.50, 0.34, c.chip);
-        } else {
-            float to = 0.165 + 0.215 * pow(y, 0.8) + 0.066 * c.chip;
-            milk = to + own * min(1.25 * to / max(y, 0.06), 1.7);
-        }
+        vec4  tone = texture(paneTex, v_texcoord);
+        vec3  milk = tone.rgb;
+        if (c.chip > 0.0) milk = mix(milk, texture(chipTex, v_texcoord).rgb, c.chip);
         if (c.dyed > 0.0) {
             vec3 on = pure(max(bare.rgb - under.type * TYPE, 0.0) + 1e-4);
-            float to = mix(0.42, 0.72, light) + 0.08 * (y - 0.4);
-            milk = mix(milk, fit(to + (on - dot(on, LUMA)) * mix(0.70, 0.60, light)), 0.92 * c.dyed);
+            float to = mix(0.42, 0.72, light) + 0.08 * (tone.a - 0.4);
+            milk = calm(mix(milk, fit(to + (on - dot(on, LUMA)) * mix(0.70, 0.60, light)), 0.92 * c.dyed), light);
         }
-        milk = fit(milk);
-        // White has to stand out on it, whatever is behind
-        if (light < 0.5) milk *= pow(min(1.0, 0.152 / max(lum(milk), 1e-4)), 1.0 / 2.2);
 
         // ---- the edge ----
         // One hairline, bright where it faces the brightest place of the wallpaper
-        bool rimmed = film.g < 0.985 || film.b > 0.015 && film.b < 0.985;
+        bool rimmed = film.g < 0.985 || film.b > 0.015 && film.b < 0.985 && !(plain && even);
         if (rimmed && c.type < 0.9) {
             float low = 1.0, lowChip = 1.0, chip = max(c.chip, c.dyed);
             vec2  slope = vec2(0.0), slopeChip = vec2(0.0);

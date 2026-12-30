@@ -104,8 +104,8 @@ ColumnLayout {
                                     height: parent.width + (parent.height - parent.width) * thread.v
                                     radius: width / 2
                                     color: Theme.trace(Theme.accent, 0.55 + 0.45 * Math.sqrt(thread.v))
-                                    Behavior on height { NumberAnimation { duration: 700; easing.type: Easing.OutCubic } }
-                                    Behavior on color { ColorAnimation { duration: 700; easing.type: Easing.OutCubic } }
+                                    Behavior on height { NumberAnimation { duration: Theme.milk ? 280 : 700; easing.type: Easing.OutCubic } }
+                                    Behavior on color { ColorAnimation { duration: Theme.milk ? 280 : 700; easing.type: Easing.OutCubic } }
                                 }
                             }
                         }

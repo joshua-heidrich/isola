@@ -22,7 +22,8 @@ Item {
     property int unitBase: 1       // 1024 for byte rates: round KiB/MiB steps
     property int capacity: 120     // samples across the full width
     property int interval: 1000    // ms between samples
-    property bool flow: true
+    // (under milk glass it steps: a sheet that glides without end is drawn without end)
+    property bool flow: !Theme.milk
     property color stroke: Theme.accent
     property real lineWidth: 2.5
 
@@ -33,7 +34,7 @@ Item {
         return maxCap > 0 ? Math.min(maxCap, m) : m;
     }
     property real shownMax: targetMax
-    Behavior on shownMax { NumberAnimation { duration: 500; easing.type: Easing.OutCubic } }
+    Behavior on shownMax { NumberAnimation { duration: Theme.milk ? 280 : 500; easing.type: Easing.OutCubic } }
 
     // Vertical mapping shared with the chart grid: the line stays inside
     readonly property real padTop: lineWidth + 1

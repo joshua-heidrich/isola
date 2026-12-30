@@ -33,6 +33,7 @@ hyprlandPlugins.mkHyprlandPlugin {
     variant() { sed "1a #define $2 1" "src/liquid/$1" | glslangValidator --stdin -S frag; }
     variant material.frag LIQUID_LAYER
     variant milk.frag FILM
+    variant milk.frag TONE
   '';
 
   # Generates the server header of its hyprglass_item_v1 protocol
