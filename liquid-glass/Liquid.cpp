@@ -28,6 +28,9 @@ const char* const PYRAMID_FRAG =
 const char* const FIELD_FRAG =
 #include "field.frag.inc"
     ;
+const char* const AIR_FRAG =
+#include "air.frag.inc"
+    ;
 const char* const MATTER_FRAG =
 #include "matter.frag.inc"
     ;
@@ -35,7 +38,7 @@ const char* const MATERIAL_FRAG =
 #include "material.frag.inc"
     ;
 
-SProgram g_pyramid, g_window, g_layer, g_field, g_matter;
+SProgram g_pyramid, g_window, g_layer, g_field, g_air, g_matter;
 
 bool compileAll() {
     return compile(g_pyramid, PYRAMID_FRAG, nullptr) && compile(g_window, MATERIAL_FRAG, nullptr) && compile(g_layer, MATERIAL_FRAG, "LIQUID_LAYER");
@@ -271,6 +274,7 @@ struct SWork {
     std::array<FB, 3>                     bulk;    // 1/8 .. 1/32
     std::array<FB, 2>                     bulkUp;
     FB                                    middle;  // 1/16
+    std::array<FB, 3>                     air;     // of the whole layer: 3x1, 1/8, 1/4 (air.frag)
 
     CBox        box; // framebuffer px
     CRegion     parts;
@@ -429,6 +433,61 @@ bool solve(Render::CRenderContext& ctx, const SMatterDraw& data, float scale, fl
     return true;
 }
 
+// What the desk gives to all of the layer, before it is drawn
+bool breathe(Render::CRenderContext& ctx, const SMatterDraw& data, const CRegion& damage, const Vector2D& uvOffset, const Vector2D& uvScale, const std::array<float, 4>& valid, float scale,
+             float light, float white) {
+    const int w = static_cast<int>(data.box.w), h = static_cast<int>(data.box.h);
+    if (!allocate(g_work.air[0], 3, 1, DRM_FORMAT_ABGR16161616F) || !allocate(g_work.air[1], (w + 7) / 8, (h + 7) / 8, DRM_FORMAT_ABGR16161616F) ||
+        !allocate(g_work.air[2], (w + 3) / 4, (h + 3) / 4, DRM_FORMAT_ABGR16161616F))
+        return false;
+
+    scissorOff();
+    g_pHyprRenderer->blend(false);
+    auto       shader = g_pHyprOpenGL->useShader(g_air.shader);
+    const auto at     = [&](const char* name) { return g_air.at(name); };
+    shader->setUniformMatrix3fv(SHADER_PROJ, 1, GL_FALSE, FULLSCREEN);
+    glUniform1i(at("deepTex"), 0);
+    glUniform1i(at("colorTex"), 1);
+    glUniform1i(at("castTex"), 2);
+    glUniform1i(at("deskTex"), 3);
+    glUniform2f(at("sizePx"), data.box.w, data.box.h);
+    glUniform2f(at("texUVOffset"), uvOffset.x, uvOffset.y);
+    glUniform2f(at("texUVScale"), uvScale.x, uvScale.y);
+    glUniform4fv(at("validUV"), 1, valid.data());
+    glUniform2f(at("workOffset"), g_work.box.x - data.box.x, g_work.box.y - data.box.y);
+    glUniform2f(at("workSize"), g_work.box.w, g_work.box.h);
+    glUniform1f(at("scale"), scale);
+    glUniform1f(at("light"), light);
+    glUniform1f(at("white"), white);
+    glBindVertexArray(shader->getUniformLocation(SHADER_SHADER_VAO));
+    for (int mode = 0; mode < 3; mode++) {
+        const auto& to = g_work.air[mode];
+        g_pHyprOpenGL->setViewport(0, 0, static_cast<int>(to->m_size.x), static_cast<int>(to->m_size.y));
+        g_pHyprOpenGL->bindFramebuffer(GL_FRAMEBUFFER, fbId(to));
+        bindTexture(0, data.pyramid->steps[2]->getTexture());
+        bindTexture(1, g_work.blurred[2]->getTexture());
+        bindTexture(2, g_work.blurred[3]->getTexture());
+        if (mode > 0) // (it must not read what it writes)
+            bindTexture(3, g_work.air[0]->getTexture());
+        glUniform1i(at("mode"), mode);
+        if (mode == 0) {
+            glDrawArrays(GL_TRIANGLE_STRIP, 0, 4);
+            continue;
+        }
+        const double x = data.box.w / to->m_size.x, y = data.box.h / to->m_size.y;
+        damage.copy().translate(-data.box.pos()).forEachRect([&](const auto& r) {
+            const double left = std::max(std::floor(r.x1 / x) - 1.0, 0.0), top = std::max(std::floor(r.y1 / y) - 1.0, 0.0);
+            g_pHyprOpenGL->scissor(ctx, CBox(left, top, std::ceil(r.x2 / x) + 1.0 - left, std::ceil(r.y2 / y) + 1.0 - top), false);
+            glDrawArrays(GL_TRIANGLE_STRIP, 0, 4);
+        });
+        g_pHyprOpenGL->scissor(ctx, nullptr);
+        scissorOff();
+    }
+    glBindVertexArray(0);
+    g_pHyprRenderer->blend(true);
+    return true;
+}
+
 } // namespace
 
 bool matterEnabled() {
@@ -449,7 +508,7 @@ bool restless() {
 
 bool drawMatter(Render::CRenderContext& ctx, const SMatterDraw& data, const GlassRenderer::SSampleMap& map, const SResolveContext& settings) {
     if (!data.sample || !data.sample->getTexture() || !data.pyramid || !data.pyramid->ready() || !data.target || !data.drawn || data.parts.empty() ||
-        !compile(g_field, FIELD_FRAG, nullptr) || !compile(g_matter, MATTER_FRAG, nullptr))
+        !compile(g_field, FIELD_FRAG, nullptr) || !compile(g_matter, MATTER_FRAG, nullptr) || !compile(g_air, AIR_FRAG, nullptr))
         return false;
 
     const auto monitor = ctx.m_data.pMonitor.lock();
@@ -469,6 +528,15 @@ bool drawMatter(Render::CRenderContext& ctx, const SMatterDraw& data, const Glas
     using C = SOverridableConfig;
     const auto& defaults = settings.isDark ? DARK_THEME_DEFAULTS : LIGHT_THEME_DEFAULTS;
     const auto  value    = [&](auto preset, auto config, float fallback = 0.0f) { return resolvePresetFloat(settings, preset, config, fallback); };
+
+    Vector2D uvOffset = map.uvOffset, uvScale = map.uvScale;
+    if (data.sampleUVScale.x > 0.0 && data.sampleUVScale.y > 0.0) {
+        uvScale  = {map.uvScale.x / data.sampleUVScale.x, map.uvScale.y / data.sampleUVScale.y};
+        uvOffset = {map.uvOffset.x - data.sampleUVOffset.x * uvScale.x, map.uvOffset.y - data.sampleUVOffset.y * uvScale.y};
+    }
+    const auto valid = validUV(map, data.target->m_size, data.sample->m_size.x, data.sample->m_size.y);
+    if (!breathe(ctx, data, damage, uvOffset, uvScale, valid, scale, settings.isDark ? 0.0f : 1.0f, white))
+        return false;
 
     g_pHyprOpenGL->bindFramebuffer(GL_FRAMEBUFFER, fbId(data.target));
     g_pHyprOpenGL->setViewport(0, 0, static_cast<int>(data.target->m_size.x), static_cast<int>(data.target->m_size.y));
@@ -498,17 +566,14 @@ bool drawMatter(Render::CRenderContext& ctx, const SMatterDraw& data, const Glas
     bind("colorTex", g_work.blurred[2]);
     bind("castTex", g_work.blurred[3]);
     bind("hazeTex", g_work.hazeUp[0]);
+    bind("deskTex", g_work.air[0]);
+    bind("wideTex", g_work.air[1]);
+    bind("shaftTex", g_work.air[2]);
     g_pHyprOpenGL->setActiveTexture(GL_TEXTURE0);
 
     glUniform2f(at("sizePx"), data.box.w, data.box.h);
-    Vector2D uvOffset = map.uvOffset, uvScale = map.uvScale;
-    if (data.sampleUVScale.x > 0.0 && data.sampleUVScale.y > 0.0) {
-        uvScale  = {map.uvScale.x / data.sampleUVScale.x, map.uvScale.y / data.sampleUVScale.y};
-        uvOffset = {map.uvOffset.x - data.sampleUVOffset.x * uvScale.x, map.uvOffset.y - data.sampleUVOffset.y * uvScale.y};
-    }
     glUniform2f(at("texUVOffset"), uvOffset.x, uvOffset.y);
     glUniform2f(at("texUVScale"), uvScale.x, uvScale.y);
-    const auto valid = validUV(map, data.target->m_size, data.sample->m_size.x, data.sample->m_size.y);
     glUniform4fv(at("validUV"), 1, valid.data());
     glUniform2f(at("drawnUVOffset"), data.box.x / data.drawn->m_size.x, data.box.y / data.drawn->m_size.y);
     glUniform2f(at("drawnUVScale"), data.box.w / data.drawn->m_size.x, data.box.h / data.drawn->m_size.y);
@@ -556,7 +621,7 @@ bool drawMatter(Render::CRenderContext& ctx, const SMatterDraw& data, const Glas
 }
 
 void destroy() {
-    for (auto* program : {&g_pyramid, &g_window, &g_layer, &g_field, &g_matter}) {
+    for (auto* program : {&g_pyramid, &g_window, &g_layer, &g_field, &g_air, &g_matter}) {
         if (program->shader)
             program->shader->destroy();
         *program = {};
