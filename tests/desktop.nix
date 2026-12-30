@@ -186,14 +186,35 @@ pkgs.testers.runNixOSTest {
         machine.screenshot("2-glass")
         assert "Isola Glass" in user("fc-list : family"), "the typeface of the glass look is missing"
         assert "qs-bar" in user("hyprctl layers"), "the shell is gone"
+        # In milk what covers the screen is a sheet, quick settings as well
+        assert "glass-sheet" in user("hyprctl layers"), "quick settings are no sheet"
         user("qs ipc call quicksettings toggle")
+        machine.sleep(2)
+        assert "glass-sheet" not in user("hyprctl layers"), "the sheet of the quick settings stays"
+        machine.screenshot("2-glass-terminal")
+        for target in ["shortcuts", "activity", "update", "wallpaper", "speedtest"]:
+            user(f"qs ipc call {target} toggle")
+            machine.sleep(3)
+            machine.screenshot(f"2-glass-{target}")
+            assert "glass-sheet" in user("hyprctl layers"), f"{target} did not open"
+            machine.send_key("esc")
+            machine.sleep(2)
+            assert "glass-sheet" not in user("hyprctl layers"), f"Escape does not close {target}"
+        assert "false" in user("qs ipc call shortcuts scene"), "a scene in the look of the islands"
+        # The terminal is handed over to the plugin
+        mode = user("cat ~/.local/state/theme/kitty-mode.conf")
+        assert "background_opacity 0.30" in mode and "transparent_background_colors" in mode, mode
+        assert user("cat ~/.local/state/theme/terminal-dyes").startswith("#"), "no colors for the cells"
+        # Scenes: the sheets are on the layer of the bar, not windows of their own
+        user("~/.config/isola/scripts/bar-style.sh scenes")
+        machine.sleep(4)
         user("qs ipc call shortcuts toggle")
         machine.sleep(3)
-        machine.screenshot("2-glass-sheet")
-        # In glass the sheets are scenes on the layer of the bar, not windows of their own
+        machine.screenshot("2-scenes-sheet")
         assert "true" in user("qs ipc call shortcuts scene"), "the sheet did not open as a scene"
         layers = user("hyprctl layers")
         assert "shortcuts" not in layers and "glass-sheet" not in layers, layers
+        assert "background_opacity 0.30" not in user("cat ~/.local/state/theme/kitty-mode.conf"), "the terminal is still in milk"
         user("qs ipc call shortcuts toggle")
         machine.sleep(1)
         user("qs ipc call quicksettings toggle")
@@ -210,9 +231,11 @@ pkgs.testers.runNixOSTest {
         user("~/.config/isola/scripts/bar-style.sh glyphs")
         machine.sleep(3)
         machine.screenshot("2-glass-glyphs")
-        user("~/.config/isola/scripts/bar-style.sh pills")
-        machine.succeed("pkill -u alice kitty")
+        # Scenes only exist in glass: on any other surface they are the plain islands
+        user("~/.config/isola/scripts/bar-style.sh scenes")
         user("~/.config/isola/scripts/surface-set.sh blur")
+        assert user("cat ~/.local/state/quickshell/bar-style").strip() == "pills"
+        machine.succeed("pkill -u alice kitty")
         machine.sleep(2)
 
     def asking():
