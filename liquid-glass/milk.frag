@@ -626,7 +626,8 @@ void main() {
         // (white is in all three channels: never more of it than there is in the lowest. A step too much, and
         // a dye that comes in loses its smallest channel and with it its hue)
         stained = max(d.rgb - min(TYPE * c.type, least3(d.rgb)), 0.0) * (1.0 - smoothstep(0.02, 0.30, c.type)) * c.dyed;
-        for (int i = 0; i < 8; i++) {
+        // (bare milk beside a letter has nothing to ask its neighbors: around type that is most of it)
+        if (c.type > 0.0 || c.dyed > 0.0 || framed) for (int i = 0; i < 8; i++) {
             vec4  o = ring[i];
             if (o.a > 0.9965) continue;
             float m  = peak(o.rgb), by = dyeing(base, (1.0 - o.a) / max(1.0 - m, 0.004)), oi = min(by, clamp(m / DYE, 0.0, 1.0));
