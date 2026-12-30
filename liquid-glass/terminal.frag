@@ -70,7 +70,7 @@ void main() {
     vec2  at   = v_texcoord * frame;
     vec3  mean = texelFetch(lightTex, ivec2(1, 0), 0).rgb, wide = vec3(0.0), sky = vec3(0.0);
     float sum  = 0.0;
-    vec2  reach = vec2(0.09, 0.12);
+    vec2  reach = vec2(0.10, 0.15);
     for (int i = 0; i < 49; i++) {
         vec2  to = vec2(float(i % 7 - 3), float(i / 7 - 3));
         float w  = exp(-0.16 * dot(to, to));
@@ -79,7 +79,7 @@ void main() {
     wide /= sum;
     float ym = dot(mean, LUMA);
     wide = mix(wide, mean, mix(0.12, 0.35, light));
-    float y   = dot(wide, LUMA), glow = (y - ym) / (abs(y - ym) + 0.09);   // -1 .. 1
+    float y   = dot(wide, LUMA), glow = (y - ym) / (abs(y - ym) + 0.15);   // -1 .. 1
     vec3  own = (wide - y) / max(y, 0.10);
     own *= min(1.0, mix(1.0, 0.42, light) / max(peak(own) + peak(-own), 1e-3));
     if (light < 0.5) {
@@ -103,8 +103,8 @@ void main() {
         own.g = min(own.g, max(max(own.r, own.b) - 0.30 * abs(own.r - own.b), up.g));
         own -= dot(own, LUMA);
     }
-    float tone = light > 0.5 ? 0.875 + 0.030 * ym + 0.065 * glow : (0.150 + 0.050 * ym) * (1.0 + glow * (glow > 0.0 ? 0.50 : 0.19));
-    vec3  pane = fit(tone + own * tone * mix(0.92, 0.40, light));
+    float tone = light > 0.5 ? 0.875 + 0.030 * ym + 0.065 * glow : (0.150 + 0.050 * ym) * (1.0 + glow * (glow > 0.0 ? 0.80 : 0.24));
+    vec3  pane = fit(tone + own * tone * mix(0.92, 0.29, light));
     // (white type stands 9 : 1 on it, and a red one still 4.5 : 1)
     if (light < 0.5) pane *= pow(min(1.0, 0.041 / max(lum(pane), 1e-4)), 1.0 / 2.2);
     fragColor = vec4(pane, lum(pane));
@@ -244,12 +244,20 @@ void main() {
             bool se = same3(d, e), sw = same3(d, w), sn = same3(d, n), so = same3(d, o);
             bool sure = se && sn && same(d, cell(p + ivec2(s, -s))) || sw && sn && same(d, cell(p + ivec2(-s, -s))) ||
                 se && so && same(d, cell(p + ivec2(s, s))) || sw && so && same(d, cell(p + ivec2(-s, s)));
+            // (between two lines there is no quarter: a strip will do, if it is thicker than a stroke)
+            if (!sure && se && sw) {
+                int thick = 1;
+                for (int i = 1; i < 4 && same(d, cell(p + ivec2(0, i))); i++) thick++;
+                for (int i = 1; i < 4 && same(d, cell(p - ivec2(0, i))); i++) thick++;
+                sure = thick > 3;
+            }
             if (!sure) {
                 int lead = 0, many = 0;
                 for (int i = 0; i < 17; i++) {
                     vec4 c = i == 0 ? d : cell(p + spot(i));
                     int  id = known(c);
-                    if (id < 0) continue;
+                    // (the soft edge of a gray letter is gray as well, but no two pixels of it are the same)
+                    if (id < 0 || id == GRAY && !same(c, cell(p + spot(i) + ivec2(0, 1)))) continue;
                     // (the selection, whose letters can be of any color)
                     int vote = id == 0 ? 9 : id == GRAY ? 2 : 3;
                     lead += same(c, from) ? vote : -vote;
@@ -328,7 +336,7 @@ void main() {
 
     // One hairline along the edge, bright where the light comes from
     float edge  = clamp(1.0 + (out1 + 0.5) / max(1.1 * scale, 1.0), 0.0, 1.0);
-    if (edge > 0.0) {
+    if (edge > 0.0 && any(lessThan(sizePx, frame - 1.0))) {     // (none in fullscreen)
         vec2  away = (px - 0.5 * sizePx) / (0.5 * sizePx), way = abs(away.x) > abs(away.y) ? vec2(sign(away.x), 0.0) : vec2(0.0, sign(away.y));
         float lit  = 0.5 + 0.5 * dot(q.x > 0.0 && q.y > 0.0 ? normalize(q) * sign(away) : way, vec2(-0.25, -0.95));
         col = mix(col, vec3(1.0), edge * mix(mix(0.09, 0.50, lit * lit), mix(0.25, 0.85, lit), light) * (1.0 - 0.25 * quiet));
