@@ -379,7 +379,8 @@ bool bare(vec2 px, vec4 d, vec4 film) {
     // (a layer that fades has fewer steps to say it in)
     float off = 0.006 + 0.002 / faded, chips = 0.004 + 0.012 * (1.0 / faded - 1.0);
     even  = fwidth(d.a) < 0.003 && abs(film.b - own) < 0.02;
-    plain = thick < 0.004 && (abs(d.a - PANE) < off || abs(d.a - CHIP) < off || even && d.a > PANE && d.a < 0.80);
+    // (the soft edge of an icon is black as well, and as dense as a chip at some point of a fade: a chip is that all around)
+    plain = thick < 0.004 && (abs(d.a - PANE) < off || even && d.a > PANE && d.a < 0.80);
     if (sheet > 0.5 && plain && film.g > 0.985) {
         bool pane = film.b < chips && abs(d.a - PANE) < off, chip = film.b > 0.994 - chips && abs(d.a - CHIP) < off && texture(farTex, v_texcoord).b > 0.999 - chips;
         if (pane || chip) {
