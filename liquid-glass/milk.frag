@@ -40,6 +40,7 @@ const float faded = 1.0;
 const vec4  way   = vec4(1.0, 1.0, 1.0, 0.0);
 #else
 flat in highp float faded;   // the layer's own alpha
+flat in highp vec2  source;  // of a sheet: the place it was called from, in parts of it
 flat in highp vec4  way;     // how far it has come: milk, what is on it, pictures; is there a mark (Milk.cpp, MILK_VERT)
 #endif
 layout(location = 0) out vec4 fragColor;
@@ -377,16 +378,25 @@ vec3 bareDye(float m, float x) {
 // What runs on past the lower edge of a sheet fades into the page
 float leaving(float y) { return sheet * smoothstep(sizePx.y - 150.0 * scale, sizePx.y - 14.0 * scale, y); }
 
+// How far one step of a sheet is at this pixel: it runs out from the place that called it, with a
+// front so wide that nobody sees a ring, only a direction
+float reached(float t, float front) {
+    if (t <= 0.0 || t >= 1.0) return t;
+    vec2 far = max(source, 1.0 - source) * sizePx;
+    return smoothstep(0.0, 1.0, (t * (1.0 + front) - length((v_texcoord - source) * sizePx) / length(far)) / front);
+}
+
 // A sheet comes in this order: the desk goes out of focus and takes the tone of the milk, and only
 // on finished milk what is on it. `c`: a pixel of it as it will be; returns how much of it is there
 float arrive(inout vec3 c) {
     if (sheet < 0.5 || way.w < 0.5) return faded;
-    c = mix(texture(paneTex, v_texcoord).rgb, c, way.y);
-    if (way.x < 1.0) {
+    float milk = reached(way.x, 0.75);
+    c = mix(texture(paneTex, v_texcoord).rgb, c, reached(way.y, 0.9));
+    if (milk < 1.0) {
         vec2 uv = (v_texcoord * sizePx + origin) / frame;
-        c = mix(min(decode(textureLod(wallTex, uv, 5.5 * sqrt(way.x)).rgb), 1.0), c, way.x);
+        c = mix(min(decode(textureLod(wallTex, uv, 5.5 * sqrt(milk)).rgb), 1.0), c, milk);
     }
-    return faded * smoothstep(0.0, 0.45, way.x);
+    return faded * smoothstep(0.0, 0.45, milk);
 }
 
 void show(vec3 c) { float there = arrive(c); fragCopy = vec4(c * there, there); fragColor = vec4(encode(c) * there, there); }
@@ -755,9 +765,11 @@ void main() {
                 vec4  best = texelFetch(lightTex, ivec2(2, 0), 0);
                 // The smaller it is the more of the picture goes in, or a number would be nothing but leaves
                 vec3  mid  = middle();
+                // (as long as it comes the picture behind it still moves, and then it stands)
+                float settle = way.w < 0.5 ? 0.0 : 1.0 - (sheet > 0.5 ? way.y : way.z);
                 float more = clamp(58.0 * scale / max(mid.z, 1.0), 1.0, 2.4), k = SHRINK * frame.y / 2160.0 * 1.25 / scale * more;
                 // (not as far as the border of the picture, there it is often signed)
-                vec2  edge = 0.06 * frame, to = edge + abs(best.xy * frame - mid.xy * k - edge);
+                vec2  edge = 0.06 * frame, to = edge + abs(best.xy * frame - mid.xy * k - vec2(0.0, 0.05 * frame.y) * settle * settle - edge);
                 to = frame - edge - abs(frame - edge - to);
                 float lod  = log2(k) + 0.4 + 1.3 * (more - 1.0);     // (and only its large shapes)
                 vec3  seen = min(decode(textureLod(wallTex, to / frame, lod).rgb), 1.0);

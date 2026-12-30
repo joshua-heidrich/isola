@@ -23,6 +23,7 @@ ModalSheet {
     required property var panel
     readonly property string at: panel.page
     readonly property bool front: at === ""
+    onAtChanged: turn()
     readonly property int col: Math.floor((field - 2 * gutter) / 3)
     readonly property int gutter: 36
     readonly property int gap: 12
@@ -54,13 +55,17 @@ ModalSheet {
         property real there: on ? 1 : 0
         opacity: Theme.milk ? 1 : there
         layer.enabled: Theme.milk && there > 0 && there < 1     // (pictures: codefade.frag)
-        layer.effect: CodeFade { strength: leaf.there; least: 0.5 }
+        layer.effect: CodeFade { strength: leaf.there; least: Theme.milk ? 0.02 : 0.5 }      // (its pictures: Arrival.turn())
         transform: Translate { x: leaf.on ? 0 : leaf.way; Behavior on x { Spring { kind: "smooth" } } }
+        // Milk: in depth. A page comes from in front, and what it was opened from steps back
+        property bool deep: false
+        scale: !Theme.milk || on ? 1 : deep ? 1.045 : 0.965
+        Behavior on scale { enabled: Theme.milk; Spring { kind: "smooth" } }
         // (milk: the one before goes first, or type lies on type for a moment)
         Behavior on there {
             id: turn        // (targetValue: `on` may not have reached the durations yet)
             SequentialAnimation {
-                PauseAnimation { duration: Theme.milk && turn.targetValue > 0 && leaf.there === 0 ? 50 : 0 }
+                PauseAnimation { duration: Theme.milk && turn.targetValue > 0 && leaf.there === 0 ? 70 : 0 }
                 NumberAnimation { duration: turn.targetValue > 0 ? Theme.animBase : Theme.animFast; easing.type: Easing.OutCubic }
             }
         }
@@ -173,6 +178,7 @@ ModalSheet {
             }
             Leaf {
                 on: !sheet.front
+                deep: true
                 way: 0
                 y: stay.implicitHeight + sheet.gap
                 Column {
@@ -369,6 +375,7 @@ ModalSheet {
         Leaf {
             on: sheet.at === "look"
             way: -18
+            deep: true
             y: head.height
             width: Math.round((parent.width - sheet.gutter) * 0.53)
             height: parent.height - y

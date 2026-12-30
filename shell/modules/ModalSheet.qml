@@ -38,6 +38,8 @@ PanelWindow {
     property bool open: true
     signal dismissed()
     signal focusRequested()
+    // Milk: another page of it (Arrival.qml)
+    function turn() { way.turn(); }
 
     anchors { top: true; bottom: true; left: true; right: true }
     color: "transparent"
@@ -114,6 +116,7 @@ PanelWindow {
             const p = point.scenePosition;
             if (p.x === last.x && p.y === last.y) return;
             last = p; Theme.attended = true; rest.restart();
+            Scenes.pointer = Qt.point(p.x / Math.max(1, modal.width), p.y / Math.max(1, modal.height));
         }
     }
     Timer {

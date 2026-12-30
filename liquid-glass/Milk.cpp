@@ -38,11 +38,13 @@ precision highp float;
 uniform mat3 proj;
 uniform sampler2D drawnTex;
 uniform float fade;          // the layer's own alpha
+uniform float scale;
 in vec2 pos;
 in vec2 texcoord;
 out vec2 v_texcoord;
 flat out highp float faded;
 flat out highp vec4 way;
+flat out highp vec2 source;  // of a sheet: the place that called it, in parts of the surface
 
 void main() {
     gl_Position = vec4(proj * vec3(pos, 1.0), 1.0);
@@ -50,6 +52,9 @@ void main() {
     faded       = fade;
     vec4 mark   = texelFetch(drawnTex, ivec2(3), 0) / fade;
     way         = mark.a > 0.99 ? vec4(mark.rgb, 1.0) : vec4(1.0, 1.0, 1.0, 0.0);
+    // (the right half of the mark)
+    vec4 place  = texelFetch(drawnTex, ivec2(int(6.0 * scale), 3), 0) / fade;
+    source      = place.b > 0.99 && place.a > 0.99 ? place.rg : vec2(0.5);
 }
 )GLSL";
 const char* const LIGHT_FRAG =

@@ -8,6 +8,6 @@ import "../theme"
 Timer {
     property bool on: false
     readonly property bool live: on || running
-    interval: Theme.milk ? 175 : 260
+    interval: Theme.milk ? 200 : 260
     onOnChanged: if (on) stop(); else if (Theme.clearType) start()
 }

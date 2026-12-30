@@ -31,14 +31,17 @@ Flickable {
     readonly property bool held: current || there > 0    // what is on it stays until the page has gone
     opacity: Theme.milk ? 1 : there
     layer.enabled: Theme.milk && there > 0 && there < 1     // (pictures: liquid/codefade.frag)
-    layer.effect: CodeFade { strength: page.there; least: 0.5 }
+    layer.effect: CodeFade { strength: page.there; least: 0.02 }       // (its pictures: Arrival.turn())
+    scale: !Theme.milk || current ? 1 : root ? 0.965 : 1.045
+    transformOrigin: Item.Left
+    Behavior on scale { enabled: Theme.milk && page.animated; Spring { kind: "smooth" } }
     x: current ? 0 : (root ? -70 : 70) * (Theme.milk ? 0.35 : 1)
     // (milk: the one before goes first, or type lies on type for a moment)
     Behavior on there {
         id: turn        // (targetValue: `current` may not have reached the durations yet)
         enabled: page.animated
         SequentialAnimation {
-            PauseAnimation { duration: Theme.milk && turn.targetValue > 0 && page.there === 0 ? 50 : 0 }
+            PauseAnimation { duration: Theme.milk && turn.targetValue > 0 && page.there === 0 ? 70 : 0 }
             NumberAnimation { duration: turn.targetValue > 0 ? Theme.animBase : Theme.animFast; easing.type: Easing.OutCubic }
         }
     }

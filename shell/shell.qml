@@ -47,6 +47,7 @@ import Quickshell.Hyprland
 import "./theme"
 import "./scenes"
 import "./services"
+import "./liquid"
 import "./modules"
 import "./modules/auth"
 
@@ -60,7 +61,15 @@ ShellRoot {
 
     // ---- Modal behavior: only one overlay is open at a time.
     // Island panels expand out of their trigger pill (bar.pillRect). ----
+    // Milk: the milk of a sheet runs out from what called it: on another sheet that is where the pointer is
+    function callFrom(p) {
+        const r = bar.modalOpen ? null : p === monitor ? bar.pillRect("load") : p === softwareUpdate ? bar.pillRect("health") : p === wallpaperPicker ? null : bar.pillRect("right");
+        const s = Quickshell.screens[0];
+        Scenes.from = bar.modalOpen ? Scenes.pointer : r?.width > 0 && s ? Qt.point((r.x + r.width / 2) / s.width, (r.y + r.height / 2) / s.height) : Qt.point(0.5, 0.5);
+    }
+    function confirm(action) { callFrom(powerConfirm); powerConfirm.open(action); }
     function closeOverlays(except) {
+        if (except && Theme.milk) callFrom(except);
         if (except !== launcher) launcher.close();
         if (except !== quickSettings) quickSettings.close();
         if (except !== notifCenter) notifCenter.close();
@@ -179,7 +188,7 @@ ShellRoot {
     PowerMenu {
         id: powerMenu
         host: bar.overlayLayer
-        onConfirmRequested: action => powerConfirm.open(action)
+        onConfirmRequested: action => root.confirm(action)
     }
     QuickSettings {
         id: quickSettings
@@ -191,7 +200,7 @@ ShellRoot {
         onSpeedtestRequested: root.modalToggle(speedTest)
         onSystemRequested: root.modalToggle(softwareUpdate)
         onSecurityRequested: bar.securityRequested()
-        onConfirmRequested: action => powerConfirm.open(action)
+        onConfirmRequested: action => root.confirm(action)
     }
     CapturePanel { id: capturePanel; host: bar.overlayLayer }
     PasswordsPanel { id: passwordsPanel; host: bar.overlayLayer }
@@ -214,7 +223,7 @@ ShellRoot {
         id: softwareUpdate
         auditor: securityAudit
         auth: authPrompt
-        onRestartRequested: powerConfirm.open("reboot")
+        onRestartRequested: root.confirm("reboot")
         // Another agent's password dialog is a normal window: any overlay would cover it
         onPasswordPending: root.closeOverlays(null)
         onReturnRequested: { root.closeOverlays(softwareUpdate); softwareUpdate.open(); }
@@ -291,7 +300,7 @@ ShellRoot {
         function toggle(): void { root.modalToggle(quickSettings, "right"); }
         // debug/scripting: detail page (net | bt | sound | look) / confirm overlay
         function page(name: string): void { quickSettings.togglePage(name); }
-        function confirm(): void { powerConfirm.open("poweroff"); }
+        function confirm(): void { root.confirm("poweroff"); }
     }
     IpcHandler {
         target: "calendar"
