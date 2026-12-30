@@ -203,8 +203,9 @@ void main() {
 
     vec2 uv   = at / frame;
     vec4 calm = texture(paneTex, uv);
-    // (without the focus: a little less light behind it. Its type stays as clear as it is)
-    vec3 pane = calm.rgb * (1.0 - mix(0.16, 0.035, light) * quiet), col = pane;
+    // (without the focus: a little less light behind it in the dark. On a light pane that would cost
+    // the ink contrast, so there the color steps back instead and the tone stays)
+    vec3 pane = mix(calm.rgb * (1.0 - 0.16 * quiet), mix(calm.rgb, vec3(dot(calm.rgb, vec3(0.2126, 0.7152, 0.0722)) + 0.004), 0.55 * quiet), light), col = pane;
     bool even = abs(stretch.x - 1.0) + abs(stretch.y - 1.0) < 0.002;
     ivec2 p   = ivec2(px * stretch);
     vec4 d    = even ? cell(p) : any(greaterThan(px * stretch, texPx)) ? ground : texture(tex, px * stretch / texPx);
@@ -245,28 +246,42 @@ void main() {
             bool sure = se && sn && same(d, cell(p + ivec2(s, -s))) || sw && sn && same(d, cell(p + ivec2(-s, -s))) ||
                 se && so && same(d, cell(p + ivec2(s, s))) || sw && so && same(d, cell(p + ivec2(-s, s)));
             // (between two lines there is no quarter: a strip will do, if it is thicker than a stroke)
-            if (!sure && se && sw) {
+            // (solid all the way: the legs of an m are as far apart as the points)
+            if (!sure && se && sw && same(d, cell(p + ivec2(1, 0))) && same(d, cell(p - ivec2(1, 0))) && same(d, cell(p + ivec2(2, 0))) && same(d, cell(p - ivec2(2, 0)))) {
                 int thick = 1;
                 for (int i = 1; i < 4 && same(d, cell(p + ivec2(0, i))); i++) thick++;
                 for (int i = 1; i < 4 && same(d, cell(p - ivec2(0, i))); i++) thick++;
                 sure = thick > 3;
             }
+            // (the heart of a bold letter is solid too, but a ground is as tall or as wide as a letter)
+            int body = int(9.0 * scale);
+            if (sure) which = known(d);
+            if (which > 0 && ends(p, ivec2(0, -1), body) + ends(p, ivec2(0, 1), body) < float(body) && ends(p, ivec2(-1, 0), body) + ends(p, ivec2(1, 0), body) < float(body)) { sure = false; which = -1; }
             if (!sure) {
-                int lead = 0, many = 0;
-                for (int i = 0; i < 17; i++) {
-                    vec4 c = i == 0 ? d : cell(p + spot(i));
-                    int  id = known(c);
-                    // (the soft edge of a gray letter is gray as well, but no two pixels of it are the same)
-                    if (id < 0 || id == GRAY && !same(c, cell(p + spot(i) + ivec2(0, 1)))) continue;
-                    // (the selection, whose letters can be of any color)
-                    int vote = id == 0 ? 9 : id == GRAY ? 2 : 3;
-                    lead += same(c, from) ? vote : -vote;
-                    if (lead < 0) { from = c; lead = -lead; }
+                vec4 lost = vec4(-1.0);
+                // (what wins but is hardly around is the next line: once more without it)
+                for (int round = 0; round < 2 && which < 0; round++) {
+                    int lead = 0, many = 0, its = -2;
+                    from = d;
+                    for (int i = 0; i < 17; i++) {
+                        vec4 c = i == 0 ? d : cell(p + spot(i));
+                        bool as = its > -2 && same(c, from);
+                        int  id = as ? its : known(c);
+                        if (id < 0 || round > 0 && same(c, lost)) continue;
+                        // (the soft edge of a gray letter is gray as well, but no two pixels of it are the same)
+                        if (id == GRAY && (peak(abs(c.rgb - vec3(light))) < 0.02 || !same(c, cell(p + spot(i) + ivec2(0, 1))) || !same(c, cell(p + spot(i) + ivec2(1, 0))))) continue;
+                        // (the selection, whose letters can be of any color. The default color is
+                        // that of letters nearly always, and counts where there is no other)
+                        int vote = id == 0 ? 7 : id == GRAY ? 2 : id == FIGURE ? 1 : 3;
+                        lead += as ? vote : -vote;
+                        if (lead < 0) { from = c; its = id; lead = -lead; }
+                    }
+                    if (its == -2) break;
+                    for (int i = 0; i < 17; i++) many += same(cell(p + spot(i)), from) ? 1 : 0;
+                    if (many > 3) which = its;
+                    lost = from;
                 }
-                for (int i = 0; i < 17; i++) many += same(cell(p + spot(i)), from) ? 1 : 0;
-                // (few of them are letters of the next line)
-                if (many > 3) which = known(from);
-            } else which = known(from);
+            }
         }
         float up = 0.0, down = 0.0;
         if (which >= 0) {
@@ -291,12 +306,12 @@ void main() {
                 // The dye at full strength in it, the milk shows through
                 float rich  = peak(to) - min(to.r, min(to.g, to.b));
                 to /= max(peak(to), 0.05) * mix(1.09, 1.0, light);
-                float much  = which == GRAY ? mix(0.15, 0.10, light) : which == REVERSE ? mix(0.55, 0.42, light) : mix(0.42, mix(0.70, 0.38, smoothstep(0.25, 0.6, rich)), light);
+                float much  = which == GRAY ? mix(0.15, 0.10, light) : which == REVERSE ? mix(0.55, 0.42, light) : mix(0.42, mix(0.60, 0.40, smoothstep(0.25, 0.6, rich)), light);
                 if (which == GRAY || which == REVERSE && light > 0.5) to = which == GRAY ? vec3(1.0 - light) : ink;
                 vec3 glass  = mix(pane, to, much);
                 // (orange over blue is no brown: the hue is the dye's own)
                 float yg = dot(glass, LUMA), yt = dot(to, LUMA);
-                if (which < FIGURE) glass = fit(mix(glass, yg * (1.0 + 0.85 * (to - yt) / max(yt, 0.2)), 0.7));
+                if (which < FIGURE) glass = fit(mix(glass, yg * (1.0 + mix(0.85, 0.42, light) * (to - yt) / max(yt, mix(0.2, 0.75, light))), 0.7));
                 glass *= pow(min(1.0, mix(which == REVERSE ? 0.145 : 0.105, 1.0, light) / max(lum(glass), 1e-4)), 1.0 / 2.2);
                 float under = lum(glass), full = peak(front) - min(front.r, min(front.g, front.b));
                 vec3  type  = stand(mix(light > 0.5 ? ink * 0.8 : mix(ink, vec3(1.0), 0.3), front, smoothstep(0.08, 0.20, full)), under, 4.7);

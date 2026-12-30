@@ -34,6 +34,7 @@ hyprlandPlugins.mkHyprlandPlugin {
     variant material.frag LIQUID_LAYER
     variant milk.frag FILM
     variant milk.frag TONE
+    variant terminal.frag TONE
   '';
 
   # Generates the server header of its hyprglass_item_v1 protocol
