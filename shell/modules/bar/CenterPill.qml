@@ -13,6 +13,7 @@ import "../../theme"
 import "../../liquid"
 import "../../services"
 import ".."
+import "../quicksettings"
 
 GroupPill {
     id: center
@@ -78,7 +79,7 @@ GroupPill {
         id: stage
         clip: Theme.milk && center.osdMoving
         anchors.verticalCenter: parent.verticalCenter
-        width: center.volOsd ? osdSeg.implicitWidth : normalRow.implicitWidth
+        width: !center.volOsd ? normalRow.implicitWidth : Theme.milk ? tide.width : osdSeg.implicitWidth
         height: normalRow.implicitHeight
         Behavior on width { enabled: center.osdMoving; NumberAnimation { duration: Theme.animBase; easing.type: Easing.OutCubic } }
 
@@ -122,13 +123,58 @@ GroupPill {
             MediaSeg { id: mediaSeg; onClicked: center.mediaRequested() }
         }
 
+        // Milk: the slider of the settings, in the pill: every press of the key moves its edge on
+        Loader {
+            id: tide
+            active: Theme.milk
+            anchors.centerIn: parent
+            width: 320; height: center.height
+            readonly property real there: center.volOsd ? 1 : 0
+            property real shown: there
+            Turn on shown {}
+            opacity: shown
+            visible: shown > 0
+            sourceComponent: Item {
+                Row {
+                    anchors.centerIn: parent
+                    spacing: 12
+                    Text {
+                        anchors.verticalCenter: parent.verticalCenter
+                        width: 24
+                        text: osdSeg.m ? "󰝟" : osdSeg.v < 0.34 ? "󰕿" : osdSeg.v < 0.67 ? "󰖀" : "󰕾"
+                        color: osdSeg.m ? Theme.textDim : Theme.text
+                        font { family: Theme.font; pixelSize: Theme.fontSize + 5 }
+                    }
+                    Rectangle {
+                        anchors.verticalCenter: parent.verticalCenter
+                        width: 200; height: 16; radius: 8
+                        color: Theme.cardTrack
+                        Tide {
+                            property real to: parent.width * Math.min(1, osdSeg.v)
+                            width: parent.width; height: parent.height
+                            front: to
+                            Behavior on to { Spring { kind: "snappy" } }
+                            color: osdSeg.m ? Theme.card : Theme.fill
+                            Behavior on color { ColorAnimation { duration: Theme.animBase; easing.type: Easing.OutCubic } }
+                        }
+                    }
+                    RollingText {
+                        anchors.verticalCenter: parent.verticalCenter
+                        width: 48
+                        text: Math.round(osdSeg.v * 100) + "%"
+                        color: osdSeg.m ? Theme.textDim : Theme.text
+                        font { family: Theme.font; pixelSize: Theme.fontSize + 1; bold: true }
+                    }
+                }
+            }
+        }
         Seg {
             id: osdSeg
             anchors.horizontalCenter: parent.horizontalCenter
             opacity: center.volOsd ? 1 : 0
             // Really gone at rest: transparent and disabled it still swallows
             // the hover of the segments below it
-            visible: opacity > 0
+            visible: opacity > 0 && !Theme.milk
             enabled: center.volOsd
             clickable: false
             Turn on opacity {}

@@ -9,6 +9,7 @@
 // =============================================================================
 import QtQuick
 import "../../theme"
+import ".."
 
 Rectangle {
     id: bell
@@ -68,6 +69,7 @@ Rectangle {
         // The count slides in next to the bell and out again
         Text {
             anchors.verticalCenter: parent.verticalCenter
+            visible: !Theme.milk
             text: bell.shownCount
             leftPadding: 8
             color: bell.fresh ? Theme.accent : Theme.textDim
@@ -78,6 +80,24 @@ Rectangle {
             clip: true
             Behavior on width { Spring { kind: "snappy" } }
             Behavior on opacity { NumberAnimation { duration: Theme.animBase; easing.type: Easing.OutCubic } }
+        }
+        // Milk: one more, and the digit rolls on
+        Item {
+            anchors.verticalCenter: parent.verticalCenter
+            visible: Theme.milk
+            width: bell.count > 0 ? number.width + 8 : 0
+            height: number.height
+            opacity: bell.count > 0 ? 1 : 0
+            clip: true
+            Behavior on width { Spring { kind: "snappy" } }
+            Behavior on opacity { NumberAnimation { duration: Theme.animBase; easing.type: Easing.OutCubic } }
+            RollingText {
+                id: number
+                x: 8
+                text: bell.shownCount
+                color: bell.fresh ? Theme.accent : Theme.textDim
+                font { family: Theme.font; pixelSize: Theme.fontSize + 1; bold: true }
+            }
         }
     }
 
