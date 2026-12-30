@@ -9,6 +9,7 @@ RowLayout {
     id: head
 
     property string title: ""
+    property string group: ""         // milk: what follows, the sheet says the title
     default property alias actions: slot.data
     signal back()
 
@@ -40,7 +41,7 @@ RowLayout {
         }
         MouseArea { id: area; anchors.fill: parent; anchors.margins: -4; hoverEnabled: true; onClicked: head.back() }
     }
-    Eyebrow { visible: Theme.milk; Layout.fillWidth: true; Layout.leftMargin: 6; text: head.title.toUpperCase() }
+    Eyebrow { visible: Theme.milk; Layout.fillWidth: true; Layout.leftMargin: 6; text: head.group }
     Text {
         visible: !Theme.milk
         Layout.fillWidth: true

@@ -31,8 +31,8 @@ ModalSheet {
     // (with a little room around it for the ring of a choice at the edge)
     readonly property int rim: 8
     readonly property int field: sheetWidth - 2 * rim
-    sheetWidth: Math.min(1400, width - 120) + 2 * rim
-    sheetHeight: Math.min(height - 80, 860)
+    sheetWidth: Math.min(1400, roomX - 120) + 2 * rim
+    sheetHeight: Math.min(roomY - 80, 860)
     onDismissed: panel.close()
     onFocusRequested: keys.forceActiveFocus()
 
@@ -57,8 +57,7 @@ ModalSheet {
     component Card: NavCard {
         property string leads: "-"
         readonly property bool here: sheet.at === leads
-        color: here ? Theme.fill : Theme.card
-        Behavior on color { ColorAnimation { duration: Theme.animBase; easing.type: Easing.OutCubic } }
+        chosen: here
         onClicked: sheet.panel.page = leads
     }
 
@@ -100,7 +99,7 @@ ModalSheet {
                 id: title
                 x: sheet.front ? 4 : 62
                 Behavior on x { Spring { kind: "smooth" } }
-                text: "Settings"
+                text: ({ net: "Internet", bt: "Bluetooth", sound: "Sound", look: "Appearance" })[sheet.at] ?? "Settings"
                 color: Theme.headline
                 font { family: Theme.headFont; pixelSize: 44; bold: true }
             }
@@ -116,7 +115,7 @@ ModalSheet {
 
             Column {
                 id: stay
-                Group { text: "CONNECTIONS" }
+                Group { text: sheet.front ? "CONNECTIONS" : "SETTINGS" }
                 Card {
                     readonly property var links: sheet.panel.links
                     leads: "net"
@@ -339,7 +338,7 @@ ModalSheet {
         Item {
             x: sheet.col + sheet.gutter
             y: head.height
-            width: Math.min(640, parent.width - x)
+            width: parent.width - x
             height: parent.height - y
             NetPage {
                 links: sheet.panel.links

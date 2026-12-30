@@ -5,6 +5,8 @@
 // keycaps right-aligned, one search field that filters the whole sheet
 // while you type. The data comes from keybindings-list.py, which reads
 // the bind lines of the Hyprland config.
+// Milk: a switch in the head between this list and the keyboard itself
+// (shortcuts/KeyboardView.qml); the choice is remembered.
 // Esc, a click on the scrim, or the IPC toggle closes it.
 // =============================================================================
 import QtQuick
@@ -13,6 +15,7 @@ import Quickshell
 import Quickshell.Io
 import Quickshell.Wayland
 import "../theme"
+import "shortcuts"
 
 Scope {
     id: sc
@@ -21,6 +24,15 @@ Scope {
     property var sections: []       // [{title, rows: [{label, combos: [[key...]]}]}]
     property string query: ""
     readonly property int columnCount: 3
+    property string view: "keyboard"          // keyboard | list
+    readonly property bool drawn: Theme.milk && view === "keyboard"
+    function pickView(v) { view = v; memory.setText(v + "\n"); }
+    FileView {
+        id: memory
+        path: Theme.stateDir + "/shortcuts-view"
+        printErrors: false
+        onLoaded: if (["keyboard", "list"].includes(text().trim())) sc.view = text().trim()
+    }
 
     function toggle() { if (shown) close(); else open(); }
     function open() {
@@ -94,15 +106,18 @@ Scope {
             readonly property int gap: 22
             readonly property int colW: (sheetWidth - 2 * pad - (sc.columnCount - 1) * gap) / sc.columnCount
 
-            sheetWidth: Math.min(2000, width - 220)
-            sheetHeight: Math.min(height - 160,
-                header.implicitHeight + body.contentHeight + pad * 2 + 28)
+            sheetWidth: Math.min(2000, roomX - 220)
+            // (milk: one height for both views, so the head stays where it is)
+            sheetHeight: Theme.milk ? Math.min(roomY - 160, header.implicitHeight + 28 + 2 * pad + board.implicitHeight)
+                : Math.min(roomY - 160, header.implicitHeight + body.contentHeight + pad * 2 + 28)
+            KeyMap { id: map; sections: sc.sections; query: sc.query }
             onDismissed: sc.close()
             onFocusRequested: search.takeFocus()
 
             // ---- Header: eyebrow + title left, search pill right ----
             RowLayout {
                 id: header
+                Keys.onReleased: ev => map.release(ev.key)
                 anchors { left: parent.left; right: parent.right; top: parent.top }
                 anchors.margins: win.pad
                 anchors.bottomMargin: 0
@@ -110,11 +125,11 @@ Scope {
 
                 ColumnLayout {
                     spacing: 4
-                    Eyebrow { text: "KEYBOARD"; accent: true }
+                    Eyebrow { visible: !Theme.milk; text: "KEYBOARD"; accent: true }
                     Text {
                         text: "Shortcuts"
-                        color: Theme.text
-                        font { family: Theme.headFont; pixelSize: Theme.fontDisplay; bold: true }
+                        color: Theme.headline
+                        font { family: Theme.headFont; pixelSize: Theme.milk ? 44 : Theme.fontDisplay; bold: true }
                     }
                     Text {
                         text: sc.query === ""
@@ -128,6 +143,15 @@ Scope {
 
                 Item { Layout.fillWidth: true }
 
+                SegmentedPill {
+                    visible: Theme.milk
+                    Layout.alignment: Qt.AlignVCenter
+                    implicitWidth: 300
+                    implicitHeight: 56
+                    options: [{ key: "keyboard", label: "Keyboard" }, { key: "list", label: "List" }]
+                    current: sc.view
+                    onPicked: key => { sc.pickView(key); search.takeFocus(); }
+                }
                 SearchPill {
                     id: search
                     Layout.alignment: Qt.AlignVCenter
@@ -138,9 +162,19 @@ Scope {
                             if (sc.query !== "") search.clear();
                             else sc.close();
                             ev.accepted = true;
-                        }
+                        } else if (sc.drawn) map.press(ev.key);
                     }
                 }
+            }
+
+            KeyboardView {
+                id: board
+                map: map
+                anchors { fill: body }
+                enabled: sc.drawn
+                visible: opacity > 0
+                opacity: sc.drawn ? 1 : 0
+                Behavior on opacity { NumberAnimation { duration: Theme.animBase; easing.type: Easing.OutCubic } }
             }
 
             // ---- Body: three masonry columns of group cards ----
@@ -151,6 +185,10 @@ Scope {
             }
             Flickable {
                 id: body
+                enabled: !sc.drawn
+                visible: opacity > 0
+                opacity: sc.drawn ? 0 : 1
+                Behavior on opacity { NumberAnimation { duration: Theme.animBase; easing.type: Easing.OutCubic } }
                 anchors {
                     left: parent.left; right: parent.right
                     top: header.bottom; bottom: parent.bottom
@@ -169,6 +207,7 @@ Scope {
                     anchors { left: parent.left; right: parent.right; top: parent.top }
                     height: 36
                     z: 10
+                    visible: !Theme.milk
                     opacity: body.contentY > 4 ? 1 : 0
                     Behavior on opacity { NumberAnimation { duration: Theme.animFast; easing.type: Easing.OutCubic } }
                     gradient: Gradient {
@@ -276,6 +315,7 @@ Scope {
 
                                                                             // Keycap lip
                                                                             Rectangle {
+                                                                                visible: !Theme.milk
                                                                                 anchors { left: parent.left; right: parent.right; bottom: parent.bottom }
                                                                                 anchors.leftMargin: 1; anchors.rightMargin: 1
                                                                                 height: 2

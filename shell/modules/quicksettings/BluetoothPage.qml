@@ -13,6 +13,7 @@ QsPage {
 
     PageHeader {
         title: "Bluetooth"
+        group: "DEVICES"
         onBack: page.back()
         HeaderChip {
             visible: page.links.btAvailable

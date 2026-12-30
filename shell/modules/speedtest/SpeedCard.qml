@@ -60,8 +60,8 @@ Plate {
             readonly property real r: width / 2 - line
             Layout.alignment: Qt.AlignHCenter
             Layout.topMargin: 18
-            implicitWidth: 280
-            implicitHeight: 280
+            implicitWidth: Theme.milk ? 330 : 280
+            implicitHeight: implicitWidth
 
             Shape {
                 anchors.fill: parent
@@ -91,7 +91,8 @@ Plate {
                 BigText {
                     Layout.alignment: Qt.AlignHCenter
                     text: card.live || card.measured ? card.speed(card.shown) : "–"
-                    font.pixelSize: Theme.liquid ? 96 : 72
+                    color: Theme.figure
+                    font.pixelSize: Theme.clearType ? 96 : 72
                 }
                 Eyebrow { Layout.alignment: Qt.AlignHCenter; text: "MBIT/S"; accent: card.live }
             }

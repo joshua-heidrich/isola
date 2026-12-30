@@ -13,6 +13,7 @@ QsPage {
 
     PageHeader {
         title: "Internet"
+        group: "CONNECTED THROUGH"
         onBack: page.back()
         HeaderChip {
             label: "󰖩 Wi-Fi"

@@ -50,7 +50,7 @@ Plate {
 
     ColumnLayout {
         anchors.fill: parent
-        anchors.margins: 30
+        anchors.margins: Theme.milk ? 0 : 30
         spacing: 26
 
         Item {

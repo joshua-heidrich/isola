@@ -127,7 +127,7 @@ Plate {
     // The label layers: icon, level and chevron, once masked to the
     // track (onFill false) and once to the fill (onFill true)
     Repeater {
-        model: Theme.milk ? [false] : [false, true]    // (milk: the same ink on both)
+        model: [false, true]
         Item {
             id: labels
             required property bool modelData
@@ -135,7 +135,11 @@ Plate {
             // On the accent fill the labels take accentFg; a muted fill is
             // surfaceAlt, where the track's colors read fine
             readonly property bool accented: onFill && !lp.muted
-            anchors.fill: parent
+            // (milk: cut straight at the edge, a mask would soften the type)
+            x: Theme.milk && !onFill ? lp.fillWidth : 0
+            width: !Theme.milk ? lp.width : onFill ? lp.fillWidth : lp.width - lp.fillWidth
+            height: lp.height
+            clip: Theme.milk
             visible: !Theme.liquid
             layer.enabled: !Theme.clearType
             layer.effect: MultiEffect {
@@ -147,9 +151,9 @@ Plate {
             }
 
             RowLayout {
-                anchors.fill: parent
-                anchors.leftMargin: 20
-                anchors.rightMargin: 20
+                x: 20 - labels.x
+                width: lp.width - 40
+                height: lp.height
                 spacing: 12
                 Text {
                     text: lp.glyph
@@ -172,7 +176,7 @@ Plate {
                 }
                 Text {
                     text: Math.round(lp.vol * 100) + "%"
-                    color: labels.accented ? Theme.accentFg : Theme.milk && !lp.muted ? Theme.text : Theme.textDim
+                    color: labels.accented ? Theme.accentFg : Theme.textDim
                     Behavior on color { ColorAnimation { duration: Theme.animBase; easing.type: Easing.OutCubic } }
                     font { family: Theme.font; pixelSize: Theme.islandFontSize - 2; bold: true }
                 }

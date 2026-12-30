@@ -174,7 +174,7 @@ Item {
                             implicitWidth: 58; implicitHeight: 34
                             radius: Theme.corner(10)
                             color: card.modelData.score >= 9 || card.exploited ? Theme.dangerFill
-                                : card.severe ? Theme.liquid ? Theme.fill : "#f0b35c"
+                                : card.severe ? Theme.liquid ? Theme.fill : Theme.milk ? Theme.dye(Qt.color("#f0b35c")) : "#f0b35c"
                                 : Theme.veil(Theme.text, 0.10)
                             Text {
                                 anchors.centerIn: parent

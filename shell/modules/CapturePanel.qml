@@ -137,7 +137,7 @@ IslandPanel {
                         color: "transparent"
                         border.width: 2
                         border.color: sp.on ? Theme.accent
-                            : Theme.liquid ? Theme.textDim : Theme.veil(Theme.textDim, 0.55)
+                            : Theme.clearType ? Theme.textDim : Theme.veil(Theme.textDim, 0.55)
                         Behavior on border.color { ColorAnimation { duration: Theme.animBase; easing.type: Easing.OutCubic } }
                     }
                     Rectangle {   // full: everything is captured
@@ -146,7 +146,7 @@ IslandPanel {
                         anchors.margins: 6
                         radius: 4
                         color: sp.on ? Theme.accent
-                            : Theme.liquid ? Theme.textDim : Theme.veil(Theme.textDim, 0.3)
+                            : Theme.clearType ? Theme.textDim : Theme.veil(Theme.textDim, 0.3)
                         Behavior on color { ColorAnimation { duration: Theme.animBase; easing.type: Easing.OutCubic } }
                     }
                     Rectangle {   // region: a small selection in the corner
@@ -156,7 +156,7 @@ IslandPanel {
                         radius: 3
                         anchors { right: parent.right; bottom: parent.bottom; margins: 6 }
                         color: sp.on ? Theme.accent
-                            : Theme.liquid ? Theme.textDim : Theme.veil(Theme.textDim, 0.3)
+                            : Theme.clearType ? Theme.textDim : Theme.veil(Theme.textDim, 0.3)
                         Behavior on color { ColorAnimation { duration: Theme.animBase; easing.type: Easing.OutCubic } }
                     }
                 }

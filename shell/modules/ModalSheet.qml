@@ -18,7 +18,11 @@ PanelWindow {
     id: modal
 
     property int sheetWidth: 1200
-    property int sheetHeight: modal.height - 160
+    property int sheetHeight: modal.roomY - 160
+    // A whole screen has its own scale: as large as the room allows
+    readonly property real unit: !Theme.milk ? 1 : Math.max(1, Math.min(1.3, width / 2360, height / 1328))
+    readonly property real roomX: width / unit
+    readonly property real roomY: height / unit
     property string sign: ""          // what it is about, for a look that draws it
     default property alias content: sheetBody.data
     signal dismissed()
@@ -66,9 +70,10 @@ PanelWindow {
             clip: true
 
             // Arrives from slightly small, like the power confirm, no overshoot
-            scale: 0.94
-            Component.onCompleted: scale = 1
-            Behavior on scale { Spring { kind: "sheet" } }
+            property real arrival: 0.94
+            scale: arrival * modal.unit
+            Component.onCompleted: arrival = 1
+            Behavior on arrival { Spring { kind: "sheet" } }
             Backing { sign: modal.sign; sheet: true; full: Qt.size(modal.sheetWidth, modal.sheetHeight); radius: parent.radius }
 
             // Swallow clicks so only the scrim dismisses

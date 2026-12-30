@@ -115,13 +115,13 @@ Scope {
                         // (still what it was while it leaves)
                         readonly property color tone: pc.shown === "lock" ? Theme.figure : Theme.loud(Theme.leaving(pc.shown))
                         readonly property bool noted: pc.shown === "reboot" && pc.restartNote !== ""
-                        readonly property real all: sign.height + 58 + word.height + 30 + hint.height + (noted ? 24 + note.height : 0)
+                        readonly property real all: sign.height + 72 + word.height + 38 + hint.height + (noted ? 24 + note.height : 0)
                         function mid(w) { return Math.round((width - w) / 2 * Screen.devicePixelRatio) / Screen.devicePixelRatio; }
                         Item {
                             id: spot
                             anchors.horizontalCenter: parent.horizontalCenter
-                            y: Math.round((parent.height - milk.all) / 2 - (200 - sign.height) / 2)
-                            width: 200; height: 200
+                            y: Math.round((parent.height - milk.all) / 2 - (260 - sign.height) / 2)
+                            width: 260; height: 260
                             scale: 0.6
                             Component.onCompleted: scale = 1
                             Behavior on scale { Spring { kind: "sheet" } }
@@ -132,7 +132,7 @@ Scope {
                                 // As high as the others, however the font drew it
                                 text: pc.shownAction.icon
                                 color: milk.tone
-                                font.pixelSize: Math.round(200 * 200 / Math.max(1, size.tightBoundingRect.height, size.tightBoundingRect.width))
+                                font.pixelSize: Math.round(260 * 200 / Math.max(1, size.tightBoundingRect.height, size.tightBoundingRect.width))
                                 scale: (over.pressed ? 0.93 : over.containsMouse ? 1.07 : 1)
                                 Behavior on scale { Spring { kind: "press" } }
                             }
@@ -140,23 +140,24 @@ Scope {
                         }
                         InkText {
                             id: word
-                            x: milk.mid(width); y: spot.y + 100 + sign.height / 2 + 58
+                            x: milk.mid(width); y: spot.y + 130 + sign.height / 2 + 72
                             text: ({ lock: "Lock", logout: "Log out", suspend: "Sleep", reboot: "Restart", poweroff: "Power off" })[pc.shown] ?? ""
-                            font { family: Theme.headFont; pixelSize: 52; bold: true }
+                            color: pc.shown === "lock" ? Theme.headline : Theme.lean(Theme.leaving(pc.shown))
+                            font { family: Theme.headFont; pixelSize: 68; bold: true }
                         }
                         InkText {
                             id: note
                             visible: milk.noted
                             x: milk.mid(width); y: word.y + word.height + 26
                             text: pc.restartNote
-                            font { pixelSize: Theme.islandFontSize }
+                            font { pixelSize: 24 }
                         }
                         InkText {
                             id: hint
-                            x: milk.mid(width); y: (milk.noted ? note.y + note.height + 24 : word.y + word.height + 30)
-                            text: "Enter does it, Escape does not"
+                            x: milk.mid(width); y: (milk.noted ? note.y + note.height + 24 : word.y + word.height + 38)
+                            text: "Enter to confirm  ·  Esc to cancel"
                             color: Theme.textDim
-                            font { pixelSize: Theme.islandFontSize - 1 }
+                            font { pixelSize: 23 }
                         }
                     }
                 }

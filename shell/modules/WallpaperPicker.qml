@@ -167,7 +167,7 @@ Scope {
             // Deep scrim; a click anywhere outside a tile dismisses
             Rectangle {
                 anchors.fill: parent
-                color: Theme.scrim
+                color: Theme.milk ? Theme.sheetBg : Theme.scrim
                 opacity: 0
                 Component.onCompleted: opacity = 1
                 Behavior on opacity { NumberAnimation { duration: Theme.animSheet; easing.type: Easing.OutCubic } }
@@ -196,8 +196,7 @@ Scope {
                 // The page: soft entrance from 97% and transparent
                 Item {
                     id: page
-                    anchors.fill: parent
-                    anchors.margins: 56
+                    anchors { fill: parent; margins: Theme.milk ? 90 : 56; leftMargin: Theme.milk ? 0.06 * win.width : 56; rightMargin: anchors.leftMargin }
                     property real entrance: 0.97
                     opacity: (entrance - 0.97) / 0.03
                     scale: entrance
@@ -208,18 +207,22 @@ Scope {
                     Column {
                         id: header
                         anchors { top: parent.top; left: parent.left; right: parent.right }
+                        // (milk: few pictures stand in the middle, a little above it)
+                        anchors.topMargin: Theme.milk ? Math.max(0, 0.42 * (page.height - height - 36 - Math.ceil(win.count / grid.columns) * grid.cellHeight)) : 0
                         spacing: 6
 
-                        Eyebrow { text: "WALLPAPER"; accent: true }
+                        Eyebrow { visible: !Theme.milk; text: "WALLPAPER"; accent: true }
                         Text {
-                            text: "Choose a wallpaper"
-                            color: Theme.scrimInk
-                            font { family: Theme.headFont; pixelSize: Theme.fontDisplay; weight: Font.DemiBold }
+                            x: Theme.milk ? grid.gap / 2 : 0
+                            text: Theme.milk ? "Wallpapers" : "Choose a wallpaper"
+                            color: Theme.milk ? Theme.headline : Theme.scrimInk
+                            font { family: Theme.headFont; pixelSize: Theme.milk ? 52 : Theme.fontDisplay; weight: Theme.milk ? Font.Bold : Font.DemiBold }
                         }
                         Text {
+                            x: Theme.milk ? grid.gap / 2 : 0
                             text: win.count + (win.count === 1 ? " wallpaper" : " wallpapers")
                                 + "   ·   Enter or click applies   ·   L switches still and live   ·   Esc closes"
-                            color: Theme.scrimInkDim
+                            color: Theme.milk ? Theme.textDim : Theme.scrimInkDim
                             font { family: Theme.font; pixelSize: Theme.fontCaption }
                         }
                     }
@@ -345,7 +348,7 @@ Scope {
                                     Rectangle {
                                         anchors.fill: parent
                                         color: Qt.rgba(Theme.base.r, Theme.base.g, Theme.base.b, 0.38)
-                                        opacity: cell.selected || Theme.liquid ? 0 : 1
+                                        opacity: cell.selected || Theme.clearType ? 0 : 1
                                         Behavior on opacity { NumberAnimation { duration: Theme.animBase; easing.type: Easing.OutCubic } }
                                     }
 
@@ -465,7 +468,7 @@ Scope {
                                 anchors { top: tile.bottom; topMargin: 14; horizontalCenter: parent.horizontalCenter }
                                 width: grid.tileW
                                 text: picker.prettyName(cell.modelData.name)
-                                color: cell.selected ? Theme.scrimInk : Theme.scrimInkDim
+                                color: Theme.milk ? (cell.selected ? Theme.text : Theme.textDim) : cell.selected ? Theme.scrimInk : Theme.scrimInkDim
                                 Behavior on color { ColorAnimation { duration: Theme.animFast; easing.type: Easing.OutCubic } }
                                 font { family: Theme.font; pixelSize: Theme.fontCaption; weight: cell.selected ? Font.DemiBold : Font.Normal }
                                 horizontalAlignment: Text.AlignHCenter

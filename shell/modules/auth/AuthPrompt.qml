@@ -179,7 +179,16 @@ Scope {
                 anchors { left: parent.left; right: parent.right; verticalCenter: parent.verticalCenter; margins: 44 }
                 spacing: 0
 
+                // Milk: the lock itself, a window to the wallpaper
+                InkText {
+                    visible: Theme.milk
+                    Layout.alignment: Qt.AlignHCenter
+                    text: auth.phase === "unlocking" ? "󰌿" : auth.forUpdate ? "󰏔" : "󰌾"
+                    color: Theme.figure
+                    font.pixelSize: 170
+                }
                 Plate {
+                    visible: !Theme.milk
                     Layout.alignment: Qt.AlignHCenter
                     implicitWidth: 96
                     implicitHeight: 96
@@ -194,10 +203,10 @@ Scope {
                 }
                 Text {
                     Layout.alignment: Qt.AlignHCenter
-                    Layout.topMargin: 24
+                    Layout.topMargin: Theme.milk ? 40 : 24
                     text: auth.title
-                    color: Theme.text
-                    font { family: Theme.font; pixelSize: 30; bold: true }
+                    color: Theme.headline
+                    font { family: Theme.font; pixelSize: Theme.milk ? 42 : 30; bold: true }
                 }
                 DimText {
                     Layout.fillWidth: true

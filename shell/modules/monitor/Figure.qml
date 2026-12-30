@@ -21,6 +21,9 @@ ColumnLayout {
         text: fig.value
         color: Theme.text
         elide: Text.ElideRight
+        // (three numbers in one: smaller, never cut off)
+        fontSizeMode: Theme.milk ? Text.HorizontalFit : Text.FixedSize
+        minimumPixelSize: 15
         font { family: Theme.headFont; pixelSize: Theme.fontTitle; bold: true }
     }
 }

@@ -30,7 +30,7 @@ Item {
     property Item backdrop: null
     // Glass: no capsule, the dots and a thread under them are cut from it, over
     // `desk` (../../liquid/Cut.qml). Without one the compositor does that
-    readonly property bool bare: Theme.surfaceMode === "glass"
+    readonly property bool bare: Theme.surfaceMode === "glass" && !Theme.milk
     property var desk: null
     property Item field: null
     property color base: Theme.paneBg      // the polkit prompt sits on a sheet and lifts it

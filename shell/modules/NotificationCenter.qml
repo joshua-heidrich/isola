@@ -119,7 +119,7 @@ IslandPanel {
                             // it does: this keeps the buttons on the right
                             Layout.fillWidth: true
                             text: "Notifications"
-                            color: Theme.text
+                            color: Theme.headline
                             font { family: Theme.headFont; pixelSize: Theme.islandFontSize + 6; bold: true }
                         }
                         Text {

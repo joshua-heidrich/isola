@@ -72,12 +72,22 @@ Singleton {
     readonly property color figure: milk ? Qt.rgba(1, 1, 0.94, 0.9) : text
     // A headline, 24 to 60 px: one slow run of the wallpaper's light along the line
     readonly property color headline: milk ? Qt.rgba(1, 0.94, 1, 0.9) : text
+    // Type on a dyed chip: dark there, also in the dark
+    readonly property color onDye: Qt.rgba(1, 0.94, 0.94, 0.9)
+    // A headline that leans toward a color
+    function lean(c) {
+        if (!milk) return c;
+        const m = Math.max(c.r, c.g, c.b, 0.02), low = Math.min(c.r, c.g, c.b) / m;
+        if (low > 0.9) return headline;
+        const f = v => 0.92 + 0.08 * (v / m - low) / (1 - low);
+        return Qt.rgba(f(c.r), f(c.g), f(c.b), 0.9);
+    }
     // A color at full strength: its brightest channel is 1
     function type(c, strength) {
         const m = Math.max(c.r, c.g, c.b);
         return m < 0.02 ? Qt.rgba(1, 1, 1, 0.9 * strength) : Qt.rgba(c.r / m, c.g / m, c.b / m, 0.9 * strength);
     }
-    // The same for a sign as large as a figure: there the color may be deeper
+    // The same for a sign as large as a figure: the wallpaper is seen through the color
     function loud(c) { const m = Math.max(c.r, c.g, c.b, 0.02); return milk ? Qt.rgba(c.r / m, c.g / m, c.b / m, 0.86) : c; }
     // A chip dyed in it
     function dye(c) { const m = Math.max(c.r, c.g, c.b, 0.02); return Qt.rgba(0.35 * c.r / m, 0.35 * c.g / m, 0.35 * c.b / m, 0.5714); }
@@ -161,8 +171,8 @@ Singleton {
     readonly property color fill: milk ? dye(solidAccent) : liquid ? veil(solidAccent, 0) : solidAccent
     readonly property color dangerFill: milk ? dye(levelStops[3][1]) : liquid ? veil(solidDanger, 0) : solidDanger
     readonly property color idle: clearType ? textDim : solidText       // a switch that is off
-    readonly property color accentFg: milk ? text : liquid ? accent : solidAccentFg
-    readonly property color dangerFg: milk ? text : liquid ? danger : solidDangerFg
+    readonly property color accentFg: milk ? onDye : liquid ? accent : solidAccentFg
+    readonly property color dangerFg: milk ? onDye : liquid ? danger : solidDangerFg
 
     // Status scale of the bar pills, independent of the wallpaper: 0 = green
     // (all well), over yellow and orange to 1 = red. Blends in between.

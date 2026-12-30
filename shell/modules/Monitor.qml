@@ -182,16 +182,19 @@ Scope {
 
             readonly property int pad: 44
             // The panel's inner margin; the other columns' headers align to it
-            readonly property int inset: 40
+            readonly property int inset: Theme.milk ? 34 : 40
+            // Milk: one head over all three parts, which begin and end on one line
+            readonly property int headH: Theme.milk ? 118 : 0
+            readonly property int panelX: Theme.milk ? railW + 6 : railW
             // One distance between the rail's tiles, and from them to the panel
             readonly property int tileGap: 12
             readonly property int railW: Math.round(Math.max(300, Math.min(400, sheetWidth * 0.18)))
             readonly property int panelW: Math.round(Math.max(520, Math.min(740, sheetWidth * 0.33)))
             readonly property var vitals: ["cpu", "mem", "gpu", "disk", "net"]
 
-            sheetWidth: Math.min(2260, width - 220)
+            sheetWidth: Math.min(2260, roomX - 220)
             // Not the full height: denser rail tiles, a landscape chart
-            sheetHeight: Math.min(height - 160, 1360)
+            sheetHeight: Math.min(roomY - 160, 1360)
             onDismissed: mon.close()
             onFocusRequested: search.takeFocus()
 
@@ -225,7 +228,14 @@ Scope {
                     property bool glide: false
                     Timer { interval: 400; running: true; onTriggered: stage.glide = true }
 
+                    Plate {
+                        visible: Theme.milk
+                        anchors { fill: parent; leftMargin: win.panelX; topMargin: win.headH }
+                        radius: Theme.corner(26)
+                        color: Theme.card
+                    }
                     TabPanel {
+                        visible: !Theme.milk
                         anchors.fill: parent
                         joinX: win.railW
                         filletR: tabR + win.tileGap
@@ -239,18 +249,21 @@ Scope {
                     ColumnLayout {
                         width: win.railW
                         height: parent.height
-                        spacing: 30
+                        spacing: Theme.milk ? 0 : 30
 
                         ColumnLayout {
-                            Layout.leftMargin: 26
+                            Layout.leftMargin: Theme.milk ? 4 : 26
                             Layout.rightMargin: 36
-                            Layout.topMargin: win.inset
+                            Layout.topMargin: Theme.milk ? 0 : win.inset
+                            Layout.preferredHeight: Theme.milk ? win.headH : -1
+                            Layout.maximumHeight: Theme.milk ? win.headH : -1
+                            Layout.alignment: Qt.AlignTop
                             spacing: 6
-                            Eyebrow { text: "SYSTEM"; accent: true }
+                            Eyebrow { visible: !Theme.milk; text: "SYSTEM"; accent: true }
                             Text {
                                 text: "Activity"
-                                color: Theme.text
-                                font { family: Theme.headFont; pixelSize: Theme.fontDisplay; bold: true }
+                                color: Theme.headline
+                                font { family: Theme.headFont; pixelSize: Theme.milk ? 44 : Theme.fontDisplay; bold: true }
                             }
                             DimText {
                                 Layout.fillWidth: true
@@ -260,6 +273,7 @@ Scope {
                                     : "Sampling…"
                                 font.pixelSize: Theme.islandFontSize - 3
                             }
+                            Item { visible: Theme.milk; Layout.fillHeight: true }
                         }
 
                         ColumnLayout {
@@ -267,7 +281,7 @@ Scope {
                             Layout.fillWidth: true
                             Layout.fillHeight: true
                             // Room for the panel's corner and the fillet below the last tab
-                            Layout.bottomMargin: 70
+                            Layout.bottomMargin: Theme.milk ? 0 : 70
                             spacing: win.tileGap
                             opacity: mon.haveSample ? 1 : 0.35
                             Behavior on opacity { NumberAnimation { duration: 400; easing.type: Easing.OutCubic } }
@@ -327,10 +341,10 @@ Scope {
                     // ---- Panel: the selected vital, spelled out ----
                     MonitorRails {
                         id: rails
-                        x: win.railW + win.inset
-                        y: win.inset
-                        width: win.panelW - 2 * win.inset
-                        height: parent.height - 2 * win.inset
+                        x: win.panelX + win.inset
+                        y: win.headH + win.inset
+                        width: parent.width - x - win.inset
+                        height: parent.height - y - win.inset
                         vital: win.shownVital
                         host: mon.host
                         cpu: mon.cpu
@@ -359,7 +373,8 @@ Scope {
 
                     RowLayout {
                         Layout.fillWidth: true
-                        Layout.topMargin: win.inset
+                        Layout.topMargin: Theme.milk ? 0 : win.inset
+                        Layout.preferredHeight: Theme.milk ? win.headH - parent.spacing - 12 : -1
                         Layout.leftMargin: 18
                         spacing: 24
                         ColumnLayout {
@@ -377,7 +392,7 @@ Scope {
                         Item { Layout.fillWidth: true }
                         SearchPill {
                             id: search
-                            Layout.alignment: Qt.AlignVCenter
+                            Layout.alignment: Theme.milk ? Qt.AlignTop : Qt.AlignVCenter
                             placeholder: "Search processes…"
                             onTextChanged: mon.query = text
                             onKeyPressed: ev => {

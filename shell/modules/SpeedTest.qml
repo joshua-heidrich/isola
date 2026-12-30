@@ -116,8 +116,8 @@ Scope {
             readonly property int pad: 44
             readonly property color cardOn: Theme.veil(Theme.text, 0.11)
 
-            sheetWidth: Math.min(1240, width - 220)
-            sheetHeight: Math.min(750, height - 160)
+            sheetWidth: Math.min(1240, roomX - 220)
+            sheetHeight: Math.min(750, roomY - 160)
             onDismissed: st.close()
             onFocusRequested: keys.forceActiveFocus()
 
@@ -139,13 +139,13 @@ Scope {
                         ColumnLayout {
                             Layout.fillWidth: true
                             spacing: 4
-                            Eyebrow { text: "INTERNET"; accent: true }
+                            Eyebrow { visible: !Theme.milk; text: "INTERNET"; accent: true }
                             Text {
                                 Layout.fillWidth: true
                                 text: st.title
-                                color: Theme.text
+                                color: Theme.headline
                                 elide: Text.ElideRight
-                                font { family: Theme.headFont; pixelSize: Theme.fontDisplay; bold: true }
+                                font { family: Theme.headFont; pixelSize: Theme.milk ? 44 : Theme.fontDisplay; bold: true }
                             }
                             DimText {
                                 Layout.fillWidth: true

@@ -98,10 +98,13 @@ Item {
             ctx.reset();
             const max = spark.shownMax;
             const dx = spark.dx;
-            const draw = (vals, col, alpha) => {
+            const draw = (vals, col, part) => {
+                // (milk: the alpha of a color says what it is)
+                const alpha = Theme.milk ? part * col.a : part;
                 if (vals.length < 2) return;
                 // newest sample at the canvas' right edge
-                const x0 = width - dx * (vals.length - 1);
+                // (in milk it rests: its round end has to be inside)
+                const x0 = width - (spark.flow ? 0 : spark.lineWidth) - dx * (vals.length - 1);
                 const y = v => spark.yAt(v / max);
                 ctx.beginPath();
                 ctx.moveTo(x0, y(vals[0]));

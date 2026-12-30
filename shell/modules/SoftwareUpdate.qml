@@ -465,7 +465,7 @@ Scope {
             readonly property color cardBg: Theme.veil(Theme.text, 0.05)
             readonly property color cardOn: Theme.veil(Theme.text, 0.11)
 
-            sheetWidth: Math.min(2260, width - 220)
+            sheetWidth: Math.min(2260, roomX - 220)
             onDismissed: upd.close()
             onFocusRequested: {
                 if (upd.auth?.embedded) rail.takeFocus();
@@ -484,11 +484,11 @@ Scope {
                     ColumnLayout {
                         Layout.fillWidth: true
                         spacing: 4
-                        Eyebrow { text: "SYSTEM"; accent: true }
+                        Eyebrow { visible: !Theme.milk; text: "SYSTEM"; accent: true }
                         Text {
                             text: upd.title
-                            color: Theme.text
-                            font { family: Theme.headFont; pixelSize: Theme.fontDisplay; bold: true }
+                            color: Theme.headline
+                            font { family: Theme.headFont; pixelSize: Theme.milk ? 44 : Theme.fontDisplay; bold: true }
                         }
                         DimText {
                             Layout.fillWidth: true
@@ -610,16 +610,17 @@ Scope {
                 RowLayout {
                     Layout.fillWidth: true
                     Layout.fillHeight: true
-                    spacing: win.gap + 4
+                    spacing: Theme.milk ? 44 : win.gap + 4
 
                     UpdateRail {
                         id: rail
                         auth: upd.auth
                         auditor: upd.auditor
                         onSecurityRequested: { upd.tab = "security"; upd.logOpen = false; }
-                        Layout.preferredWidth: 560
+                        Layout.preferredWidth: Theme.milk ? 480 : 560
                         Layout.fillHeight: true
-                        color: win.cardBg
+                        // (milk: it stands on the sheet, a card this tall would be mostly empty)
+                        color: Theme.milk ? Qt.rgba(0, 0, 0, 0) : win.cardBg
                         backend: upd
                     }
 

@@ -111,7 +111,9 @@ void main() {
         Code c = read(d);
         // (and what of the type is a figure or a headline)
         float m    = peak(d.rgb), low = min(d.g, d.b);
-        float hold = m > 0.02 && d.r > 0.985 * m && max(d.g, d.b) > 0.98 * m - 0.004 ? smoothstep(0.985, 0.965, low / m) * step(0.90, low / m) : 0.0;
+        low = min(low, d.r);
+        float hold = m > 0.02 ? smoothstep(0.985, 0.965, low / m) * step(0.90, low / m) : 0.0;
+        hold = max(hold, step(0.945, c.type) * step(c.type, 0.965) * step(low, 0.85 * m));
         fragColor = vec4(c.type * (1.0 - c.picture), max(c.pane, c.picture), max(c.chip, c.dyed), c.type * hold);
     } else if (mode == 1) {     // 1/8
         fragColor = 0.25 * (texture(tex, v_texcoord + texel * vec2(-0.75, -0.75)) + texture(tex, v_texcoord + texel * vec2(0.75, -0.75))
@@ -171,10 +173,32 @@ uniform vec4  wallMap, liveMap; // framebuffer px -> their UV: offset, scale
 uniform vec2  live;          // from this y on (box px) windows count, and how softly that begins. x < 0: nowhere
 uniform float light;         // the scheme
 uniform float chip;          // 0: a pane, 1: a chip on it
+uniform float sheet;         // 1: it covers the screen
 
 void main() {
     vec2 px = v_texcoord * sizePx, at = px + origin;
     vec3 mean   = texelFetch(lightTex, ivec2(1, 0), 0).rgb;
+    if (sheet > 0.5) {
+        // A whole screen of it is a ground for small type: one tone nearly even, that drifts
+        // slowly from one hue to its neighbour. A chip is a step of light on it and no other color
+        vec3  wide = vec3(0.0);
+        float sum  = 0.0;
+        for (int i = 0; i < 49; i++) {
+            vec2  to = vec2(float(i % 7 - 3), float(i / 7 - 3));
+            float w  = exp(-0.16 * dot(to, to));
+            vec2  p  = clamp(at + to * vec2(0.13, 0.17) * frame, vec2(0.0), frame);
+            wide += w * min(decode(texture(wallDeep, p * wallMap.zw + wallMap.xy).rgb), 1.0); sum += w;
+        }
+        wide = mix(wide / sum, mean, 0.35);
+        float y   = dot(wide, LUMA), ym = dot(mean, LUMA), lit = clamp(ym + 0.5 * (y - ym), 0.0, 1.0);
+        vec3  own = (wide - y) / max(y, 0.10);
+        float most = peak(own) + peak(-own);
+        own *= min(1.0, mix(1.1, 0.42, light) / max(most, 1e-3));
+        float tone = light > 0.5 ? mix(0.80 + 0.10 * lit, 0.955, 0.66 * chip) : 0.105 + 0.115 * lit + 0.072 * chip;
+        float base = light > 0.5 ? 0.80 + 0.10 * lit : 0.105 + 0.115 * lit;
+        fragColor  = vec4(calm(fit(tone + own * base * mix(0.85, mix(0.40, 0.22, chip), light)), light), y);
+        return;
+    }
     vec4 source = texelFetch(lightTex, ivec2(0, 0), 0);
     // Milk carries light: further down, a pane is lit by what glows below it
     vec2 from   = at + (source.xy * frame - at) * vec2(0.10, 0.46) * source.z * smoothstep(40.0 * scale, 430.0 * scale, at.y);
@@ -316,10 +340,21 @@ void main() {
         if (framed) { c.picture = clamp((d.a - beside) / max(1.0 - beside, 1e-3), 0.0, 1.0); c.type = 0.0; c.chip = next.chip; c.dyed = next.dyed; c.pane = max(c.pane, next.pane); }
     }
     dye /= max(peak(dye), 1e-3);
+    float pale = min(dye.r, min(dye.g, dye.b));
     float large = step(0.905, dye.b) * step(dye.b, 0.975) * step(abs(dye.r - dye.g), 0.012) * step(0.02, c.type);
     // a headline is too small for a picture: it gets the light of one
     float line  = step(0.905, dye.g) * step(dye.g, 0.975) * step(abs(dye.r - dye.b), 0.012) * step(0.02, c.type);
-    if (large + line > 0.0) dye = vec3(1.0);
+    // (and one that leans toward a color: nearly white, and what is missing says which)
+    float lean  = (1.0 - large) * (1.0 - line) * step(0.910, pale) * step(pale, 0.930) * step(0.02, c.type);
+    vec3  toward = (dye - pale) / max(1.0 - pale, 1e-3);
+    line = max(line, lean);
+    // a large sign in its color: the picture of a figure, seen through that color
+    float loud  = step(0.935, most) * step(most, 0.975) * step(pale, 0.85) * step(0.02, c.type);
+    // type on a dyed chip: in the dark that is a light glass, and the ink on it dark
+    float inked = step(0.905, dye.g) * step(dye.g, 0.975) * step(abs(dye.g - dye.b), 0.012) * step(0.985, dye.r) * step(0.02, c.type);
+    if (inked > 0.0) { lean = 0.0; line = 0.0; }
+    if (large + line + inked > 0.0) dye = vec3(1.0);
+    inked *= 1.0 - light;
 
     // ---- the shadow ----
     float shade = pow(fallen, 1.4) * mix(0.62, 0.30, light) * (1.0 - c.pane);
@@ -336,12 +371,16 @@ void main() {
             // The color of the type that says the same, and the milk still shows through
             vec3 on = max(bare.rgb - under.type * TYPE, 0.0) + 1e-4;
             // (a second chip on a chip, or the light of the pointer: no color, only one step further)
-            float bland = smoothstep(0.10, 0.02, peak(on));
+            float bland = smoothstep(0.13, 0.07, peak(on));
             on = light > 0.5 ? pure(on) : on / peak(on);
-            float to = mix(0.43, 0.72, light);
-            vec3 stain = to + (on - dot(on, LUMA)) * mix(1.0, 0.60, light);
+            // (in the dark a light glass with dark ink on it: as dark as white ink needs it, amber is brown)
+            float to = mix(0.71, 0.72, light);
+            vec3 stain = to + (on - dot(on, LUMA)) * mix(0.92, 0.60, light);
             vec3 step2 = light > 0.5 ? milk - (1.0 - milk) * 0.55 - 0.030 : milk * 1.10 + 0.045;
-            milk = calm(mix(milk, bland > 0.5 ? step2 : fit(stain + (milk - lum(milk)) * 0.25 + (tone.a - 0.4) * 0.10), 0.86 * c.dyed), light);
+            vec3 made = mix(milk, bland > 0.5 ? step2 : fit(stain + (milk - lum(milk)) * 0.25 + (tone.a - 0.4) * 0.10), 0.86 * c.dyed);
+            milk = mix(calm(made, light), made, (1.0 - bland) * c.dyed);
+            // (a dot or a ring is too thin to say what it is, and here only one ink is used)
+            if (light < 0.5 && c.type > 0.02 && most < 0.86 && bland < 0.5 && under.dyed > 0.9) { inked = 1.0; dye = vec3(1.0); large = loud = line = 0.0; }
         }
 
         // ---- the edge ----
@@ -371,15 +410,13 @@ void main() {
         if (c.type > 0.003) {
             float dyed  = smoothstep(0.06, 0.24, 1.0 - min(dye.r, min(dye.g, dye.b)));
             float on    = lum(ground);
-            // a large sign in its color (Theme.loud): it can be told apart as it is, and keeps it
-            float loud  = dyed * step(0.935, most) * step(most, 0.975) * (1.0 - large);
 
             // The wallpaper around, as light: what tints a small letter
             vec3  air  = min(decode(textureLod(wallTex, uv, 5.5).rgb), 1.0);
             vec3  tint = pure(air + 0.02);
             vec3  small = light > 0.5 ? fit(vec3(0.085) + (tint - dot(tint, LUMA)) * 0.10)
                                       : fit(vec3(0.955) + (tint - dot(tint, LUMA)) * 0.16);
-            small = mix(small, light > 0.5 ? fit(mix(0.36, 0.44, loud) + (pure(dye) - dot(pure(dye), LUMA)) * mix(0.66, 0.80, loud)) : fit(max(dot(dye, LUMA), mix(0.66, 0.52, loud)) + (dye - dot(dye, LUMA)) * mix(0.92, 1.0, loud)), dyed);
+            small = mix(small, light > 0.5 ? fit(0.36 + (pure(dye) - dot(pure(dye), LUMA)) * 0.66) : fit(max(dot(dye, LUMA), 0.66) + (dye - dot(dye, LUMA)) * 0.92), dyed);
             vec3  ink = small;
 
             if (line > 0.0) {
@@ -391,7 +428,10 @@ void main() {
                 // (a little further apart than they are, the way is short)
                 vec3  apart = 0.22 * (two - one);
                 ink = mix(headline(max(one - apart, 0.0), fall), headline(max(two + apart, 0.0), fall), run);
-            } else if (large > 0.0) {
+                // (toward its color: less of its own, or red on teal would be gray)
+                float yl = dot(ink, LUMA);
+                ink = mix(ink, fit(yl + (ink - yl) * mix(0.60, 0.25, light) + (toward - dot(toward, LUMA)) * mix(0.42, 0.52, light)), lean);
+            } else if (large + loud > 0.0) {
                 // A window: the picture itself, never what lies in front of it. Straight behind
                 // it is mostly an empty sky. So a figure looks at the best part of the wallpaper,
                 // and shows it much smaller than it is, the more so toward its ends: then
@@ -419,20 +459,22 @@ void main() {
                 tinge *= min(1.0, 0.62 / max(peak(tinge) + peak(-tinge), 1e-3));
                 vec3  view  = fit(to2 + tinge);
                 float tone  = tone1;
-                vec3  stain = light > 0.5 ? fit(mix(0.18, 0.40, tone) + (pure(dye) - dot(pure(dye), LUMA)) * 0.62) : fit(to2 + (dye - dot(dye, LUMA)) * 1.1 + hue * 0.35);
-                view = mix(view, stain, 0.86 * dyed);
-                ink  = mix(small, view, large);
+                vec3  stain = light > 0.5 ? fit(mix(0.30, 0.60, tone) + (pure(dye) - dot(pure(dye), LUMA)) * 0.72 + hue * 0.30)
+                                          : fit(mix(0.40, 0.84, tone) + (dye - dot(dye, LUMA)) * 0.95 + hue * 0.30);
+                ink = loud > 0.0 ? stain : mix(small, view, large);
                 // the milk has a thickness: at the side of the light its edge throws a little shade
                 vec2  sun = source.xy * frame - at;
                 sun /= max(length(sun), 200.0 * scale);
                 float wall = texture(filmTex, v_texcoord + sun * 2.4 * scale / sizePx).r;
                 ink *= 1.0 - 0.08 * (1.0 - wall) * (1.0 - light);
             }
+            // (dark on dyed glass)
+            ink = mix(ink, fit(vec3(0.09) + (milk - dot(milk, LUMA)) * 0.16), inked);
             // (quiet type steps back only as far as it can still be read)
             float full = smoothstep(0.45, 0.95, most);
             float dim  = mix(0.45, 1.0, full);
             ink = mix(mix(ground, ink, dim), ink, full);
-            ink = stand(ink, on, mix(mix(4.7, 3.9, dyed * light), mix(3.2, 2.9, loud), max(max(large, line), loud)) * mix(clamp(most * 2.2, 0.3, 1.0), 1.0, smoothstep(0.42, 0.60, most)));
+            if (inked < 0.5) ink = stand(ink, on, mix(mix(4.7, 3.9, dyed * light), mix(3.2, 2.9, loud), max(max(large, line), loud)) * mix(clamp(most * 2.2, 0.3, 1.0), 1.0, smoothstep(0.42, 0.60, most)));
             ground = mix(ground, ink, clamp(c.type / max(most, 0.02), 0.0, 1.0) * smoothstep(0.0, 0.30, most));
         }
         ground += (hash(gl_FragCoord.xy) - 0.5) / 255.0;

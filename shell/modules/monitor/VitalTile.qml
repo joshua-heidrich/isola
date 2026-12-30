@@ -29,8 +29,22 @@ Item {
     Layout.fillWidth: true
     Layout.fillHeight: true
 
+    // Milk: a chip like the ones that lead to the pages of the settings
+    readonly property color ink: Theme.milk && on ? Theme.accentFg : Theme.text
+    readonly property color inkDim: Theme.milk && on ? Theme.accentFg : Theme.textDim
+    Plate {
+        visible: Theme.milk
+        anchors { fill: parent; rightMargin: tile.gutter }
+        scale: press.pressed ? 0.97 : 1
+        Behavior on scale { Spring { kind: "press" } }
+        radius: tile.radius
+        color: tile.on ? Theme.fill : Theme.card
+        Behavior on color { ColorAnimation { duration: Theme.animBase; easing.type: Easing.OutCubic } }
+        HoverGlow { active: press.containsMouse; watch: press; onAccent: tile.on }
+    }
     // Light for the tiles that are not on the tab
     HoverField {
+        visible: !Theme.milk
         active: press.containsMouse && !tile.on
         anchors.rightMargin: tile.gutter
         radius: tile.radius
@@ -50,15 +64,15 @@ Item {
             anchors.rightMargin: 24
             anchors.topMargin: Math.max(6, Math.min(22, (tile.height - words.implicitHeight) / 2))
             spacing: 2
-            Eyebrow { text: tile.label; accent: tile.on; font.pixelSize: 12; font.letterSpacing: 2.5 }
+            Eyebrow { text: tile.label; accent: tile.on && !Theme.milk; color: Theme.milk ? tile.inkDim : accent ? Theme.accent : Theme.textDim; font.pixelSize: 12; font.letterSpacing: 2.5 }
             BigText {
                 Layout.topMargin: 4
                 text: tile.value
                 font.pixelSize: Theme.liquid ? 46 : 32
-                color: tile.on ? (Theme.liquid ? Theme.accent : Theme.text) : Theme.liquid ? Theme.text : Theme.veil(Theme.text, 0.82)
+                color: Theme.milk ? tile.ink : tile.on ? (Theme.liquid ? Theme.accent : Theme.text) : Theme.liquid ? Theme.text : Theme.veil(Theme.text, 0.82)
                 Behavior on color { ColorAnimation { duration: Theme.animBase; easing.type: Easing.OutCubic } }
             }
-            DimText { text: tile.detail; Layout.fillWidth: true }
+            DimText { text: tile.detail; color: tile.inkDim; Layout.fillWidth: true }
         }
 
         Spark {
@@ -75,7 +89,7 @@ Item {
             maxCap: tile.maxCap
             unitBase: tile.unitBase
             capacity: tile.capacity
-            stroke: tile.on ? Theme.accent : Theme.textDim
+            stroke: Theme.milk && tile.on ? Theme.accentFg : tile.on ? Theme.accent : Theme.textDim
             opacity: tile.on ? 1 : 0.55
             Behavior on opacity { NumberAnimation { duration: Theme.animBase; easing.type: Easing.OutCubic } }
         }

@@ -14,6 +14,7 @@ Plate {
     property string subtitle: ""
     property bool on: false
     property bool switchable: false
+    property bool chosen: false        // its page is open
     // Extra content before the arrow
     default property alias trailing: extra.data
     signal clicked()
@@ -22,7 +23,8 @@ Plate {
     Layout.fillWidth: true
     implicitHeight: Theme.liquid ? 88 : Theme.milk ? 76 : 74
     radius: Theme.cardRadius
-    color: Theme.card
+    color: chosen ? Theme.fill : Theme.card
+    Behavior on color { ColorAnimation { duration: Theme.animBase; easing.type: Easing.OutCubic } }
     readonly property bool glyphic: Theme.skin.glyphic ?? false
     emblem: glyphic ? icon : ""; emblemAt: "left"; emblemLit: on ? 1 : 0; near: area.containsMouse || head.lit
     scale: area.pressed ? 0.98 : 1
@@ -41,6 +43,7 @@ Plate {
             id: head
             icon: card.icon
             on: card.on
+            sunk: card.chosen
             clickable: card.switchable
             onClicked: card.switched()
             opacity: card.glyphic ? 0 : 1      // the emblem stands in its place
@@ -51,14 +54,14 @@ Plate {
             Text {
                 Layout.fillWidth: true
                 text: card.title
-                color: Theme.text
+                color: card.chosen ? Theme.accentFg : Theme.text
                 elide: Text.ElideRight
                 font { family: Theme.font; pixelSize: Theme.islandFontSize - 2; bold: true }
             }
             Text {
                 Layout.fillWidth: true
                 text: card.subtitle
-                color: Theme.textDim
+                color: card.chosen ? Theme.accentFg : Theme.textDim
                 elide: Text.ElideRight
                 font { family: Theme.font; pixelSize: Theme.fontCaption - 1 }
             }
@@ -66,7 +69,7 @@ Plate {
         Row { id: extra; visible: children.length > 0 }
         Text {
             text: "󰅂"
-            color: Theme.textDim
+            color: card.chosen ? Theme.accentFg : Theme.textDim
             font { family: Theme.font; pixelSize: Theme.fontBody }
             transform: Translate {
                 x: area.containsMouse ? 3 : 0

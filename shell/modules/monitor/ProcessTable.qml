@@ -29,6 +29,8 @@ ColumnLayout {
 
     spacing: 4
 
+    // What is left below the last whole row
+    readonly property real spare: Math.max(0, height - 34 - 2 * spacing - foot.implicitHeight - 6) % 48
     readonly property bool compact: width < 860
     readonly property var columns: [
         { key: "pid", label: "PID", w: 72 },
@@ -93,6 +95,9 @@ ColumnLayout {
         id: list
         Layout.fillWidth: true
         Layout.fillHeight: true
+        // (milk: nothing to fade into, it ends with a whole row)
+        Layout.bottomMargin: Theme.milk ? spare : 0
+        snapMode: Theme.milk ? ListView.SnapToItem : ListView.NoSnap
         clip: true
         model: table.model
         boundsBehavior: Flickable.StopAtBounds
@@ -211,6 +216,7 @@ ColumnLayout {
     }
 
     DimText {
+        id: foot
         Layout.leftMargin: 18
         Layout.topMargin: 6
         text: table.filtering
