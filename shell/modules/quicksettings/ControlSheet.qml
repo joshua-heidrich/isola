@@ -366,7 +366,7 @@ ModalSheet {
                 wall: look.wall
                 kind: look.peekKind !== "" ? look.peekKind : Looks.name
                 material: look.peekMaterial !== "" ? look.peekMaterial
-                    : Looks.materials(kind).includes(Theme.surfaceMode) ? Theme.surfaceMode : "glass"
+                    : Looks.materials(kind).includes(Theme.surfaceMode) ? Theme.surfaceMode : Looks.materials(kind)[0]
             }
             Text {
                 id: name

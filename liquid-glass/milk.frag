@@ -25,7 +25,7 @@ precision highp float;
 // FILM: the small passes before it, which find out where the panes end and where the
 // middle of a figure is.
 
-uniform sampler2D drawnTex;  // what the shell painted, framebuffer coordinates
+uniform sampler2D drawnTex;  // what the shell painted, framebuffer coordinates, gamma encoded (HDR: see FILM, mode 7)
 uniform float sheet;         // 1: it covers the screen
 uniform float white;         // linear framebuffers (HDR): the value of SDR white. 0: gamma encoded
 
@@ -49,9 +49,7 @@ float peak(vec3 c) { return max(c.r, max(c.g, c.b)); }
 
 // Premultiplied and in gamma, as the shell blended it
 vec4 painted(vec2 uv) {
-    vec4 d = textureLod(drawnTex, uv, 0.0);
-    if (white > 0.0) d.rgb = decode(d.rgb / max(d.a, 1e-4)) * d.a;
-    return min(d / faded, 1.0);
+    return min(textureLod(drawnTex, uv, 0.0) / faded, 1.0);
 }
 
 float lum(vec3 c) { return dot(pow(max(c, 0.0), vec3(2.2)), LUMA); }
@@ -84,8 +82,6 @@ Code read(vec4 d) {
     float seen = 1.0 - smoothstep(0.86, 0.98, c.type);
     c.chip *= seen; c.dyed *= seen;
     c.pane = mix(1.0, c.pane, seen) * step(0.004, a);
-    // (HDR: how dark an edge of type is comes back a little off, and it would look like the edge of a pane)
-    if (white > 0.0) c.pane = clamp(a / (PANE - 0.004), 0.0, 1.0);
     return c;
 }
 
@@ -93,6 +89,7 @@ Code read(vec4 d) {
 
 uniform sampler2D tex;
 uniform int  mode;
+uniform float black;         // linear framebuffers: the value of SDR black
 uniform vec2 texel;     // of the source
 uniform vec2 uvOffset, uvScale;   // target -> drawing (mode 0)
 uniform float reach;    // mode 4: a step, in texels
@@ -109,7 +106,12 @@ vec3 smoothly(sampler2D tex, vec2 uv) {
 }
 
 void main() {
-    if (mode == 0) {            // 1/4: type, pane, chip
+    if (mode == 7) {            // HDR: back to the eight bits the shell painted, once. The codes are exact again, and cheap to read
+        vec4 d = texelFetch(tex, ivec2(gl_FragCoord.xy), 0);
+        // (black comes lifted, and read as a trace of type it would cost every pixel the long way)
+        vec3 c = max(d.rgb / max(d.a, 1e-4) - black, 0.0) * white / max(white - black, 1e-4);
+        fragColor = vec4(decode(c) * d.a, d.a);
+    } else if (mode == 0) {     // 1/4: type, pane, chip
         vec2 uv = v_texcoord * uvScale + uvOffset;
         vec4 d = 0.25 * (painted(uv + texel * vec2(-1.0, -1.0)) + painted(uv + texel * vec2(1.0, -1.0))
                        + painted(uv + texel * vec2(-1.0, 1.0)) + painted(uv + texel * vec2(1.0, 1.0)));
@@ -400,7 +402,7 @@ void main() {
             dye    = legible && type > most ? o.rgb : dye;
             most   = legible ? max(most, type) : most;
             around = legible ? min(around, chip) : around;
-            ends   = legible ? max(ends, 1.0 - min((white > 0.0 ? o.a : ground) / (PANE - 0.004), max(chip, type))) : ends;
+            ends   = legible ? max(ends, 1.0 - min(ground / (PANE - 0.004), max(chip, type))) : ends;
             bool twice = second(m, ground);
             least  = legible && dyed > 0.9 && !twice ? min(least, type) : least;
             faint  = legible && dyed > 0.9 ? (twice ? 0.0 : min(faint, m)) : faint;

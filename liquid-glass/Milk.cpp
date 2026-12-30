@@ -64,6 +64,7 @@ struct SWall {
 };
 std::unordered_map<MONITORID, SWall> g_walls;
 std::array<SP<Render::IFramebuffer>, 2> g_between; // of soften(), of no use after it
+SP<Render::IFramebuffer>                g_plain;   // of draw(), too
 
 bool                                      compileAll() {
     return compile(g_milk, MILK_FRAG, nullptr, MILK_VERT) && compile(g_bare, MILK_FRAG, "BARE", MILK_VERT) &&
@@ -90,6 +91,7 @@ bool film(Render::CRenderContext& ctx, const SDraw& data, const CRegion& damage,
     f.box = data.box;
 
     CRegion region = fresh ? CRegion(data.box) : damage.copy();
+    CRegion source = region.copy().expand(16.0 * std::max(scale, 1.0f)).add(CBox{data.box.x, data.box.y, 8, 8}).intersect(data.box); // (its corner: MILK_VERT)
     region.translate(-data.box.pos());
 
     scissorOff();
@@ -108,6 +110,21 @@ bool film(Render::CRenderContext& ctx, const SDraw& data, const CRegion& damage,
         g_pHyprOpenGL->setViewport(0, 0, static_cast<int>(to->m_size.x), static_cast<int>(to->m_size.y));
         g_pHyprOpenGL->bindFramebuffer(GL_FRAMEBUFFER, fbId(to));
     };
+    if (white > 0.0f) {
+        if (!allocate(g_plain, static_cast<int>(data.drawn->m_size.x), static_cast<int>(data.drawn->m_size.y), DRM_FORMAT_ABGR8888))
+            return false;
+        into(g_plain);
+        bindTexture(0, data.drawn->getTexture());
+        glUniform1i(g_film.at("mode"), 7);
+        float black = 0.0f;
+        linearWhite(ctx, &black);
+        glUniform1f(g_film.at("black"), black);
+        source.forEachRect([&](const auto& r) {
+            g_pHyprOpenGL->scissor(ctx, CBox(r.x1, r.y1, r.x2 - r.x1, r.y2 - r.y1), false);
+            glDrawArrays(GL_TRIANGLE_STRIP, 0, 4);
+        });
+    }
+    const auto drawn = white > 0.0f ? g_plain : data.drawn;
     const auto fill = [&](int cell, double grow) {
         region.copy().expand(grow).intersect(CBox{0, 0, data.box.w, data.box.h}).forEachRect([&](const auto& r) {
             const double x = std::floor(static_cast<double>(r.x1) / cell), y = std::floor(static_cast<double>(r.y1) / cell);
@@ -125,7 +142,7 @@ bool film(Render::CRenderContext& ctx, const SDraw& data, const CRegion& damage,
     };
     // The box starts at the framebuffer's corner or the drawing is read from there on
     glUniform2f(g_film.at("uvOffset"), data.box.x / data.drawn->m_size.x, data.box.y / data.drawn->m_size.y);
-    pass(0, data.drawn, f.quarter, 4, 8);
+    pass(0, drawn, f.quarter, 4, 8);
     pass(1, f.quarter, f.eighth, 8, 16);
     pass(2, f.eighth, f.between, 16, 32);
     pass(3, f.between, f.far, 16, 64);
@@ -428,7 +445,7 @@ bool draw(Render::CRenderContext& ctx, const SDraw& data, const SResolveContext&
             bindTexture(unit, from->getTexture(), filter);
             glUniform1i(at(name), unit++);
         };
-        bind("drawnTex", data.drawn);
+        bind("drawnTex", white > 0.0f ? g_plain : data.drawn);
         bind("wallTex", data.wall.sharp, GL_LINEAR_MIPMAP_LINEAR);
         bind("paneTex", data.film.pane);
         bind("chipTex", data.film.chip);
@@ -488,6 +505,7 @@ void destroy() {
     }
     g_walls.clear();
     g_between = {};
+    g_plain.reset();
 }
 
 } // namespace Liquid::Milk
