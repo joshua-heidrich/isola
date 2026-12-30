@@ -317,6 +317,13 @@ vec3 stand(vec3 c, float on, float ratio) {
 // to a dyed one on two: 0.745 to 0.733. Below full strength that shows through type as well
 bool second(float m, float ground) { return (ground > 0.634 && ground < 0.665 || ground > 0.739 && ground < 0.765) && m < 0.75; }
 
+// ... and so is a dyed one on a card that is only a little denser than its pane. There the dye decides:
+// the same strength everywhere, and a color
+bool coat(vec4 o) {
+    float m = peak(o.rgb);
+    return o.a < 0.9965 && abs(m - DYE) < 0.014 && m - min(o.r, min(o.g, o.b)) > 0.028 && 1.0 - (1.0 - o.a) / (1.0 - m) > DYED - 0.012;
+}
+
 // What runs on past the lower edge of a sheet fades into the page
 float leaving(float y) { return sheet * smoothstep(sizePx.y - 150.0 * scale, sizePx.y - 14.0 * scale, y); }
 
@@ -410,6 +417,8 @@ void main() {
     bool  sure   = c.dyed > 0.97 && c.type < 0.20;    // knows its ground itself, also at the edge of the chip
     bool  filled  = c.dyed > 0.97;
     vec4  stained = vec4(0.0);                        // what the dyed chip beside it looks like
+    bool  coated = false;                             // surely a dyed chip
+    float clean  = thick;                             // of any color, on ground as dense
     float faint  = 1.0;                               // the least color there is on such a one
     float ends   = 0.0;                               // whether a pane or a chip ends close by
     float around = 1.0;                               // the least chip there is beside it
@@ -421,6 +430,9 @@ void main() {
                                painted(uv - slim * vec2(1.0, 0.0) + wide * vec2(0.0, 1.0)), painted(uv - wide * vec2(1.0, 0.0) + slim * vec2(0.0, 1.0)),
                                painted(uv - wide * vec2(1.0, 0.0) - slim * vec2(0.0, 1.0)), painted(uv - slim * vec2(1.0, 0.0) - wide * vec2(0.0, 1.0)),
                                painted(uv + slim * vec2(1.0, 0.0) - wide * vec2(0.0, 1.0)), painted(uv + wide * vec2(1.0, 0.0) - slim * vec2(0.0, 1.0)));
+        int coats = coat(d) ? 1 : 0;
+        for (int i = 0; i < 8; i++) coats += coat(ring[i]) ? 1 : 0;
+        coated = coats > 1;
         for (int i = 0; i < 8; i++) {
             vec4  o    = ring[i];
             bool  legible = o.a <= 0.9965;    // (otherwise a picture)
@@ -434,9 +446,10 @@ void main() {
             most   = legible ? max(most, type) : most;
             around = legible ? min(around, chip) : around;
             ends   = legible ? max(ends, 1.0 - min(ground / (PANE - 0.004), max(chip, type))) : ends;
-            bool twice = second(m, ground);
+            bool twice = !coated && second(m, ground);
             least  = legible && dyed > 0.9 && !twice ? min(least, type) : least;
             faint  = legible && dyed > 0.9 ? (twice ? 0.0 : min(faint, m)) : faint;
+            clean  = legible && dyed > 0.9 ? min(clean, m) : clean;
             stained = legible && dyed > 0.9 && type < 0.2 && m > 0.15 && !twice ? o : stained;
             bool lower = legible && !sure && type < lowest - 0.02;
             below  = lower ? o : below;
@@ -475,13 +488,20 @@ void main() {
     // that shows on one side at best, and inside a bold one only further away
     float gray = 0.0;
     if (max(c.dyed, under.dyed) > 0.9 && stained.a == 0.0 && thick > 0.004) {
-        if (second(thick, 1.0 - (1.0 - d.a) / max(1.0 - thick, 0.004))) faint = 0.0;
-        if (faint > 0.13 && c.type > 0.3)
+        bool twice = !coated && (faint < 0.10 || second(thick, 1.0 - (1.0 - d.a) / max(1.0 - thick, 0.004)));
+        if (!coated && clean > 0.10 && (twice || c.type > 0.3)) {
+            int coats = 0;
             for (int i = 0; i < 8; i++) {
                 vec4  o = painted((at + vec2(cos(float(i) * 0.7854), sin(float(i) * 0.7854)) * ((i & 1) == 0 ? 4.6 : 8.0) * scale) / frame);
                 float m = peak(o.rgb), ground = 1.0 - (1.0 - o.a) / max(1.0 - m, 0.004);
-                if (ground > DYED - 0.012 && o.a < 0.9965) faint = second(m, ground) ? 0.0 : min(faint, m);
+                if (ground < DYED - 0.012 || o.a > 0.9965) continue;
+                coats += coat(o) ? 1 : 0;
+                twice = twice || second(m, ground);
+                faint = min(faint, m);
             }
+            if (coats > 1) { twice = false; faint = 1.0; }
+        }
+        if (twice) faint = 0.0;
         if (faint < 0.10) {
             gray   = 1.0;
             c.type = clamp(thick / TYPE, 0.0, 1.0);
