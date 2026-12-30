@@ -34,6 +34,7 @@ Item {
 
     function play() {
         leave.stop(); come.stop();
+        if (!scene) return;     // (called a moment later: it may be gone by then)
         const at = rise.mapToItem(scene.stage, width / 2, height / 2);
         const x = at.x - scene.origin.x, y = at.y - scene.origin.y, far = Math.max(1, Math.hypot(x, y));
         dx = -x / far * 70; dy = -y / far * 70;
