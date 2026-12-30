@@ -15,8 +15,16 @@ Item {
     property string layout: "us"
     Process {
         running: true
-        command: ["hyprctl", "-j", "getoption", "input:kb_layout"]
-        stdout: StdioCollector { onStreamFinished: { try { map.layout = (JSON.parse(text).str || "us").split(",")[0]; } catch (e) {} } }
+        // What the keyboard in use really has: a second layout may be the active one
+        command: ["hyprctl", "-j", "devices"]
+        stdout: StdioCollector {
+            onStreamFinished: {
+                try {
+                    const all = JSON.parse(text).keyboards, main = all.find(k => k.main) ?? all[0];
+                    map.layout = main.layout.split(",")[main.active_layout_index] || "us";
+                } catch (e) {}
+            }
+        }
     }
     // The same keys as they lie on a real keyboard, 15 units wide: { key, x, y, w, h }
     readonly property var keys: {

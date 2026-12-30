@@ -32,7 +32,7 @@ ModalSheet {
     readonly property int rim: 8
     readonly property int field: sheetWidth - 2 * rim
     sheetWidth: Math.min(1400, roomX - 120) + 2 * rim
-    sheetHeight: Math.min(roomY - top - 40, 860)
+    sheetHeight: Math.min(roomY - 164, 860)
     onDismissed: panel.close()
     onFocusRequested: keys.forceActiveFocus()
 

@@ -25,7 +25,10 @@ PanelWindow {
     readonly property real roomY: height / unit
     // Milk: all sheets begin at one height, whatever is in them. `headroom`: from there to the title
     property real headroom: 0
-    readonly property real top: 124 - headroom
+    readonly property real top: (low ? 0.42 * (roomY - tall) : 124) - headroom
+    // One that fills less than most of the screen stands a little above its middle instead
+    readonly property real tall: sheetHeight - 2 * headroom
+    readonly property bool low: tall < 0.7 * roomY
     // From the sheet's lower end to that of the screen. A list in milk runs on to there:
     // there is nothing it could fade into, and cut off in the middle it would look broken
     readonly property real below: Theme.milk ? Math.max(0, roomY - top - sheetHeight) : 0

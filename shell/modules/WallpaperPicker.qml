@@ -196,7 +196,11 @@ Scope {
                 // The page: soft entrance from 97% and transparent
                 Item {
                     id: page
-                    anchors { fill: parent; margins: 56; topMargin: Theme.milk ? 124 * Math.max(1, Math.min(1.3, win.width / 2360, win.height / 1328)) : 56; leftMargin: Theme.milk ? 0.06 * win.width : 56; rightMargin: anchors.leftMargin }
+                    anchors { fill: parent; margins: 56; topMargin: Theme.milk ? above : 56; leftMargin: Theme.milk ? 0.06 * win.width : 56; rightMargin: anchors.leftMargin }
+                    // Milk: a few pictures stand a little above the middle, more begin where all sheets do
+                    readonly property real tall: header.height + 36 + Math.ceil(win.count / grid.columns) * grid.cellHeight
+                    readonly property real above: tall < 0.7 * win.height ? 0.42 * (win.height - tall)
+                        : 124 * Math.max(1, Math.min(1.3, win.width / 2360, win.height / 1328))
                     property real entrance: 0.97
                     opacity: (entrance - 0.97) / 0.03
                     scale: entrance

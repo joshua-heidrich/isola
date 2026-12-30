@@ -79,7 +79,7 @@ Singleton {
         if (!milk) return c;
         const m = Math.max(c.r, c.g, c.b, 0.02), low = Math.min(c.r, c.g, c.b) / m;
         if (low > 0.9) return headline;
-        const f = v => 0.92 + 0.08 * (v / m - low) / (1 - low);
+        const f = v => 0.90 + 0.10 * (v / m - low) / (1 - low);
         return Qt.rgba(f(c.r), f(c.g), f(c.b), 0.9);
     }
     // A color at full strength: its brightest channel is 1
