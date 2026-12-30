@@ -289,31 +289,31 @@ void main() {
     vec3  dye  = d.rgb;
     vec4  bare = d;
     Code  under = c;
-    float beside = 1.0;    // alpha of the ground next to a picture
+    float beside = 1.0;    // the ground next to a picture, where there is least of the picture
+    Code  next = c;
     bool  framed = false;
-    vec3  shot   = vec3(0.0);  // a picture beside this pixel
     if (!plain && c.picture < 1.0) {
         vec4 stained = vec4(0.0);
         for (int i = 0; i < 8; i++) {
             float turn = float(i) * 0.7854 + 0.39;
             vec4  o  = painted((at + vec2(cos(turn), sin(turn)) * 1.9 * scale) / frame);
             Code  oc = read(o);
-            beside = min(beside, o.a);
-            if (oc.picture > 0.5) { framed = true; shot = o.rgb; continue; }
+            if (o.a < beside) { beside = o.a; next = oc; }
+            if (oc.picture > 0.5) { framed = true; continue; }
             if (oc.type > most) { most = oc.type; dye = o.rgb; }
-            if (oc.type < under.type) { under = oc; bare = o; }
+            if (oc.type < under.type - 0.02) { under = oc; bare = o; }
             if (oc.dyed > 0.9 && oc.type < 0.1) stained = o;
         }
         float seen = 1.0 - smoothstep(0.55, 0.9, under.type);
         c.chip = mix(film.b, under.chip, seen);
         c.dyed = under.dyed;
-        if (stained.a > 0.0 && most < 0.35 && thick < DYE - 0.01) {   // the edge of a dyed chip
+        if (stained.a > 0.0 && most < 0.35 && thick > 0.006 && thick < DYE - 0.01) {   // the edge of a dyed chip
             c.dyed = clamp(thick / DYE, 0.0, 1.0);
             c.chip = max(under.chip, c.dyed); c.type = 0.0;
             bare = stained; under = read(stained);
         }
         // the edge of a picture looks like type of its color
-        if (framed) { c.picture = clamp((d.a - beside) / max(1.0 - beside, 1e-3), 0.0, 1.0); c.type = 0.0; }
+        if (framed) { c.picture = clamp((d.a - beside) / max(1.0 - beside, 1e-3), 0.0, 1.0); c.type = 0.0; c.chip = next.chip; c.dyed = next.dyed; c.pane = max(c.pane, next.pane); }
     }
     dye /= max(peak(dye), 1e-3);
     float large = step(0.905, dye.b) * step(dye.b, 0.975) * step(abs(dye.r - dye.g), 0.012) * step(0.02, c.type);
@@ -335,10 +335,13 @@ void main() {
         if (c.dyed > 0.0) {
             // The color of the type that says the same, and the milk still shows through
             vec3 on = max(bare.rgb - under.type * TYPE, 0.0) + 1e-4;
+            // (a second chip on a chip, or the light of the pointer: no color, only one step further)
+            float bland = smoothstep(0.10, 0.02, peak(on));
             on = light > 0.5 ? pure(on) : on / peak(on);
             float to = mix(0.43, 0.72, light);
             vec3 stain = to + (on - dot(on, LUMA)) * mix(1.0, 0.60, light);
-            milk = calm(mix(milk, fit(stain + (milk - lum(milk)) * 0.25 + (tone.a - 0.4) * 0.10), 0.86 * c.dyed), light);
+            vec3 step2 = light > 0.5 ? milk - (1.0 - milk) * 0.35 - 0.045 : milk * 1.10 + 0.045;
+            milk = calm(mix(milk, bland > 0.5 ? step2 : fit(stain + (milk - lum(milk)) * 0.25 + (tone.a - 0.4) * 0.10), 0.86 * c.dyed), light);
         }
 
         // ---- the edge ----
@@ -431,7 +434,8 @@ void main() {
             ground = mix(ground, ink, clamp(c.type / max(most, 0.02), 0.0, 1.0) * smoothstep(0.0, 0.30, most));
         }
         ground += (hash(gl_FragCoord.xy) - 0.5) / 255.0;
-        ground = mix(ground, framed ? shot : clamp(d.rgb / max(c.picture, 1e-3), 0.0, 1.0), c.picture);
+        // (a pane is painted black: at the edge of a picture all the color there is comes from the picture)
+        if (c.picture > 0.0) ground = framed ? ground * (1.0 - c.picture) + min(d.rgb, vec3(c.picture)) : mix(ground, clamp(d.rgb / c.picture, 0.0, 1.0), c.picture);
         float whole = max(solid, c.type);
         col   = clamp(ground, 0.0, 1.0) * whole + col * (1.0 - whole);
         alpha = whole + shade * (1.0 - whole);

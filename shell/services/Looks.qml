@@ -23,7 +23,7 @@ Singleton {
     readonly property string home: Quickshell.env("HOME") + "/.config/isola/looks"
     property var own: []                 // names of the user's looks
     readonly property var builtIn: ["tiles", "glyphs", "village", "galaxy", "circus"]
-    readonly property var names: ["pills", ...(Theme.surfaceMode === "glass" ? ["scenes"] : []), ...builtIn, ...own]
+    readonly property var names: ["pills", "scenes", ...builtIn, ...own]
     readonly property var loaded: ({})   // a plain cache: reading it binds nothing
     property string name: "pills"        // the one in use
     property var bar: null               // Bar.qml: takes the requests of the signs, knows the backends
@@ -41,6 +41,8 @@ Singleton {
     }
     // What it is called; "" for one that cannot be had
     function label(look) { return look === "pills" ? "Isola" : look === "scenes" ? "Scenes" : load(look)?.label ?? ""; }
+    // What it can be made of, the best first (bar-style.sh reads the same line of Look.qml)
+    function materials(look) { return look === "scenes" ? ["glass"] : load(look)?.materials ?? ["glass", "blur", "solid", "flat"]; }
     // Is it the chosen one? Without glass the scenes are the plain shell
     function on(look) { return Theme.barStyle === look || look === "pills" && Theme.barStyle === "scenes" && Theme.surfaceMode !== "glass"; }
     function use(look) { current = load(look); name = current || look === "scenes" ? look : "pills"; }

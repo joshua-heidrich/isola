@@ -2,6 +2,7 @@
 // tile fills with the accent while on; the glyph gives a little kick on
 // every switch.
 import QtQuick
+import QtQuick.Effects
 import QtQuick.Layouts
 import "../../theme"
 import ".."
@@ -11,12 +12,13 @@ Plate {
 
     property string icon: ""
     property string label: ""
+    property string logo: ""            // an SVG instead of the glyph
     property bool on: false
     signal clicked()
 
     Layout.fillWidth: true
     Layout.preferredWidth: 1
-    implicitHeight: Theme.liquid ? 88 : 74
+    implicitHeight: Theme.liquid ? 88 : Theme.milk ? 84 : 74
     radius: Theme.cardRadius
     color: on ? Theme.fill : Theme.card
     Behavior on color { ColorAnimation { duration: Theme.animBase; easing.type: Easing.OutCubic } }
@@ -37,10 +39,20 @@ Plate {
             id: glyph
             anchors.horizontalCenter: parent.horizontalCenter
             visible: !tile.glyphic
-            text: tile.icon
+            text: tile.logo !== "" ? " " : tile.icon
+            Image { id: mark; visible: false; source: tile.logo; sourceSize: Qt.size(56, 56); width: 28; height: 28 }
+            MultiEffect {
+                visible: tile.logo !== ""
+                anchors.centerIn: parent
+                width: 28; height: 28
+                source: mark
+                colorization: 1
+                colorizationColor: Qt.rgba(glyph.color.r, glyph.color.g, glyph.color.b, 1)
+                opacity: glyph.color.a
+            }
             color: tile.on ? Theme.accentFg : Theme.idle
             Behavior on color { ColorAnimation { duration: Theme.animBase; easing.type: Easing.OutCubic } }
-            font { family: Theme.font; pixelSize: Theme.liquid ? 46 : 24 }
+            font { family: Theme.font; pixelSize: Theme.liquid ? 46 : Theme.milk ? 28 : 24 }
             SequentialAnimation {
                 id: kick
                 NumberAnimation { target: glyph; property: "scale"; to: 0.78; duration: 60; easing.type: Easing.OutCubic }

@@ -1,0 +1,397 @@
+// =============================================================================
+// Milk: the quick settings as a sheet over the whole screen, everything there is
+// at one glance. Three columns that end on one line - connections and switches,
+// sound and the assistant, the system - below them the looks, at the foot the
+// account and the ways to leave.
+//
+// A page (net | bt | sound | look) opens in the same sheet: the head and the two
+// cards for the connections stay where they are, the other pages line up below
+// them, and the page stands beside. Appearance has the big preview there instead.
+// State and requests are those of QuickSettings.qml (`panel`).
+// =============================================================================
+import QtQuick
+import QtQuick.Layouts
+import Quickshell.Wayland
+import "../../theme"
+import "../../services"
+import ".."
+
+ModalSheet {
+    id: sheet
+
+    required property var panel
+    readonly property string at: panel.page
+    readonly property bool front: at === ""
+    readonly property int col: Math.floor((field - 2 * gutter) / 3)
+    readonly property int gutter: 36
+    readonly property int gap: 12
+
+    sign: "settings"
+    WlrLayershell.namespace: "glass-sheet"
+    // (with a little room around it for the ring of a choice at the edge)
+    readonly property int rim: 8
+    readonly property int field: sheetWidth - 2 * rim
+    sheetWidth: Math.min(1400, width - 120) + 2 * rim
+    sheetHeight: Math.min(height - 80, 860)
+    onDismissed: panel.close()
+    onFocusRequested: keys.forceActiveFocus()
+
+    component Group: Eyebrow {
+        Layout.leftMargin: 6
+        Layout.preferredHeight: 28
+        verticalAlignment: Text.AlignVCenter
+    }
+    component Pair: RowLayout { Layout.fillWidth: true; spacing: sheet.gap; uniformCellSizes: true }
+    component Column: ColumnLayout { width: sheet.col; spacing: sheet.gap }
+    // A page of the sheet: there, or on its way
+    component Leaf: Item {
+        id: leaf
+        property bool on: false
+        property real way: 18
+        visible: opacity > 0
+        enabled: on
+        opacity: on ? 1 : 0
+        transform: Translate { x: leaf.on ? 0 : leaf.way; Behavior on x { Spring { kind: "smooth" } } }
+        Behavior on opacity { NumberAnimation { duration: leaf.on ? Theme.animBase : Theme.animFast; easing.type: Easing.OutCubic } }
+    }
+    component Card: NavCard {
+        property string leads: "-"
+        readonly property bool here: sheet.at === leads
+        color: here ? Theme.fill : Theme.card
+        Behavior on color { ColorAnimation { duration: Theme.animBase; easing.type: Easing.OutCubic } }
+        onClicked: sheet.panel.page = leads
+    }
+
+    Item {
+        id: keys
+        anchors { fill: parent; leftMargin: sheet.rim; rightMargin: sheet.rim }
+        focus: true
+        Keys.onPressed: ev => {
+            if (!sheet.front && (ev.key === Qt.Key_Escape || ev.key === Qt.Key_Backspace)) {
+                sheet.panel.page = "";
+                ev.accepted = true;
+            }
+        }
+
+        // ---- Head: always the same place, the way back beside it ----
+        Item {
+            id: head
+            width: parent.width
+            height: 92
+            Plate {
+                width: 44; height: 44; radius: 22
+                y: title.y + (title.height - height) / 2
+                color: Theme.card
+                opacity: sheet.front ? 0 : 1
+                visible: opacity > 0
+                scale: back.pressed ? 0.9 : sheet.front ? 0.7 : 1
+                Behavior on opacity { NumberAnimation { duration: Theme.animBase; easing.type: Easing.OutCubic } }
+                Behavior on scale { Spring { kind: "press" } }
+                HoverGlow { reach: 60 }
+                Text {
+                    anchors { centerIn: parent; horizontalCenterOffset: -1 }
+                    text: "󰅁"
+                    color: Theme.text
+                    font { family: Theme.font; pixelSize: 26 }
+                }
+                MouseArea { id: back; anchors.fill: parent; anchors.margins: -6; hoverEnabled: true; onClicked: sheet.panel.page = "" }
+            }
+            Text {
+                id: title
+                x: sheet.front ? 4 : 62
+                Behavior on x { Spring { kind: "smooth" } }
+                text: "Settings"
+                color: Theme.headline
+                font { family: Theme.headFont; pixelSize: 44; bold: true }
+            }
+        }
+
+        // ---- Left: what stays, and below it the switches or the other pages ----
+        Leaf {
+            on: sheet.at !== "look"
+            way: -18
+            y: head.height
+            width: sheet.col
+            height: parent.height - y
+
+            Column {
+                id: stay
+                Group { text: "CONNECTIONS" }
+                Card {
+                    readonly property var links: sheet.panel.links
+                    leads: "net"
+                    icon: links.netLines.length > 0 ? links.netLines[0].icon : "󰤮"
+                    title: "Internet"
+                    subtitle: links.netSummary
+                    on: links.netLines.length > 0
+                }
+                Card {
+                    readonly property var links: sheet.panel.links
+                    leads: "bt"
+                    icon: links.btPowered ? "󰂯" : "󰂲"
+                    title: "Bluetooth"
+                    subtitle: links.btSummary
+                    on: links.btPowered
+                    switchable: links.btAvailable
+                    onSwitched: links.setBluetooth(!links.btPowered)
+                }
+            }
+            Leaf {
+                on: sheet.front
+                way: 0
+                y: stay.implicitHeight + sheet.gap
+                Column {
+                    Pair {
+                        ToggleTile { icon: "󰔎"; label: "Night light"; on: SystemState.nightlightOn; onClicked: sheet.panel.toggleNightlight() }
+                        ToggleTile { icon: "󰅶"; label: "Caffeine"; on: SystemState.caffeineOn; onClicked: sheet.panel.toggleCaffeine() }
+                    }
+                    Pair {
+                        ToggleTile {
+                            icon: sheet.panel.notifStore?.dnd ? "󰂛" : "󰂚"
+                            label: "Quiet"
+                            on: sheet.panel.notifStore?.dnd ?? false
+                            onClicked: if (sheet.panel.notifStore) sheet.panel.notifStore.dnd = !sheet.panel.notifStore.dnd
+                        }
+                        ToggleTile {
+                            icon: Theme.lightScheme ? "󰖙" : "󰖔"
+                            label: Theme.lightScheme ? "Light" : "Dark"
+                            onClicked: sheet.panel.look.pickTheme(Theme.lightScheme ? "dark" : "light")
+                        }
+                    }
+                }
+            }
+            Leaf {
+                on: !sheet.front
+                way: 0
+                y: stay.implicitHeight + sheet.gap
+                Column {
+                    Card {
+                        leads: "sound"
+                        icon: "󰕾"
+                        title: "Sound"
+                        subtitle: sheet.panel.sound.shortName(sheet.panel.sound.sink) || "Output and input"
+                    }
+                    Card {
+                        leads: "look"
+                        icon: "󰏘"
+                        title: "Appearance"
+                        subtitle: sheet.panel.look.summary
+                    }
+                }
+            }
+        }
+
+        // ---- The front: the other two columns, the looks, the foot ----
+        Leaf {
+            on: sheet.front
+            way: -18
+            anchors { left: parent.left; right: parent.right; top: head.bottom; bottom: parent.bottom }
+
+            Column {
+                x: sheet.col + sheet.gutter
+                Group { text: "SOUND" }
+                LevelPill {
+                    node: sheet.panel.sound.sink
+                    maxVol: 1.5
+                    device: sheet.panel.sound.shortName(sheet.panel.sound.sink)
+                    expandable: true
+                    onExpandClicked: sheet.panel.page = "sound"
+                }
+                LevelPill {
+                    node: sheet.panel.sound.source
+                    mic: true
+                    device: sheet.panel.sound.shortName(sheet.panel.sound.source)
+                    expandable: true
+                    onExpandClicked: sheet.panel.page = "sound"
+                }
+                Group { visible: Settings.ai; text: "ASSISTANT" }
+                GridLayout {
+                    visible: Settings.ai
+                    Layout.fillWidth: true
+                    columns: 2
+                    columnSpacing: sheet.gap
+                    rowSpacing: sheet.gap
+                    uniformCellWidths: true
+                    Repeater {
+                        model: sheet.panel.assistants
+                        ToggleTile {
+                            required property var modelData
+                            icon: modelData.icon
+                            logo: modelData.logo
+                            label: modelData.label
+                            on: SystemState.aiProvider === modelData.key
+                            onClicked: SystemState.setAiProvider(modelData.key)
+                        }
+                    }
+                }
+            }
+
+            Column {
+                x: 2 * (sheet.col + sheet.gutter)
+                Group { text: "SYSTEM" }
+                GridLayout {
+                    Layout.fillWidth: true
+                    columns: 2
+                    columnSpacing: sheet.gap
+                    rowSpacing: sheet.gap
+                    uniformCellWidths: true
+                    Repeater {
+                        model: [["CPU", "cpu"], ["Memory", "mem"], ["GPU", "gpu"]]
+                        StatTile {
+                            required property var modelData
+                            readonly property int load: SystemState[modelData[1]]
+                            label: modelData[0]
+                            value: load + "%"
+                            part: load / 100
+                            tone: Theme.level((load - 40) / 55)
+                            live: sheet.panel.expanded
+                            onClicked: { sheet.panel.close(); sheet.panel.activityRequested(modelData[1]); }
+                        }
+                    }
+                    StatTile {
+                        readonly property var latest: sheet.panel.auditBackend?.latest ?? null
+                        label: "Security"
+                        value: latest ? String(latest.score) : "–"
+                        part: latest ? latest.score / 100 : 0
+                        tone: latest ? sheet.panel.auditBackend.scoreColor(latest.score) : Theme.textDim
+                        live: sheet.panel.expanded
+                        onClicked: { sheet.panel.close(); sheet.panel.securityRequested(); }
+                    }
+                }
+                UpdateRow {
+                    upd: sheet.panel.updateBackend
+                    auditor: sheet.panel.auditBackend
+                    scored: false
+                    onOpened: { sheet.panel.close(); sheet.panel.systemRequested(); }
+                }
+                NavCard {
+                    icon: "󰓅"
+                    title: "Speed test"
+                    subtitle: "How fast the line is"
+                    onClicked: { sheet.panel.close(); sheet.panel.speedtestRequested(); }
+                }
+            }
+
+            ColumnLayout {
+                id: looks
+                y: 28 + 4 * sheet.gap + 356 - 36 + 24
+                width: parent.width
+                spacing: sheet.gap
+                Group { text: "APPEARANCE" }
+                RowLayout {
+                    Layout.fillWidth: true
+                    spacing: 16
+                    uniformCellSizes: true
+                    Repeater {
+                        model: Looks.names.filter(n => Looks.label(n) !== "").slice(0, 9)
+                        LookTile {
+                            required property string modelData
+                            kind: modelData
+                            wall: sheet.panel.look.wall
+                            look: Looks.load(modelData)
+                            label: Looks.label(modelData)
+                            on: Looks.on(modelData)
+                            onClicked: sheet.panel.look.run("bar-style.sh", modelData)
+                        }
+                    }
+                    // Everything else about it
+                    Item {
+                        Layout.fillWidth: true
+                        implicitHeight: 116
+                        scale: more.pressed ? 0.95 : 1
+                        Behavior on scale { Spring { kind: "press" } }
+                        Plate {
+                            width: parent.width
+                            height: 84
+                            radius: Theme.corner(16)
+                            color: Theme.card
+                            HoverGlow { reach: 90 }
+                            Text {
+                                anchors.centerIn: parent
+                                text: "󰏘"
+                                color: Theme.text
+                                font { family: Theme.font; pixelSize: 30 }
+                            }
+                        }
+                        Text {
+                            anchors { horizontalCenter: parent.horizontalCenter; bottom: parent.bottom }
+                            text: "More"
+                            color: Theme.textDim
+                            font { family: Theme.font; pixelSize: Theme.fontCaption - 1 }
+                        }
+                        MouseArea { id: more; anchors.fill: parent; hoverEnabled: true; onClicked: sheet.panel.page = "look" }
+                    }
+                }
+            }
+
+            Footer {
+                id: footer
+                y: looks.y + looks.implicitHeight + 32
+                width: parent.width
+                accountWidth: sheet.col
+                Component.onCompleted: refresh()
+                onManaged: sheet.panel.close()
+                onPower: action => sheet.panel.power(action)
+            }
+        }
+
+        // ---- The pages, beside the column that stays ----
+        Item {
+            x: sheet.col + sheet.gutter
+            y: head.height
+            width: Math.min(640, parent.width - x)
+            height: parent.height - y
+            NetPage {
+                links: sheet.panel.links
+                current: sheet.at === "net"
+                onSpeedtestRequested: { sheet.panel.close(); sheet.panel.speedtestRequested(); }
+            }
+            BluetoothPage { links: sheet.panel.links; current: sheet.at === "bt" }
+            SoundPage { devices: sheet.panel.sound; current: sheet.at === "sound" }
+        }
+
+        // ---- Appearance: on the left what it will look like ----
+        Leaf {
+            on: sheet.at === "look"
+            way: -18
+            y: head.height
+            width: Math.round((parent.width - sheet.gutter) * 0.53)
+            height: parent.height - y
+            Group { id: seen; height: 28; x: 6; text: look.peekKind !== "" ? "PREVIEW" : "NOW" }
+            LookPreview {
+                id: big
+                y: seen.height + sheet.gap
+                width: parent.width
+                height: Math.round(width * 9 / 16)
+                wall: look.wall
+                kind: look.peekKind !== "" ? look.peekKind : Looks.name
+                material: look.peekMaterial !== "" ? look.peekMaterial
+                    : Looks.materials(kind).includes(Theme.surfaceMode) ? Theme.surfaceMode : "glass"
+            }
+            Text {
+                id: name
+                anchors { top: big.bottom; topMargin: 26; left: parent.left; leftMargin: 6 }
+                text: Looks.label(big.kind)
+                color: Theme.headline
+                font { family: Theme.headFont; pixelSize: 40; bold: true }
+            }
+            Text {
+                anchors { top: name.bottom; topMargin: 4; left: name.left }
+                text: look.materialName(big.material, big.kind) + "  ·  " + (Theme.lightScheme ? "Light" : "Dark")
+                color: Theme.textDim
+                font { family: Theme.font; pixelSize: Theme.fontCaption }
+            }
+        }
+        Item {
+            x: Math.round((parent.width - sheet.gutter) * 0.53) + sheet.gutter
+            y: head.height
+            width: parent.width - x
+            height: parent.height - y
+            LookPage {
+                id: look
+                current: sheet.at === "look"
+                onNightlight: sheet.panel.toggleNightlight()
+            }
+        }
+    }
+}

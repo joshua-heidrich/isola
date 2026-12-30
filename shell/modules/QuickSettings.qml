@@ -41,6 +41,7 @@ IslandPanel {
     property var notifStore: null      // NotificationStore (do not disturb)
     signal speedtestRequested()
     signal systemRequested()           // system row: open the System sheet
+    signal securityRequested()         // the score: its security page
     signal activityRequested(string vital)   // a load ring: the Activity sheet
     // Destructive actions confirm via the global PowerConfirm overlay
     signal confirmRequested(string action)
@@ -57,6 +58,12 @@ IslandPanel {
     // when it outgrows that
     panelHeight: Math.min((host ? host.height : 1600) - 120, pageItem.fullHeight)
     focusTarget: content
+    // Milk: a sheet over the whole screen (ControlSheet.qml)
+    sheet: Theme.milk
+    LazyLoader {
+        active: qsPanel.sheet && qsPanel.shown
+        ControlSheet { panel: qsPanel }
+    }
     cascade: pageItem.column
 
     onAboutToOpen: {
@@ -70,6 +77,21 @@ IslandPanel {
 
     Links { id: linkState }
     SoundDevices { id: soundState }
+
+    function toggleNightlight() {
+        SystemState.nightlightOn = !SystemState.nightlightOn;   // optimistic
+        Quickshell.execDetached([Theme.scripts + "/toggle-nightlight.sh"]);
+    }
+    function toggleCaffeine() {
+        SystemState.caffeineOn = !SystemState.caffeineOn;       // optimistic
+        Quickshell.execDetached([Theme.scripts + "/toggle-caffeine.sh"]);
+    }
+    readonly property var assistants: SystemState.aiProviders.map(p => ({
+        key: p,
+        label: SystemState.aiProviderVendors[p],
+        icon: "󰞷",
+        logo: SystemState.aiProviderLogos[p] ?? ""
+    }))
 
     // The power actions close the panel first, so a confirmed lock or
     // suspend does not leave it open
@@ -153,19 +175,13 @@ IslandPanel {
                         icon: "󰔎"
                         label: "Night light"
                         on: SystemState.nightlightOn
-                        onClicked: {
-                            SystemState.nightlightOn = !SystemState.nightlightOn;   // optimistic
-                            Quickshell.execDetached([Theme.scripts + "/toggle-nightlight.sh"]);
-                        }
+                        onClicked: qsPanel.toggleNightlight()
                     }
                     ToggleTile {
                         icon: "󰅶"
                         label: "Caffeine"
                         on: SystemState.caffeineOn
-                        onClicked: {
-                            SystemState.caffeineOn = !SystemState.caffeineOn;       // optimistic
-                            Quickshell.execDetached([Theme.scripts + "/toggle-caffeine.sh"]);
-                        }
+                        onClicked: qsPanel.toggleCaffeine()
                     }
                     ToggleTile {
                         icon: qsPanel.notifStore?.dnd ? "󰂛" : "󰂚"
@@ -209,12 +225,7 @@ IslandPanel {
                 visible: Settings.ai
                 color: Theme.card
                 Layout.fillWidth: true
-                options: SystemState.aiProviders.map(p => ({
-                    key: p,
-                    label: SystemState.aiProviderVendors[p],
-                    icon: "󰞷",
-                    logo: SystemState.aiProviderLogos[p] ?? ""
-                }))
+                options: qsPanel.assistants
                 current: SystemState.aiProvider
                 onPicked: key => SystemState.setAiProvider(key)
             }
@@ -274,6 +285,7 @@ IslandPanel {
         }
         LookPage {
             id: lookPage
+            onNightlight: qsPanel.toggleNightlight()
             current: qsPanel.page === "look"
             animated: qsPanel.expanded
             onBack: qsPanel.page = ""

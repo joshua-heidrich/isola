@@ -14,6 +14,7 @@ RowLayout {
 
     property string googleAccount: ""
     property bool known: false          // the account service has answered
+    property int accountWidth: 0        // 0: all the room there is
     signal managed()                    // account settings opened
     signal power(string action)
 
@@ -31,8 +32,9 @@ RowLayout {
     }
 
     Plate {
-        Layout.fillWidth: true
-        implicitHeight: 52
+        Layout.fillWidth: footer.accountWidth === 0
+        Layout.preferredWidth: footer.accountWidth
+        implicitHeight: Theme.milk ? 56 : 52
         radius: Theme.pill
         color: Theme.card
         scale: area.pressed ? 0.97 : 1
@@ -78,15 +80,20 @@ RowLayout {
             }
         }
     }
+    Item { visible: footer.accountWidth > 0; Layout.fillWidth: true }
     Row {
-        Layout.preferredWidth: 5 * 60
-        Layout.preferredHeight: 52
+        id: exits
+        readonly property int each: Theme.milk ? 72 : 60
+        Layout.preferredWidth: 5 * each
+        Layout.preferredHeight: Theme.milk ? 56 : 52
         Repeater {
             model: [["󰌾", "lock"], ["󰗽", "logout"], ["󰤄", "suspend"], ["󰜉", "reboot"], ["󰐥", "poweroff"]]
             IconSeg {
                 required property var modelData
-                width: 60
+                width: exits.each
                 icon: modelData[0]
+                idleColor: Theme.milk ? Theme.blend(Theme.text, litColor, Theme.lightBase ? 0.4 : 0.65) : Theme.text
+                litColor: Theme.milk ? Theme.leaving(modelData[1]) : Theme.text
                 onClicked: footer.power(modelData[1])
             }
         }

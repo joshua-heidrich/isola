@@ -1,6 +1,7 @@
 // Detail page: output and input, each with its level and its devices.
 import QtQuick
 import QtQuick.Layouts
+import "../../theme"
 import ".."
 
 QsPage {
@@ -9,7 +10,7 @@ QsPage {
     property var devices: null         // SoundDevices
     signal back()
 
-    PageHeader { title: "Sound"; onBack: page.back() }
+    PageHeader { visible: !Theme.milk; title: "Sound"; onBack: page.back() }
 
     Repeater {
         model: [
@@ -23,9 +24,9 @@ QsPage {
             readonly property var node: modelData.sink ? page.devices.sink : page.devices.source
             Layout.fillWidth: true
             Layout.topMargin: index > 0 ? 14 : 0
-            spacing: 8
+            spacing: Theme.milk ? 12 : 8
 
-            Eyebrow { Layout.leftMargin: 6; Layout.bottomMargin: 2; text: part.modelData.title }
+            Eyebrow { Layout.leftMargin: 6; Layout.bottomMargin: Theme.milk ? 0 : 2; Layout.preferredHeight: Theme.milk ? 28 : implicitHeight; verticalAlignment: Text.AlignVCenter; text: part.modelData.title }
             LevelPill {
                 node: part.node
                 mic: !part.modelData.sink

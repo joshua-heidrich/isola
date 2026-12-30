@@ -97,7 +97,7 @@ ShellRoot {
     readonly property bool islandOpen:
         launcher.shown || powerMenu.shown || calendarPanel.shown
         || weatherPanel.shown || mediaPanel.shown
-        || quickSettings.shown || capturePanel.shown || passwordsPanel.shown
+        || (quickSettings.shown && !quickSettings.sheet) || capturePanel.shown || passwordsPanel.shown
         || notifCenter.shown || stages.some(x => x.shown)
     readonly property var stages: [monitorStage, systemStage, shortcutStage, speedStage, wallpaperStage]
 
@@ -105,6 +105,7 @@ ShellRoot {
         id: bar
         overlayOpen: root.islandOpen
         readonly property bool modalOpen: monitor.shown || shortcuts.shown || speedTest.shown || softwareUpdate.shown || wallpaperPicker.shown
+            || (quickSettings.shown && quickSettings.sheet)
         coveredBySheet: Theme.milk && modalOpen
         sheetOpen: !Theme.liquid && modalOpen
             || powerConfirm.action !== "" || (authPrompt.active && !authPrompt.inSheet)
@@ -145,7 +146,7 @@ ShellRoot {
             [quickSettings, ["net", "bt"].includes(quickSettings.startPage) ? quickSettings.startPage : "settings"], ...root.stages.map(x => [x, x.part])]
             .filter(x => x[0].shown).map(x => x[1])
         // The pills left of an open right island slide out of its way
-        rightIslandWidth: quickSettings.expanded ? quickSettings.panelWidth
+        rightIslandWidth: quickSettings.expanded && !quickSettings.sheet ? quickSettings.panelWidth
             : powerMenu.expanded ? powerMenu.panelWidth : 0
         quickSettingsOpen: quickSettings.expanded
         captureIslandWidth: capturePanel.expanded ? capturePanel.panelWidth
@@ -178,6 +179,7 @@ ShellRoot {
         onActivityRequested: vital => bar.activityRequested(vital)
         onSpeedtestRequested: root.modalToggle(speedTest)
         onSystemRequested: root.modalToggle(softwareUpdate)
+        onSecurityRequested: bar.securityRequested()
         onConfirmRequested: action => powerConfirm.open(action)
     }
     CapturePanel { id: capturePanel; host: bar.overlayLayer }

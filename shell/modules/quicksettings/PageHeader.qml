@@ -13,11 +13,15 @@ RowLayout {
     signal back()
 
     Layout.fillWidth: true
-    Layout.bottomMargin: 6
+    Layout.bottomMargin: Theme.milk ? 0 : 6
+    Layout.preferredHeight: Theme.milk ? 28 : implicitHeight
+    Layout.minimumHeight: Theme.milk ? 28 : implicitHeight
+    Layout.maximumHeight: Layout.preferredHeight
     spacing: 14
 
     Plate {
         id: disc
+        visible: !Theme.milk       // the sheet has the way back
         implicitWidth: 40
         implicitHeight: 40
         radius: Theme.pill
@@ -36,7 +40,9 @@ RowLayout {
         }
         MouseArea { id: area; anchors.fill: parent; anchors.margins: -4; hoverEnabled: true; onClicked: head.back() }
     }
+    Eyebrow { visible: Theme.milk; Layout.fillWidth: true; Layout.leftMargin: 6; text: head.title.toUpperCase() }
     Text {
+        visible: !Theme.milk
         Layout.fillWidth: true
         text: head.title
         color: Theme.text

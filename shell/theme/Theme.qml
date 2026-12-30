@@ -180,6 +180,12 @@ Singleton {
         return Qt.rgba(ca.r + (cb.r - ca.r) * f, ca.g + (cb.g - ca.g) * f, ca.b + (cb.b - ca.b) * f, 1);
     }
 
+    // The ways to leave: lock clear, log out in the accent, sleep yellow, restart orange, off red
+    function leaving(action) {
+        const at = ({ suspend: 0.35, reboot: 0.65, poweroff: 1 })[action];
+        return at !== undefined ? glass(status(at)) : action === "logout" ? accent : text;
+    }
+
     // Surface of the cards and quiet buttons in the quick settings: a deeper
     // shade of the accent, laid on thinly. A light gray (textDim) over the
     // dark base turns the hue of the theme into gray.

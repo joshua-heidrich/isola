@@ -26,6 +26,12 @@ case "$arg" in
 esac
 case "$mode" in glass|blur|solid|flat) ;; *) mode=blur ;; esac
 state_set surface-mode "$mode"
+if [ "$arg" != apply ] && [ -z "${SURFACE_FOLLOWS:-}" ]; then
+  # Chosen by hand: nothing to go back to. Scenes only exist in glass, on anything else they are the
+  # plain shell (bar-style.sh)
+  state_set surface-before ""
+  [ "$mode" != glass ] && [ "$(state_get bar-style pills)" = scenes ] && state_set bar-style pills
+fi
 
 hl_eval "dofile('$SURFACES') surface_apply('$mode')"
 

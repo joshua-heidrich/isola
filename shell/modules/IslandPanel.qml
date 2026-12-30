@@ -34,6 +34,8 @@ Scope {
     // Glass look: a scene as large as the desk instead of a box (liquid/Scene.qml).
     // It shows the same data; everything below about boxes does not concern it
     property Component scene: null
+    // It has a window of its own and only keeps `shown` and the like here
+    property bool sheet: false
     readonly property bool staged: Theme.liquid && scene !== null
     // Fullscreen layer inside the bar window that hosts all islands
     property Item host: null
@@ -43,7 +45,7 @@ Scope {
     property bool expanded: false   // drives the morph animation
     property bool fading: false     // final crossfade of the box over the pill
     // The box stands for the pill it came out of
-    readonly property bool covers: Theme.milk ? shown && !fading : expanded
+    readonly property bool covers: sheet ? false : Theme.milk ? shown && !fading : expanded
     // Opening or closing: the content fades in slower than it leaves. The
     // morph itself runs on "smooth" both ways, without any overshoot.
     property bool opening: false
@@ -66,7 +68,7 @@ Scope {
     // tells the bar where the window has pixels (Bar.qml, drawn region).
     property rect reach: Qt.rect(0, 0, 0, 0)
     function extendReach() {
-        if (!shown) { reach = Qt.rect(0, 0, 0, 0); return; }
+        if (!shown || sheet) { reach = Qt.rect(0, 0, 0, 0); return; }
         const t = Qt.rect(box.targetX, box.targetY, box.targetW, panelHeight);
         const all = [originRect, t].concat(reach.width > 0 ? [reach] : []);
         const x = Math.min(...all.map(r => r.x)), y = Math.min(...all.map(r => r.y));
@@ -101,7 +103,7 @@ Scope {
             opening = true;
             if (homeRect.width > 0) originRect = homeRect;
             expanded = true;
-            if (focusTarget && !staged) focusTarget.forceActiveFocus();
+            if (focusTarget && !staged && !sheet) focusTarget.forceActiveFocus();
         });
     }
 
@@ -148,7 +150,7 @@ Scope {
         parent: island.host
         width: parent ? parent.width : 0
         height: parent ? parent.height : 0
-        visible: island.shown
+        visible: island.shown && !island.sheet
         readonly property rect reach: island.staged && island.shown ? Qt.rect(0, 0, width, height) : island.reach
         readonly property bool focused: island.expanded
 

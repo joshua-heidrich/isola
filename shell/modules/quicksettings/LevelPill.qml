@@ -97,7 +97,7 @@ Plate {
         anchors { top: parent.top; bottom: parent.bottom; left: parent.left }
         width: lp.fillWidth
         radius: Theme.pill
-        color: lp.muted ? Theme.surfaceAlt : Theme.accent
+        color: Theme.milk ? (lp.muted ? Theme.card : Theme.fill) : lp.muted ? Theme.surfaceAlt : Theme.accent
         Behavior on color { ColorAnimation { duration: Theme.animBase; easing.type: Easing.OutCubic } }
         // The same light, going on across the fill
         HoverGlow { watch: lp; onAccent: !lp.muted; reach: 170; active: !lp.dragging }
@@ -116,7 +116,7 @@ Plate {
         id: fillShape
         anchors.fill: parent
         visible: false
-        layer.enabled: true
+        layer.enabled: !Theme.clearType
         Rectangle {
             anchors { top: parent.top; bottom: parent.bottom; left: parent.left }
             width: lp.fillWidth
@@ -127,7 +127,7 @@ Plate {
     // The label layers: icon, level and chevron, once masked to the
     // track (onFill false) and once to the fill (onFill true)
     Repeater {
-        model: [false, true]
+        model: Theme.milk ? [false] : [false, true]    // (milk: the same ink on both)
         Item {
             id: labels
             required property bool modelData
@@ -137,7 +137,7 @@ Plate {
             readonly property bool accented: onFill && !lp.muted
             anchors.fill: parent
             visible: !Theme.liquid
-            layer.enabled: true
+            layer.enabled: !Theme.clearType
             layer.effect: MultiEffect {
                 maskEnabled: true
                 maskSource: fillShape
@@ -172,7 +172,7 @@ Plate {
                 }
                 Text {
                     text: Math.round(lp.vol * 100) + "%"
-                    color: labels.accented ? Theme.accentFg : Theme.textDim
+                    color: labels.accented ? Theme.accentFg : Theme.milk && !lp.muted ? Theme.text : Theme.textDim
                     Behavior on color { ColorAnimation { duration: Theme.animBase; easing.type: Easing.OutCubic } }
                     font { family: Theme.font; pixelSize: Theme.islandFontSize - 2; bold: true }
                 }

@@ -11,6 +11,7 @@ Item {
     property bool on: false
     property color fillColor: Theme.fill
     property color idleColor: Theme.text
+    property color litColor: idleColor     // under the pointer
     property color onColor: Theme.accentFg
     property string armedText: ""
     property int fontPx: Theme.islandFontSize + 4
@@ -33,7 +34,7 @@ Item {
         spacing: 8
         Text {
             text: iseg.icon
-            color: iseg.on ? iseg.onColor : iseg.idleColor
+            color: iseg.on ? iseg.onColor : glow.lit ? iseg.litColor : iseg.idleColor
             font { family: Theme.font; pixelSize: iseg.fontPx }
             Behavior on color { ColorAnimation { duration: Theme.animBase; easing.type: Easing.OutCubic } }
         }

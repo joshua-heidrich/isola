@@ -20,7 +20,7 @@ Plate {
     signal switched()
 
     Layout.fillWidth: true
-    implicitHeight: Theme.liquid ? 88 : 74
+    implicitHeight: Theme.liquid ? 88 : Theme.milk ? 76 : 74
     radius: Theme.cardRadius
     color: Theme.card
     readonly property bool glyphic: Theme.skin.glyphic ?? false

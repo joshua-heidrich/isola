@@ -16,6 +16,7 @@ ColumnLayout {
 
     property var upd: null         // SoftwareUpdate scope
     property var auditor: null     // SecurityAudit scope
+    property bool scored: true     // with the security score
     readonly property var latest: auditor?.latest ?? null
     signal opened()                 // the owner closes the island and opens the sheet
 
@@ -24,7 +25,7 @@ ColumnLayout {
 
     Plate {
         Layout.fillWidth: true
-        implicitHeight: 80
+        implicitHeight: Theme.milk ? 76 : 80
         radius: Theme.cardRadius
         color: Theme.card
         Behavior on color { ColorAnimation { duration: Theme.animFast; easing.type: Easing.OutCubic } }
@@ -66,7 +67,7 @@ ColumnLayout {
                     Behavior on opacity { NumberAnimation { duration: Theme.animSheet; easing.type: Easing.OutCubic } }
                     preferredRendererType: Shape.CurveRenderer
                     ShapePath {
-                        strokeColor: Theme.liquid ? Theme.trace(Theme.text, 0.12) : Theme.veil(Theme.text, 0.12)
+                        strokeColor: Theme.clearType ? Theme.trace(Theme.text, 0.12) : Theme.veil(Theme.text, 0.12)
                         strokeWidth: 5
                         fillColor: "transparent"
                         capStyle: ShapePath.RoundCap
@@ -134,7 +135,7 @@ ColumnLayout {
 
             // Security score of the newest audit
             Text {
-                visible: row.latest !== null && !row.upd.working
+                visible: row.scored && row.latest !== null && !row.upd.working
                 text: "󰒃 " + (row.latest?.score ?? "")
                 color: row.latest ? row.auditor.scoreColor(row.latest.score) : Theme.textDim
                 Behavior on color { ColorAnimation { duration: 400; easing.type: Easing.OutCubic } }
