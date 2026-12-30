@@ -181,6 +181,6 @@ QsPage {
         ToggleTile { icon: "󰘇"; label: "Corners"; on: Theme.screenCorners; onClicked: page.run("toggle-corners.sh", Theme.screenCorners ? "off" : "on") }
         // The CRT pass over the whole screen, keeping the theme's colors
         ToggleTile { icon: "󰍹"; label: "CRT"; on: Theme.crtFilter; onClicked: page.run("toggle-crt.sh", Theme.crtFilter ? "off" : "on") }
-        ToggleTile { icon: "󰔎"; label: "Night light"; on: SystemState.nightlightOn; onClicked: page.nightlight() }
+        ToggleTile { icon: "󰔎"; label: "Night light"; tone: Theme.says(Theme.warm); on: SystemState.nightlightOn; onClicked: page.nightlight() }
     }
 }
