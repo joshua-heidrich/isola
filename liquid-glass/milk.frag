@@ -174,7 +174,7 @@ void main() {
     vec3 mean   = texelFetch(lightTex, ivec2(1, 0), 0).rgb;
     vec4 source = texelFetch(lightTex, ivec2(0, 0), 0);
     // Milk carries light: further down, a pane is lit by what glows below it
-    vec2 from   = at + (source.xy * frame - at) * vec2(0.10, 0.52) * source.z * smoothstep(50.0 * scale, 330.0 * scale, at.y);
+    vec2 from   = at + (source.xy * frame - at) * vec2(0.10, 0.46) * source.z * smoothstep(40.0 * scale, 430.0 * scale, at.y);
     vec3 behind = decode(texture(wallDeep, from * wallMap.zw + wallMap.xy).rgb);
     float to = 0.0;
     if (live.x >= 0.0) {
@@ -273,6 +273,7 @@ void main() {
     Code  under = c;
     float beside = 1.0;    // alpha of the ground next to a picture
     bool  framed = false;
+    vec3  shot   = vec3(0.0);  // a picture beside this pixel
     if (!plain && c.picture < 1.0) {
         vec4 stained = vec4(0.0);
         for (int i = 0; i < 8; i++) {
@@ -280,7 +281,7 @@ void main() {
             vec4  o  = painted((at + vec2(cos(turn), sin(turn)) * 1.9 * scale) / frame);
             Code  oc = read(o);
             beside = min(beside, o.a);
-            if (oc.picture > 0.5) { framed = true; continue; }
+            if (oc.picture > 0.5) { framed = true; shot = o.rgb; continue; }
             if (oc.type > most) { most = oc.type; dye = o.rgb; }
             if (oc.type < under.type) { under = oc; bare = o; }
             if (oc.dyed > 0.9 && oc.type < 0.1) stained = o;
@@ -401,7 +402,7 @@ void main() {
             ground = mix(ground, ink, clamp(c.type / max(most, 0.02), 0.0, 1.0) * smoothstep(0.0, 0.30, most));
         }
         ground += (hash(gl_FragCoord.xy) - 0.5) / 255.0;
-        ground = mix(ground, clamp(d.rgb / max(c.picture, 1e-3), 0.0, 1.0), c.picture);
+        ground = mix(ground, framed ? shot : clamp(d.rgb / max(c.picture, 1e-3), 0.0, 1.0), c.picture);
         float whole = max(solid, c.type);
         col   = clamp(ground, 0.0, 1.0) * whole + col * (1.0 - whole);
         alpha = whole + shade * (1.0 - whole);
