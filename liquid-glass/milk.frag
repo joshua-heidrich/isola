@@ -117,6 +117,7 @@ Code read(vec4 d) {
 
 uniform sampler2D tex;
 uniform int  mode;
+uniform sampler2D farTex;    // mode 8
 uniform float black;         // linear framebuffers: the value of SDR black
 uniform vec2 texel;     // of the source
 uniform vec2 uvOffset, uvScale;   // target -> drawing (mode 0)
@@ -178,20 +179,26 @@ void main() {
         fragColor = vec4(sum / weight, 1.0);
     } else if (mode == 6) {     // and larger again, so that a pixel of the pane takes a single read
         fragColor = vec4(smoothly(tex, v_texcoord), 1.0);
-    } else {                    // the way to the middle of the figure around, px
+    } else if (mode == 4) {     // how much sign there is in the line around, and on which side. zw: the same without headlines
+        vec4 found = vec4(0.0);
+        for (int x = -12; x <= 12; x++) {
+            float w = texture(tex, v_texcoord + vec2(float(x) * 2.4 * reach * texel.x, 0.0)).a, sign = max(w - 0.32, 0.0) * 1.47;
+            found += vec4(w, w * float(x), sign, sign * float(x));
+        }
+        fragColor = found;
+    } else {                    // and from that the way to the middle of the figure around, px
         float near = 0.0;
-        for (int i = 0; i < 9; i++) near += texture(tex, v_texcoord + vec2(float(i % 3 - 1), float(i / 3 - 1)) * 1.6 * texel).a;
+        for (int i = 0; i < 9; i++) near += texture(farTex, v_texcoord + vec2(float(i % 3 - 1), float(i / 3 - 1)) * 1.6 * texel).a;
         if (near < 0.004) { fragColor = vec4(0.0); return; }
         // From everywhere in a sign all of it has to be seen, or its middle is another one here and there.
         // Of a line of type only that line: a headline comes in fainter than any sign (mode 0)
         vec2  way = vec2(0.0);
         float sum = 1e-4;
-        for (int y = -12; y <= 12; y++)
-            for (int x = -12; x <= 12; x++) {
-                float w = texture(tex, v_texcoord + vec2(float(x) * 2.4, float(y) * 1.4) * reach * texel).a;
-                w = abs(y) > 4 ? max(w - 0.32, 0.0) * 1.47 : w;
-                way += w * vec2(float(x) * 2.4, float(y) * 1.4); sum += w;
-            }
+        for (int y = -12; y <= 12; y++) {
+            vec4 o    = texture(tex, v_texcoord + vec2(0.0, float(y) * 1.4 * reach * texel.y));
+            vec2 line = abs(y) > 4 ? o.zw : o.xy;
+            way += vec2(line.y * 2.4, line.x * float(y) * 1.4); sum += line.x;
+        }
         fragColor = vec4(way / sum * reach * 16.0, 0.0, 1.0);
     }
 }
@@ -433,18 +440,21 @@ vec3 through(vec3 q, float low, vec2 at, float above) {
     bool  untinted = mid < 0.10;
     // it has a thickness: toward its edge it bends what is behind
     vec2  e = 14.0 * scale / sizePx;
-    vec2  slope = vec2(texture(farTex, v_texcoord + vec2(e.x, 0.0)).b - texture(farTex, v_texcoord - vec2(e.x, 0.0)).b,
-                       texture(farTex, v_texcoord + vec2(0.0, e.y)).b - texture(farTex, v_texcoord - vec2(0.0, e.y)).b);
+    vec4  type  = texture(farTex, v_texcoord);
+    vec2  slope = vec2(0.0);
+    if (type.b < 0.999)
+        slope = vec2(texture(farTex, v_texcoord + vec2(e.x, 0.0)).b - texture(farTex, v_texcoord - vec2(e.x, 0.0)).b,
+                     texture(farTex, v_texcoord + vec2(0.0, e.y)).b - texture(farTex, v_texcoord - vec2(0.0, e.y)).b);
     vec2  to = abs(at + slope * BENDS * scale);
     to = frame - 1.0 - abs(frame - 1.0 - to);
     // Under type the picture goes out of focus, the closer the more: nothing there is as small as a letter
     // (a large sign needs none of it, and a halo is all it would do there)
-    vec4  type  = texture(farTex, v_texcoord);
     float frost = FROST * smoothstep(0.0, 0.13, type.r - type.a);
     float lod   = mix(0.8, 5.6, frost);
-    vec2  wide  = vec2(0.45, 0.2) * exp2(lod) * step(1.0, lod) / frame, uv = to / frame;
-    vec3  seen  = vec3(0.0);
-    for (int i = 0; i < 4; i++) seen += 0.25 * min(decode(textureLod(wallTex, uv + (i < 2 ? wide : wide.yx * vec2(-1.0, 1.0)) * ((i & 1) == 0 ? 1.0 : -1.0), lod).rgb), 1.0);
+    vec2  wide  = vec2(0.45, 0.2) * exp2(lod) / frame, uv = to / frame;
+    vec3  seen  = lod < 1.0 ? min(decode(textureLod(wallTex, uv, lod).rgb), 1.0) : vec3(0.0);
+    if (lod >= 1.0)
+        for (int i = 0; i < 4; i++) seen += 0.25 * min(decode(textureLod(wallTex, uv + (i < 2 ? wide : wide.yx * vec2(-1.0, 1.0)) * ((i & 1) == 0 ? 1.0 : -1.0), lod).rgb), 1.0);
     vec3  far   = min(decode(textureLod(wallTex, uv, lod + 3.5).rgb), 1.0);
     vec4  best  = texelFetch(lightTex, ivec2(2, 0), 0);
     float y = dot(seen, LUMA), ya = dot(far, LUMA);
@@ -492,7 +502,15 @@ void main() {
     float ends   = 0.0;        // whether a pane or a chip ends close by
     float x = 1.0 - d.a, r = x / max(1.0 - thick, 0.004);
     float base = plain || thick < 0.004 ? r : -1.0;
-    if (!plain && c.picture < 1.0) {
+    // Inside a finished window (or dye) that is the same all around the pixel says it all by itself
+    bool  quiet = !plain && film.r < 0.004 && film.g > 0.985 && film.b > 0.985 && abs(thick - DYE) < 0.008 && dyeable(d) && max(fwidth(d.a), fwidth(thick)) < 0.002;
+    vec3  whole = quiet ? bareDye(thick, x) : vec3(0.0);
+    if (whole.x > 0.97) {
+        c.dyed = whole.x; lit = whole.y; base = whole.z;
+        c.type = most = 0.0;
+        stained = d.rgb;
+        dye = vec3(1.0);
+    } else if (!plain && c.picture < 1.0) {
         // (all read at once, and nothing below branches: this is the most frequent work there is)
         vec2 step = 1.9 * scale / frame, wide = step * 0.9239, slim = step * 0.3827;
         vec4 ring[8] = vec4[8](painted(uv + wide.xy * vec2(1.0, 0.0) + slim * vec2(0.0, 1.0)), painted(uv + slim * vec2(1.0, 0.0) + wide * vec2(0.0, 1.0)),
@@ -635,9 +653,11 @@ void main() {
         if (c.chip > 0.0) milk = mix(milk, texture(chipTex, v_texcoord).rgb, c.chip);
         // Chips have a body: the light comes in at the upper edge and fades on the way down
         float above = 0.0;
-        if (max(c.chip, c.dyed) > 0.0 && (sheet > 0.5 || c.dyed > 0.0)) {
+        // (none far inside)
+        vec2  rise = vec2(0.0, 3.8 * scale / sizePx.y);
+        if (max(c.chip, c.dyed) > 0.0 && (sheet > 0.5 || c.dyed > 0.0) && min(texture(farTex, v_texcoord).b, texture(filmTex, v_texcoord - 7.0 * rise).b) < 0.998) {
             for (int i = 1; i < 8; i++) {
-                vec4 o = texture(filmTex, v_texcoord - vec2(0.0, float(i) * 3.8 * scale / sizePx.y));
+                vec4 o = texture(filmTex, v_texcoord - float(i) * rise);
                 above += 0.143 * (1.0 - min(o.b + 1.2 * o.r, 1.0) / clamp(film.b + 1.2 * film.r, 0.2, 1.0));    // (type is no edge)
             }
             above = clamp(above, 0.0, 1.0) * max(c.chip, c.dyed);
@@ -716,7 +736,7 @@ void main() {
                 ink = mix(headline(max(one - apart, 0.0), fall), headline(max(two + apart, 0.0), fall), run);
                 // (toward its color: less of its own, or red on teal would be gray)
                 float yl = dot(ink, LUMA);
-                ink = mix(ink, fit(yl + (ink - yl) * mix(0.60, 0.25, light) + (toward - dot(toward, LUMA)) * mix(0.42, 0.52, light)), lean);
+                ink = mix(ink, fit(yl + (ink - yl) * mix(0.30, 0.25, light) + (toward - dot(toward, LUMA)) * mix(0.42, 0.52, light)), lean);
                 ink = mix(small, ink, line);
             } else if (large + loud > 0.0) {
                 // A window: the picture itself, never what lies in front of it. Straight behind
@@ -770,9 +790,9 @@ void main() {
         // (a pane is painted black: at the edge of a picture all the color there is comes from the picture)
         if (c.picture > 0.0) ground = mix(ground, framed ? ground * (1.0 - c.picture) + min(d.rgb, vec3(c.picture)) : mix(ground, clamp(d.rgb / c.picture, 0.0, 1.0), c.picture), pictured(at + origin));
         if (sheet > 0.5) ground = mix(ground, tone.rgb, leaving(px.y));
-        float whole = max(solid, c.type);
-        col   = clamp(ground, 0.0, 1.0) * whole + col * (1.0 - whole);
-        alpha = whole + shade * (1.0 - whole);
+        float full = max(solid, c.type);
+        col   = clamp(ground, 0.0, 1.0) * full + col * (1.0 - full);
+        alpha = full + shade * (1.0 - full);
     }
     float there = arrive(col);
     alpha = clamp(alpha, 0.0, 1.0) * there;

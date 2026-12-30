@@ -58,7 +58,7 @@ void soften(Render::CRenderContext& ctx, const SPyramid& pyramid, SP<Render::IFr
 // chip have, at a fraction of its size
 struct SFilm {
     SP<Render::IFramebuffer> quarter, eighth;
-    SP<Render::IFramebuffer> between, far, middle; // 1/16
+    SP<Render::IFramebuffer> between, far, line, middle; // 1/16
     SP<Render::IFramebuffer> pane, chip;           // 1/8
     CBox                     box;
     CRegion                  parts;        // where the layer drew the last time, framebuffer px

@@ -131,7 +131,7 @@ bool film(Render::CRenderContext& ctx, const SDraw& data, const CRegion& damage,
     const bool fresh = f.box != data.box || !f.quarter;
     if (!allocate(f.quarter, at(w, 4), at(h, 4), DRM_FORMAT_ABGR8888) || !allocate(f.eighth, at(w, 8), at(h, 8), DRM_FORMAT_ABGR8888) ||
         !allocate(f.between, at(w, 16), at(h, 16), DRM_FORMAT_ABGR16161616F) || !allocate(f.far, at(w, 16), at(h, 16), DRM_FORMAT_ABGR16161616F) ||
-        !allocate(f.middle, at(w, 16), at(h, 16), DRM_FORMAT_ABGR16161616F) || !allocate(f.pane, at(w, 8), at(h, 8), DRM_FORMAT_ABGR16161616F) ||
+        !allocate(f.line, at(w, 16), at(h, 16), DRM_FORMAT_ABGR16161616F) || !allocate(f.middle, at(w, 16), at(h, 16), DRM_FORMAT_ABGR16161616F) || !allocate(f.pane, at(w, 8), at(h, 8), DRM_FORMAT_ABGR16161616F) ||
         !allocate(f.chip, at(w, 8), at(h, 8), DRM_FORMAT_ABGR16161616F))
         return false;
     f.box = data.box;
@@ -159,6 +159,7 @@ bool film(Render::CRenderContext& ctx, const SDraw& data, const CRegion& damage,
     shader->setUniformMatrix3fv(SHADER_PROJ, 1, GL_FALSE, FULLSCREEN);
     glUniform1i(g_film.at("drawnTex"), 0);
     glUniform1i(g_film.at("tex"), 0);
+    glUniform1i(g_film.at("farTex"), 1);
     glUniform1f(g_film.at("fade"), std::max(data.alpha, 0.01f));
     glUniform1f(g_film.at("white"), white);
     glUniform1f(g_film.at("sheet"), data.sheet ? 1.0f : 0.0f);
@@ -205,7 +206,9 @@ bool film(Render::CRenderContext& ctx, const SDraw& data, const CRegion& damage,
     pass(1, f.quarter, f.eighth, 8, 16);
     pass(2, f.eighth, f.between, 16, 32);
     pass(3, f.between, f.far, 16, 64);
-    pass(4, f.far, f.middle, 16, 400);
+    pass(4, f.far, f.line, 16, 400);
+    bindTexture(1, f.far->getTexture());
+    pass(8, f.line, f.middle, 16, 400);
 
     if (data.sheet && !fresh && f.toned == data.wall.taken && f.light == light && f.white == white) {
         g_pHyprOpenGL->scissor(ctx, nullptr);

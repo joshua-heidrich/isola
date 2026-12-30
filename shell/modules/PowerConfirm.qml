@@ -117,8 +117,9 @@ Scope {
                         transform: Translate { y: 16 * way.lift }
                         // (still what it was while it leaves)
                         readonly property bool noted: pc.shown === "reboot" && pc.restartNote !== ""
-                        readonly property real all: face0 + 72 + word.height + 38 + hint.height + (noted ? 24 + note.height : 0)
-                        readonly property real face0: Theme.lightBase ? 340 : sign.height     // what stands above the word
+                        readonly property real all: face0 + 72 + caps + 42 + hint.height + (noted ? 16 + note.height : 0)
+                        readonly property real face0: Theme.lightBase ? 340 : 260     // what stands above the word
+                        readonly property int caps: 50      // as high as its capitals: the line is the same with a p in it
                         function mid(w) { return Math.round((width - w) / 2 * Screen.devicePixelRatio) / Screen.devicePixelRatio; }
                         Item {
                             id: spot
@@ -159,13 +160,13 @@ Scope {
                         InkText {
                             id: note
                             visible: milk.noted
-                            x: milk.mid(width); y: word.y + word.height + 26
+                            x: milk.mid(width); y: word.y + milk.caps + 34
                             text: pc.restartNote
                             font { pixelSize: 24 }
                         }
                         InkText {
                             id: hint
-                            x: milk.mid(width); y: (milk.noted ? note.y + note.height + 24 : word.y + word.height + 38)
+                            x: milk.mid(width); y: (milk.noted ? note.y + note.height + 24 : word.y + milk.caps + 42)
                             text: "Enter to confirm  ·  Esc to cancel"
                             color: Theme.textDim
                             font { pixelSize: 23 }
