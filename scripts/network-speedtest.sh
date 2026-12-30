@@ -3,12 +3,16 @@
 # parallel curl workers against fast.com endpoints, throughput sampled
 # from the interface counters. Backend of the bar's
 # speed test overlay (SpeedTest.qml). Usage: network-speedtest.sh down|up
+# The overlay ends it after 12 s. Nothing here outlives `limit`, whatever happens:
+# a shell that reloads or quits kills this script with SIGKILL, and then no trap
+# runs. So every worker and every curl has its own end.
 set -euo pipefail
 
 direction="${1:-}"
 probe=1.1.1.1
 parallel=8
 url_count=3
+limit=20     # seconds of traffic, at most
 
 case "$direction" in
   down | up)
@@ -42,7 +46,7 @@ fi
 fast_token="YXNkZmFzZGxmbnNkYWZoYXNkZmhrYWxm"
 fast_api_url="https://api.fast.com/netflix/speedtest/v2?https=true&token=$fast_token&urlCount=$url_count"
 
-fast_urls=$(curl -fsS "$fast_api_url" 2>/dev/null | grep -oP '"url":\s*"\K[^"]+' || true)
+fast_urls=$(curl -fsS --max-time 5 "$fast_api_url" 2>/dev/null | grep -oP '"url":\s*"\K[^"]+' || true)
 
 if [[ -z $fast_urls ]]; then
   echo "Failed to fetch speed test endpoints" >&2
@@ -64,22 +68,27 @@ cleanup() {
   done
 }
 trap cleanup EXIT
+trap 'exit 1' PIPE TERM HUP INT
+
+end=$((SECONDS + limit))
+# Time that is left, for as long as the script itself is there
+left() { kill -0 $$ 2>/dev/null && (( end > SECONDS )) && echo $((end - SECONDS)); }
 
 # Round-robin across the returned URLs so we spread load across Netflix OCA nodes.
 traffic_worker() {
   local urls=("$@")
   local url_count=${#urls[@]}
-  local idx=$RANDOM
+  local idx=$RANDOM time
   if [[ $direction == "down" ]]; then
-    while true; do
+    while time=$(left); do
       url=${urls[$((idx % url_count))]}
-      curl -fsS -o /dev/null "$url" 2>/dev/null || return
+      curl -fsS --max-time "$time" -o /dev/null "$url" 2>/dev/null || return
       idx=$((idx + 1))
     done
   else
-    while true; do
+    while time=$(left); do
       url=${urls[$((idx % url_count))]}
-      dd if=/dev/zero bs=1M count=64 2>/dev/null | curl -fsS -o /dev/null -X POST --data-binary @- "$url" 2>/dev/null || return
+      dd if=/dev/zero bs=1M count=64 2>/dev/null | curl -fsS --max-time "$time" -o /dev/null -X POST --data-binary @- "$url" 2>/dev/null || return
       idx=$((idx + 1))
     done
   fi
@@ -104,7 +113,7 @@ any_alive() {
   return 1
 }
 
-while any_alive; do
+while any_alive && (( SECONDS < end )); do
   sleep 1
   rx_after=$(cat "/sys/class/net/$iface/statistics/rx_bytes")
   tx_after=$(cat "/sys/class/net/$iface/statistics/tx_bytes")
@@ -125,5 +134,3 @@ while any_alive; do
   rx_before=$rx_after
   tx_before=$tx_after
 done
-
-wait 2>/dev/null || true
