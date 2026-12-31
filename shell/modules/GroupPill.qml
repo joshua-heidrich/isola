@@ -8,7 +8,7 @@
 // Hotspot under the pointer reports itself in `spot`, and the light takes its
 // place and springs from one to the next. Where the pill goes on it ends in a
 // straight line that sheds a little light (EdgeSpill), where the pill ends it has the pill's own round cap.
-// On milk it is a capsule like the selection itself, only quiet.
+// Only beside a gliding selection (workspaces) it is, on milk, a capsule like that one, just quiet.
 // With `glide`, the selection is one accent capsule that springs from
 // segment to segment (like an iOS segmented control) instead of each
 // selected segment painting its own fill: point `selected` at the selected
@@ -122,13 +122,14 @@ Rectangle {
         // The last spot, kept while the light goes out
         property Item target: null
         property bool gliding: false
+        readonly property bool capsule: Theme.milk && grp.glide
 
         anchors.fill: undefined
         // Next to the selection it runs on below the capsule, so it ends at
         // the capsule's round side and not a little before it
         function tuck(side) {
             const t = target, s = grp.selected;
-            if (Theme.milk || !grp.glide || !t || !s || t.segment === s) return 0;
+            if (capsule || !grp.glide || !t || !s || t.segment === s) return 0;
             const l = grpRow.x + s.x, x = grp.within(t);
             const gap = side < 0 ? x - l - s.width : l - x - t.width;
             return Math.abs(gap) < 4 ? gap + s.width / 2 : 0;
@@ -137,10 +138,10 @@ Rectangle {
         property real tuckRight: tuck(1)
         Behavior on tuckLeft { enabled: light.opacity > 0.05; Spring { kind: "snappy" } }
         Behavior on tuckRight { enabled: light.opacity > 0.05; Spring { kind: "snappy" } }
-        // Milk: as large as the selection would be, which leaves half of what is between two segments free
+        // A capsule: as large as the selection would be, which leaves half of what is between two segments free
         readonly property real begin: target ? grp.within(target) - tuckLeft : 0
         readonly property real end: target ? begin + grp.reach(target, target.width - target.cut) + tuckLeft + tuckRight : 0
-        readonly property real free: Theme.milk ? 2.5 : 0
+        readonly property real free: capsule ? 2.5 : 0
         property real from: begin < 2 ? 0 : begin + free
         property real to: end > grp.width - 2 ? grp.width : end - free
         // (a spring may swing beyond the pill, what it moves may not)
@@ -148,9 +149,9 @@ Rectangle {
         width: Math.max(0, Math.min(grp.width, to) - x)
         height: grp.height
         radius: 0
-        topLeftRadius: Theme.milk ? height / 2 : grp.cap(x)
+        topLeftRadius: capsule ? height / 2 : grp.cap(x)
         bottomLeftRadius: topLeftRadius
-        topRightRadius: Theme.milk ? height / 2 : grp.cap(grp.width - x - width)
+        topRightRadius: capsule ? height / 2 : grp.cap(grp.width - x - width)
         bottomRightRadius: topRightRadius
         watch: grp
         offset: x
@@ -164,7 +165,7 @@ Rectangle {
     }
     onSpotChanged: {
         if (!spot || !spot.lights || spot === light.target) return;
-        if (Theme.milk && onThumb) return;      // it goes out where it is, and does not slip under the capsule
+        if (light.capsule && spot.segment === selected) return;      // it goes out where it is, and does not slip under the capsule
         light.gliding = light.target !== null && light.opacity > 0.3;
         if (light.gliding) lightGlide.restart();
         light.target = spot;
