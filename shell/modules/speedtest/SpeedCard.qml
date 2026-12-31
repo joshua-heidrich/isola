@@ -33,7 +33,7 @@ Plate {
     Layout.preferredWidth: 1
     radius: Theme.slab(24)
     emblem: Theme.skin.glyphic ? "󰓅" : ""; emblemLit: live ? 0.5 : 0
-    color: Theme.veil(Theme.text, live ? 0.09 : 0.05)
+    color: Theme.veil(Theme.text, live ? 0.09 : Theme.milk ? 0.075 : 0.05)
     Behavior on color { ColorAnimation { duration: Theme.animSheet; easing.type: Easing.OutCubic } }
 
     ColumnLayout {

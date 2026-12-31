@@ -527,8 +527,12 @@ vec3 through(vec3 q, float low, vec2 at, float above) {
     // All its tones, moved to where dark ink can be read on them
     float t = clamp(mix((y - best.z) / max(best.w - best.z, 0.12), 0.5, 0.25) + 1.5 * (y - ya), 0.0, 1.0);
     t = mix(t, 0.40 + 0.45 * t, frost);
+    // (in the light scheme the glass is bright, and stripes in it are as loud as the dark sign on them: around
+    // every sign the picture keeps its hue and loses its contrast. A small disc is calm as a whole)
+    float calmer = light * smoothstep(0.0, 0.13, type.r);
+    t = mix(t, 0.42 + 0.20 * t, calmer);
     vec2  range = light > 0.5 ? vec2(0.50, 0.88) : vec2(0.53, 0.95);
-    vec3  own   = (seen - y) * clamp(mix(range.x, range.y, t) / max(y, 0.12), 0.8, 1.9);
+    vec3  own   = (seen - y) * clamp(mix(range.x, range.y, t) / max(y, 0.12), 0.8, 1.9) * (1.0 - 0.45 * calmer);
     vec3  c     = untinted ? fit(mix(range.x, range.y, t) + own) : tinted(t, own, hueOf(q, low, mid), mid > 0.51 ? TINT_SAYS : TINT_ON, range);
     // the upper edge throws a breath of shade, the lower one catches the light
     c *= 1.0 - 0.08 * above;

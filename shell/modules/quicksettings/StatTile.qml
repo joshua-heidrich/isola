@@ -33,7 +33,7 @@ Plate {
     HoverGlow { reach: 110 }
 
     Column {
-        anchors { horizontalCenter: parent.horizontalCenter; top: parent.top; topMargin: Theme.milk ? 7 : 11 }
+        anchors { horizontalCenter: parent.horizontalCenter; top: parent.top; topMargin: Theme.milk ? 1 : 11 }
         spacing: 0
         RollingText {
             anchors.horizontalCenter: parent.horizontalCenter

@@ -36,9 +36,11 @@ Item {
             Behavior on scale { Spring { kind: "press" } }
             HoverGlow { active: key.mod || key.entry !== null; onAccent: key.held }
 
+            TextMetrics { id: ink; font: letter.font; text: letter.text }
             Text {
-                // (a word and a letter stand on one line)
-                x: 14; y: 40 - baselineOffset
+                id: letter
+                // (a word and a letter stand on one line, and a drawn sign where the words below it begin)
+                x: text.codePointAt(0) > 0x2000 ? 15 - ink.tightBoundingRect.x : 14; y: 40 - baselineOffset
                 text: view.map.title(key.sign)
                 color: key.held ? Theme.accentFg : key.entry !== null || key.mod ? Theme.text : Theme.trace(Theme.textDim, 0.24)
                 Behavior on color { ColorAnimation { duration: Theme.animBase; easing.type: Easing.OutCubic } }

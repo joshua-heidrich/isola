@@ -25,7 +25,13 @@ PanelWindow {
     readonly property real roomY: height / unit
     // Milk: all sheets begin at one height, whatever is in them. `headroom`: from there to the title
     property real headroom: 0
-    readonly property real top: (low ? 0.42 * (roomY - tall) : 124) - headroom
+    readonly property real top: begin(sheetHeight)
+    // (or at one of its own, for one that is all there and stands in the middle: a view of a sheet may, and another not)
+    property real place: 124
+    property bool placed: false
+    property real there: placed ? 1 : 0
+    Behavior on there { enabled: modal.open && way.words === 1; Spring { kind: "sheet" } }
+    function begin(high) { return (1 - there) * (low ? 0.42 * (roomY - high + 2 * headroom) : 124) + there * place - headroom; }
     // One that fills less than most of the screen stands a little above its middle instead
     readonly property real tall: sheetHeight - 2 * headroom
     readonly property bool low: tall < 0.7 * roomY
@@ -77,8 +83,7 @@ PanelWindow {
         Rectangle {
             anchors.centerIn: parent
             // (from the height it has right now: from the one it is going to have, its upper end would jump)
-            readonly property real begin: (modal.low ? 0.42 * (modal.roomY - height + 2 * modal.headroom) : 124) - modal.headroom
-            anchors.verticalCenterOffset: Theme.milk ? modal.unit * (begin + (height - modal.roomY) / 2) : 0
+            anchors.verticalCenterOffset: Theme.milk ? modal.unit * (modal.begin(height) + (height - modal.roomY) / 2) : 0
             width: modal.sheetWidth
             height: modal.sheetHeight
             // Only once it is open: the window gets its real size a moment
