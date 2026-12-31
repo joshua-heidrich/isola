@@ -116,7 +116,7 @@ Scope {
                     active: Theme.milk
                     sourceComponent: Item {
                         id: milk
-                        transform: Translate { y: 16 * way.lift }
+                        scale: way.near
                         // (still what it was while it leaves)
                         readonly property bool noted: pc.shown === "reboot" && pc.restartNote !== ""
                         readonly property real all: face0 + 72 + caps + 42 + hint.height + (noted ? 16 + note.height : 0)

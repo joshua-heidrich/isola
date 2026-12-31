@@ -161,12 +161,14 @@ three steps and no more: island, chip, type. Nothing is painted on.
   tinted (`Theme.window()`, and `Theme.says()` where the color means something). Its code
   is a dye with a channel that is 0. How strong the tint is stands at the top of
   `milk.frag`; `Theme.windows = false` makes colored chips of all of them again.
+- Where a button in a bar pill is under the pointer the milk is gone: the wallpaper
+  itself, as it is, and the sign keeps its color (`Theme.cleared`, `bar/PillAction.qml`).
 - Clear glass moves instead of changing color: a switch opens from its sign
   (`quicksettings/Opening.qml`), a choice runs over (`SegmentedPill`), the
   pane under the chosen vital and the mark of a list glide (`Glide.qml`), the end of a slider has weight (`Tide.qml`). Under it type is inked dark by the shader, pixel
   by pixel, so nothing in the shell has to time that.
-- A sheet runs out from what called it: `shell.qml` says where (`callFrom()`), the mark
-  carries it. From sheet to sheet the milk stays and only what is on it changes
+- A sheet fades in and out as one, from a little in front of its place
+  (`Arrival.qml`). From sheet to sheet the milk stays and only what is on it changes
   (`Scenes.handing`); an island that is open hands its body to the next one.
 - The wallpaper shows in type, signs, small controls and lines, never in a wide area. A
   graph is a line of clear glass over next to nothing (`monitor/Trace.qml`). It is

@@ -64,7 +64,8 @@ IslandPanel {
     Linger { id: linger; on: qsPanel.shown }
     LazyLoader {
         active: qsPanel.sheet && linger.live
-        ControlSheet { panel: qsPanel; open: qsPanel.shown }
+        // (`shown` holds on for as long as an island takes to close)
+        ControlSheet { panel: qsPanel; open: qsPanel.expanded }
     }
     cascade: pageItem.column
 

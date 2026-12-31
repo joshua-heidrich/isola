@@ -96,8 +96,7 @@ PanelWindow {
 
             // Arrives from slightly small, like the power confirm, no overshoot
             property real arrival: Theme.milk ? 1 : 0.94
-            scale: arrival * modal.unit
-            transform: Translate { y: Theme.milk ? 16 * modal.unit * way.lift : 0 }
+            scale: arrival * modal.unit * (Theme.milk ? way.near : 1)
             Component.onCompleted: arrival = 1
             Behavior on arrival { Spring { kind: "sheet" } }
             Backing { sign: modal.sign; sheet: true; full: Qt.size(modal.sheetWidth, modal.sheetHeight); radius: parent.radius }
@@ -121,7 +120,6 @@ PanelWindow {
             const p = point.scenePosition;
             if (p.x === last.x && p.y === last.y) return;
             last = p; Theme.attended = true; rest.restart();
-            Scenes.pointer = Qt.point(p.x / Math.max(1, modal.width), p.y / Math.max(1, modal.height));
         }
     }
     Timer {

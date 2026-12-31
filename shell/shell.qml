@@ -61,15 +61,12 @@ ShellRoot {
 
     // ---- Modal behavior: only one overlay is open at a time.
     // Island panels expand out of their trigger pill (bar.pillRect). ----
-    // Milk: the milk of a sheet runs out from what called it: on another sheet that is where the pointer is
-    function callFrom(p) {
+    // Milk: is there a sheet already that hands over to this one (Scenes.handing)?
+    function handOver(p) {
         const over = bar.modalOpen || powerConfirm.action !== "";
-        const r = over ? null : p === monitor ? bar.pillRect("load") : p === softwareUpdate ? bar.pillRect("health") : p === wallpaperPicker ? null : bar.pillRect("right");
-        const s = Quickshell.screens[0];
         Scenes.handing = over && (p === powerConfirm || !p.shown) && (p === quickSettings ? p.sheet : [monitor, softwareUpdate, wallpaperPicker, speedTest, shortcuts, powerConfirm].includes(p));
-        Scenes.from = over ? Scenes.pointer : r?.width > 0 && s ? Qt.point((r.x + r.width / 2) / s.width, (r.y + r.height / 2) / s.height) : Qt.point(0.5, 0.5);
     }
-    function confirm(action) { trail = []; callFrom(powerConfirm); powerConfirm.open(action); }
+    function confirm(action) { trail = []; handOver(powerConfirm); powerConfirm.open(action); }
 
     // Milk: the sheets that led here. Esc or a click beside the one that is open goes back to the last of them,
     // as it was; the same after a key or from the bar goes back to the desk
@@ -98,7 +95,7 @@ ShellRoot {
     // Milk: an island that is open hands its body to the next one instead of closing (IslandPanel.qml)
     function closeOverlays(except) {
         trail = [];
-        if (except && Theme.milk) callFrom(except);
+        if (except && Theme.milk) handOver(except);
         if (except !== launcher) launcher.close();
         if (except !== quickSettings) quickSettings.close();
         if (except !== notifCenter) notifCenter.close();

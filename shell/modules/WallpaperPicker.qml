@@ -213,9 +213,8 @@ Scope {
                     readonly property real above: tall < 0.7 * win.height ? 0.42 * (win.height - tall)
                         : 124 * Math.max(1, Math.min(1.3, win.width / 2360, win.height / 1328))
                     property real entrance: Theme.milk ? 1 : 0.97
-                    transform: Translate { y: Theme.milk ? 16 * way.lift : 0 }
                     opacity: Theme.milk ? 1 : (entrance - 0.97) / 0.03     // (milk: it comes with its sheet)
-                    scale: entrance
+                    scale: Theme.milk ? way.near : entrance
                     Component.onCompleted: entrance = 1
                     Behavior on entrance { Spring { kind: "sheet" } }
 

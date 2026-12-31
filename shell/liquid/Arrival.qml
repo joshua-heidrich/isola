@@ -5,10 +5,8 @@
 // all the time, and this mark in the corner of the surface says how far it is:
 // red the milk, green what is on it, blue the pictures (liquid-glass/Milk.cpp).
 //
-// A sheet comes in order: the milk runs out from the place that called it, and close
-// behind it what is on it, rising a few px. It goes the other way round, quicker, back
-// to that place. Both start from wherever it is. The right half of the mark says where
-// that place is, and whether there is milk under it already: then it does not begin with the desk.
+// A sheet fades in and out as one, and what is on it comes from a little in front of its
+// place, evenly on all sides (`near`). It goes the same way, quicker. Both start from wherever it is.
 // =============================================================================
 import QtQuick
 import "../theme"
@@ -20,23 +18,18 @@ Rectangle {
     property real milk: 0
     property real words: 0
     property real pictures: 1
-    property real lift: 1               // 1: still below its place, 0: there
+    property real near: front           // how large it is: a little in front of its place, 1: there
+    readonly property real front: 1.035
 
     width: 8; height: 8
     antialiasing: false
     color: Qt.rgba(milk, words, pictures, 1)
     visible: Theme.milk && (milk < 1 || words < 1 || pictures < 1)
-    property point from: Qt.point(0.5, 0.5)
-    Component.onCompleted: { from = Scenes.from; Scenes.pictures = 1; }
-    property bool onto: false           // another sheet is under it
-    property bool counted: false
-    function count(on) { if (counted !== on) { counted = on; Scenes.sheets += on ? 1 : -1; } }
-    Component.onDestruction: count(false)
+    Component.onCompleted: Scenes.pictures = 1
     readonly property bool kept: Scenes.handing
     onKeptChanged: if (!kept && !open && milk > 0 && !go.running) dry.start()
     onMilkChanged: if (milk === 1 && open) Scenes.handing = false
-    NumberAnimation { id: dry; target: arrival; property: "milk"; to: 0; duration: 140; easing.type: Easing.InOutQuad }
-    Rectangle { x: 4; width: 4; height: 8; antialiasing: false; color: Qt.rgba(arrival.from.x, arrival.from.y, arrival.onto ? 0.5 : 1, 1) }
+    NumberAnimation { id: dry; target: arrival; property: "milk"; to: 0; duration: 170; easing.type: Easing.InOutSine }
 
     onPicturesChanged: Scenes.pictures = pictures
 
@@ -49,29 +42,29 @@ Rectangle {
         NumberAnimation { target: arrival; property: "pictures"; to: 1; duration: 170; easing.type: Easing.OutQuad }
     }
 
+    property int time: 290
     onOpenChanged: {
-        count(open);
-        if (milk === 0 || !open) onto = Scenes.sheets > (open ? 1 : 0) || open && Scenes.handing;
-        if (open) { go.stop(); dry.stop(); come.start(); } else { come.stop(); go.start(); }
+        // (from sheet to sheet: the one is nearly gone when the other can be read, and the milk is never empty)
+        const next = Scenes.handing;
+        if (open) { go.stop(); dry.stop(); wait.duration = next ? 40 : 0; time = next ? 230 : 290; come.start(); }
+        else { come.stop(); time = next ? 130 : 185; go.start(); }
     }
 
-    ParallelAnimation {
+    SequentialAnimation {
         id: come
-        NumberAnimation { target: arrival; property: "milk"; to: 1; duration: 210; easing.type: Easing.OutQuad }
-        SequentialAnimation {
-            PauseAnimation { duration: arrival.milk < 0.7 ? 60 : 0 }
-            ParallelAnimation {
-                NumberAnimation { target: arrival; property: "words"; to: 1; duration: 230; easing.type: Easing.OutQuad }
-                Spring { target: arrival; property: "lift"; to: 0; kind: "sheet" }
-            }
+        PauseAnimation { id: wait }
+        ParallelAnimation {
+            NumberAnimation { target: arrival; property: "milk"; to: 1; duration: arrival.time; easing.type: Easing.InOutSine }
+            NumberAnimation { target: arrival; property: "words"; to: 1; duration: arrival.time; easing.type: Easing.InOutSine }
+            NumberAnimation { target: arrival; property: "near"; to: 1; duration: arrival.time; easing.type: Easing.OutCubic }
         }
     }
     ParallelAnimation {
         id: go
-        NumberAnimation { target: arrival; property: "words"; to: 0; duration: 100; easing.type: Easing.OutQuad }
-        NumberAnimation { target: arrival; property: "lift"; to: 0.6; duration: 110; easing.type: Easing.InQuad }
+        NumberAnimation { target: arrival; property: "words"; to: 0; duration: arrival.time; easing.type: Easing.InOutSine }
+        NumberAnimation { target: arrival; property: "near"; to: arrival.front; duration: arrival.time; easing.type: Easing.InQuad }
         SequentialAnimation {
-            PauseAnimation { duration: 45 }
+            PauseAnimation { duration: 15 }
             ScriptAction { script: if (!Scenes.handing) dry.start() }
         }
     }
