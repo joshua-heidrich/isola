@@ -243,24 +243,17 @@ ModalSheet {
                     onExpandClicked: sheet.panel.page = "sound"
                 }
                 Group { visible: Settings.ai; text: "ASSISTANT" }
-                GridLayout {
+                // One of them, never several: segments of one bar and not tiles that go on and off
+                SegmentedPill {
                     visible: Settings.ai
                     Layout.fillWidth: true
-                    columns: 2
-                    columnSpacing: sheet.gap
-                    rowSpacing: sheet.gap
-                    uniformCellWidths: true
-                    Repeater {
-                        model: sheet.panel.assistants
-                        ToggleTile {
-                            required property var modelData
-                            icon: modelData.icon
-                            logo: modelData.logo
-                            label: modelData.label
-                            on: SystemState.aiProvider === modelData.key
-                            onClicked: SystemState.setAiProvider(modelData.key)
-                        }
-                    }
+                    // (as high as the two rows of tiles beside it)
+                    implicitHeight: 2 * 84 + sheet.gap
+                    tall: true
+                    color: Theme.card
+                    options: sheet.panel.assistants
+                    current: SystemState.aiProvider
+                    onPicked: key => SystemState.setAiProvider(key)
                 }
             }
 

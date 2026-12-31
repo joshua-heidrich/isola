@@ -3,6 +3,7 @@
 // with an accent capsule that glides to the chosen segment. A segment is
 // { key, label } with an optional `icon` (glyph) or `logo` (SVG, recolored).
 // The owner holds the state: `current` is a key, `picked` asks for another.
+// `tall`: the logo stands above its label, for narrow segments.
 // =============================================================================
 import QtQuick
 import QtQuick.Effects
@@ -16,6 +17,7 @@ Plate {
     property var options: []            // [{ key, label, icon?, logo? }]
     property string current: ""
     property int fontPx: Theme.fontCaption
+    property bool tall: false
     property bool quiet: false         // the choice in gray instead of the accent
     signal picked(string key)
 
@@ -23,8 +25,8 @@ Plate {
     readonly property real cell: (width - 2 * inset) / Math.max(1, options.length)
     readonly property int inset: 4
 
-    implicitHeight: 52
-    radius: Theme.pill
+    implicitHeight: tall ? 180 : 52
+    radius: tall ? Theme.slab(20) : Theme.pill
     color: Theme.veil(Theme.textDim, 0.10)
 
     HoverGlow { reach: 150 }
@@ -44,9 +46,9 @@ Plate {
         Behavior on rear { id: heel; enabled: thumb.glides && Theme.milk; Spring { kind: heel.targetValue > thumb.rear ? "opening" : "snappy" } }
         Behavior on front { id: toe; enabled: thumb.glides && Theme.milk; Spring { kind: toe.targetValue > thumb.front ? "snappy" : "opening" } }
         x: Theme.milk ? rear : to
-        width: Theme.milk ? Math.max(height, front - rear) : seg.cell
+        width: Theme.milk ? Math.max(Math.min(height, seg.cell), front - rear) : seg.cell
         height: seg.height - 2 * seg.inset
-        radius: Theme.pill
+        radius: seg.tall ? Math.max(0, seg.radius - seg.inset) : Theme.pill
         color: seg.quiet ? Theme.veil(Theme.text, 0.16) : Theme.fill
         opacity: seg.index >= 0 ? 1 : 0
         Behavior on x { enabled: thumb.glides && !Theme.milk; Spring { kind: "snappy" } }
@@ -74,20 +76,22 @@ Plate {
                 scale: area.pressed ? 0.94 : 1
                 Behavior on scale { Spring { kind: "press" } }
 
-                Row {
+                Grid {
                     anchors.centerIn: parent
-                    spacing: 10
+                    columns: seg.tall ? 1 : 2
+                    spacing: seg.tall ? 16 : 10
+                    horizontalItemAlignment: Grid.AlignHCenter
+                    verticalItemAlignment: Grid.AlignVCenter
                     Item {
                         visible: !!(opt.modelData.icon || opt.modelData.logo)
-                        anchors.verticalCenter: parent.verticalCenter
-                        width: 22
-                        height: 22
+                        width: seg.tall ? 44 : 22
+                        height: width
                         Image {
                             id: logo
                             anchors.fill: parent
                             visible: false
                             source: opt.modelData.logo ?? ""
-                            sourceSize: Qt.size(44, 44)
+                            sourceSize: seg.tall ? Qt.size(88, 88) : Qt.size(44, 44)
                             fillMode: Image.PreserveAspectFit
                         }
                         MultiEffect {
@@ -105,11 +109,10 @@ Plate {
                             text: opt.modelData.icon ?? ""
                             color: opt.ink
                             Behavior on color { ColorAnimation { duration: Theme.animBase; easing.type: Easing.OutCubic } }
-                            font { family: Theme.font; pixelSize: 20 }
+                            font { family: Theme.font; pixelSize: seg.tall ? 40 : 20 }
                         }
                     }
                     Text {
-                        anchors.verticalCenter: parent.verticalCenter
                         text: opt.modelData.label
                         color: opt.ink
                         Behavior on color { ColorAnimation { duration: Theme.animBase; easing.type: Easing.OutCubic } }

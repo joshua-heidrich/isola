@@ -365,7 +365,7 @@ next. It ends in a straight line where the pill goes on, past
 which it runs out over a few pixels (`EdgeSpill.qml`), and in the pill's own
 round cap where the pill ends; the accent fields (song controls, the
 health pill's button) are cut the same way. The active workspace stays a whole
-capsule. List rows, app icons and
+capsule, and the light beside it fills the corners up to its round side. List rows, app icons and
 calendar days have no surface at rest; there `HoverField.qml` fades in a
 bounded field with the same light. On the volume and microphone sliders and
 the song's position the light goes out while they are dragged, and the right edge of the fill glows
@@ -462,7 +462,9 @@ stage:
 When an island opens, its content stands still on the screen while the box
 uncovers it, and the parts rise into place one after the other within about
 0.3 s (`Cascade.qml`, `cascade: <layout>` on the `IslandPanel`). One choice out
-of a few is a `SegmentedPill.qml`, whose capsule glides. Calendar, weather and
+of a few is a `SegmentedPill.qml`, whose capsule glides (`tall`: logo above
+label, as for the assistant in the settings); tiles are for what goes on and
+off by itself. Calendar, weather and
 media share one width (`Theme.islandWide`), so they look the same whether the
 center pill is short or carries a song. Scrolling areas of the sheets dissolve
 at the lower edge (`EdgeFade.qml`).
@@ -539,7 +541,9 @@ at the lower edge (`EdgeFade.qml`).
   or as a list. It is generated
   from the `section()`/`bind()` lines in `config/hypr/hyprland.lua` by
   `keybindings-list.py`; every bind carries its sheet label.
-- `Super+Space` — app launcher (Dynamic Island, also `ai <question>`)
+- `Super+Space` — app launcher (Dynamic Island, also `ai <question>`). Nothing is
+  marked until somebody types, presses an arrow key or points at an app, and the
+  pointer's mark goes out when it leaves the island
 - `Super+A` (`isola.ai.enable`) — new AI session in its own window on the AI workspace,
   `Super+Shift+A` the same starting in the list of past sessions to resume
   (OpenCode: the last one). Provider-agnostic:
