@@ -106,8 +106,9 @@ float whiten(inout vec4 o, vec4 on) {
 }
 // The same dye, but more of it, or less that is on it: of a finished one what lets the most through
 float purity(vec4 o) {
-    float m = peak(o.rgb);
-    return m > 0.195 ? 2.0 - o.a : m - min(o.r, min(o.g, o.b)) + 0.25 * (1.0 - o.a);
+    float m = peak(o.rgb), low = min(o.r, min(o.g, o.b));
+    // (clear glass has a channel that is 0, and with a trace of white on it not any more)
+    return (low < 0.03 * m ? 4.0 : 0.0) + (m > 0.195 ? 2.0 - o.a : m - low + 0.25 * (1.0 - o.a));
 }
 void cleaner(inout vec4 on, vec4 o) {
     float m = peak(o.rgb);
