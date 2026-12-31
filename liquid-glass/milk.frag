@@ -91,6 +91,25 @@ bool dyeable(vec4 o) {
     return dyeing(0.70, (1.0 - o.a) / (1.0 - m)) > min(m / DYE, 1.0) - (low > 0.07 * m - 0.002 ? 0.08 : 0.04) && low < 0.90 * m + 0.008;
 }
 
+// Type on a dye may be painted in anything, and a figure on clear glass has a channel that is 0 just as the
+// glass has. Read as white it would leave its own color in that of the glass, which then is another hue all
+// around the ink. So before anything is read, type on a dye is made the white type it stands for. That is
+// exact: every type has a channel at full strength, and there it says how much of it there is.
+// `on`: the dye with nothing on it. Returns how much type there was, 0 where it is not on that dye
+float whiten(inout vec4 o, vec4 on) {
+    float s = clamp(peak((o.rgb - on.rgb) / (1.0 - on.rgb)), 0.0, 1.0), through = 1.0 - on.a;
+    // (what is on it lets no more through than the dye does. Beside it the milk lets through a lot more)
+    float gap = 1.0 / (1.0 - COAT * min(peak(on.rgb) / DYE, 1.0)) - 1.0;
+    float f = smoothstep(0.004, 0.030, s) * (1.0 - smoothstep(0.25, 0.60, ((1.0 - o.a) / max(1.0 - s, 0.004) / through - 1.0) / gap)) * step(o.a, 0.9965);
+    o.rgb = mix(o.rgb, on.rgb + s * (1.0 - on.rgb), f);
+    return s * f;
+}
+// The same dye, but more of it, or less that is on it
+void cleaner(inout vec4 on, vec4 o) {
+    float m = peak(o.rgb), much = m - min(o.r, min(o.g, o.b));
+    if (m < 0.215 && much > 0.02 && much > peak(on.rgb) - min(on.r, min(on.g, on.b)) && dyeable(o)) on = o;
+}
+
 // White has to stand out on a pane, whatever is behind
 vec3 calm(vec3 c, float light, float most) { return light < 0.5 ? c * pow(min(1.0, most / max(lum(c), 1e-4)), 1.0 / 2.2) : c; }
 vec3 calm(vec3 c, float light) { return calm(c, light, 0.152); }
@@ -554,6 +573,26 @@ void main() {
                                painted(uv - slim * vec2(1.0, 0.0) + wide * vec2(0.0, 1.0)), painted(uv - wide * vec2(1.0, 0.0) + slim * vec2(0.0, 1.0)),
                                painted(uv - wide * vec2(1.0, 0.0) - slim * vec2(0.0, 1.0)), painted(uv - slim * vec2(1.0, 0.0) - wide * vec2(0.0, 1.0)),
                                painted(uv + slim * vec2(1.0, 0.0) - wide * vec2(0.0, 1.0)), painted(uv + wide * vec2(1.0, 0.0) - slim * vec2(0.0, 1.0)));
+        // The dye here with nothing on it, and the type on it as white type
+        vec4  clean = vec4(0.0, 0.0, 0.0, 1.0);
+        cleaner(clean, d);
+        for (int i = 0; i < 8; i++) cleaner(clean, ring[i]);
+        if (clean.a > 0.999 && r < 0.20 && thick > 0.21)   // (in the middle of a bold sign: further away)
+            for (int i = 0; i < 16 && (i != 8 || clean.a > 0.999); i++)
+                cleaner(clean, painted((at + vec2(cos(float(i) * 0.7854), sin(float(i) * 0.7854)) * (i < 8 ? 5.2 : 11.0) * scale) / frame));
+        bool  onto = clean.a < 0.999;
+        float inks = 0.0;
+        vec3  ink  = vec3(1.0);     // and the color it was painted in
+        if (onto) {
+            for (int i = -1; i < 8; i++) {
+                vec4  o = i < 0 ? d : ring[i], was = o;
+                float s = whiten(o, clean);
+                if (s > inks) { inks = s; ink = max(was.rgb - clean.rgb * (1.0 - s), 0.0) / s; }
+                if (i < 0) d = o; else ring[i] = o;
+            }
+            c = read(d); thick = peak(d.rgb); r = x / max(1.0 - thick, 0.004); most = c.type;
+            base = thick < 0.004 ? r : -1.0;
+        }
         vec4  bed = d;          // the pixel with the least color
         float least = thick, off = 2.0, high = thick;
         int   same = 0;         // how many look like it: an area, and not the thin edge of a letter
@@ -583,8 +622,9 @@ void main() {
             for (int i = 0; i < 16; i++) {
                 if (i == 8 && (base >= 0.0 || least < 0.22 && !coming)) break;
                 vec4  o = painted((at + vec2(cos(float(i) * 0.7854), sin(float(i) * 0.7854)) * (i < 8 ? 5.2 : 11.0) * scale) / frame);
-                float m = peak(o.rgb), gap = 1.0 - o.a - r;
                 if (o.a > 0.9965) continue;
+                if (onto) whiten(o, clean);
+                float m = peak(o.rgb), gap = 1.0 - o.a - r;
                 same = abs(m - least) < 0.012 && abs(o.a - bed.a) < 0.012 ? same + 1 : m < least ? 0 : same;
                 if (m < least) { least = m; bed = o; }
                 gap = gap < -0.06 ? 1.0 - gap : abs(gap);
@@ -637,12 +677,13 @@ void main() {
             if (type > most) { most = type; dye = o.rgb; }
             stained += max(o.rgb - min(TYPE * type, least3(o.rgb)), 0.0) * (1.0 - smoothstep(0.02, 0.30, type)) * oi;
         }
-        stained += bed.rgb * 0.02;
+        stained = onto ? clean.rgb : stained + bed.rgb * 0.02;
         // (what is under solid type is told by a few steps of eight bits only, and the edge of a dye would cut a
         // letter pixel by pixel: all around it together know it better, and the ink changes over two pixels)
         if (known && under > 0.0) c.dyed = mix(c.dyed, smoothstep(0.2, 0.8, under / near), smoothstep(0.35, 0.70, c.type));
         // (and the type its own color, without that of the dye under it)
-        if (c.dyed > 0.0) {
+        if (inks > 0.0) dye = ink;
+        else if (c.dyed > 0.0) {
             vec3 own = max(dye - stained / max(peak(stained), 1e-4) * k * (1.0 - TYPE * most), 0.0);
             dye = mix(vec3(1.0), own / max(peak(own), 1e-3), smoothstep(0.01, 0.04, peak(own)));
         }
