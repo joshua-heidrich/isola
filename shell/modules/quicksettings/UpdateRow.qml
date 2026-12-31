@@ -18,6 +18,9 @@ ColumnLayout {
     property var auditor: null     // SecurityAudit scope
     property bool scored: true     // with the security score
     property bool grouped: false   // a row of a CardGroup, which is its pane
+    // The row fills up with a run. In a group it would be a block in the corner of the pane: there the ring says it
+    readonly property bool filled: upd.fillActive && !grouped
+    readonly property real ring: grouped && upd.fillActive ? upd.fillProgress : upd.ring
     readonly property var latest: auditor?.latest ?? null
     signal opened()                 // the owner closes the island and opens the sheet
 
@@ -33,7 +36,7 @@ ColumnLayout {
         scale: area.pressed ? 0.98 : 1
         Behavior on scale { Spring { kind: "press" } }
         ProgressFill {
-            active: row.upd.fillActive
+            active: row.filled
             moving: row.upd.fillMoving
             progress: row.upd.fillProgress
             tone: row.upd.fillTone
@@ -65,15 +68,15 @@ ColumnLayout {
                     height: 46
                     radius: Theme.corner(23)
                     color: Theme.milk ? "transparent" : row.upd.fillTone
-                    opacity: row.upd.fillActive ? 1 : 0
-                    scale: row.upd.fillActive ? 1 : 0.8
+                    opacity: row.filled ? 1 : 0
+                    scale: row.filled ? 1 : 0.8
                     Behavior on color { ColorAnimation { duration: 400; easing.type: Easing.OutCubic } }
                     Behavior on opacity { NumberAnimation { duration: Theme.animSheet; easing.type: Easing.OutCubic } }
                     Behavior on scale { Spring { kind: "smooth" } }
                 }
                 Shape {
                     anchors.fill: parent
-                    opacity: row.upd.fillActive ? 0 : 1
+                    opacity: row.filled ? 0 : 1
                     Behavior on opacity { NumberAnimation { duration: Theme.animSheet; easing.type: Easing.OutCubic } }
                     preferredRendererType: Shape.CurveRenderer
                     ShapePath {
@@ -84,7 +87,7 @@ ColumnLayout {
                         PathAngleArc { centerX: 27; centerY: 27; radiusX: 22; radiusY: 22; startAngle: 135; sweepAngle: 270 }
                     }
                     ShapePath {
-                        strokeColor: row.upd.ring > 0 ? row.upd.tone : "transparent"
+                        strokeColor: row.ring > 0 ? row.upd.tone : "transparent"
                         Behavior on strokeColor { ColorAnimation { duration: 400; easing.type: Easing.OutCubic } }
                         strokeWidth: 5
                         fillColor: "transparent"
@@ -92,7 +95,7 @@ ColumnLayout {
                         PathAngleArc {
                             centerX: 27; centerY: 27; radiusX: 22; radiusY: 22
                             startAngle: 135
-                            sweepAngle: 270 * Math.max(0.01, row.upd.ring)
+                            sweepAngle: 270 * Math.max(0.01, row.ring)
                             Behavior on sweepAngle { enabled: Theme.glide; NumberAnimation { duration: 700; easing.type: Easing.OutCubic } }
                         }
                     }
@@ -102,14 +105,14 @@ ColumnLayout {
                 Text {
                     id: ringText
                     anchors.centerIn: parent
-                    readonly property bool glyph: row.upd.fillActive || row.upd.mode !== "available"
+                    readonly property bool glyph: row.filled || row.upd.mode !== "available"
                     text: row.upd.working ? row.upd.activity[0]
                         : row.upd.mode === "restart" ? "󰜉"
                         : row.upd.mode === "failed" ? "󰀦"
                         : row.upd.mode === "paused" ? "󰏤"
                         : row.upd.mode === "available" ? row.upd.count
                         : row.upd.mode === "current" ? "󰄬" : "󰏗"
-                    color: row.upd.fillActive ? Theme.accentFg : glyph ? row.upd.tone : Theme.text
+                    color: row.filled ? Theme.accentFg : glyph ? row.upd.tone : Theme.text
                     Behavior on color { ColorAnimation { duration: Theme.animBase; easing.type: Easing.OutCubic } }
                     font { family: Theme.font; pixelSize: glyph ? 20 : 16; bold: true }
                     SequentialAnimation on opacity {
@@ -135,7 +138,7 @@ ColumnLayout {
                 Text {
                     Layout.fillWidth: true
                     text: row.upd.brief
-                    color: row.upd.fillActive ? (Theme.clearType ? Theme.text : Theme.veil(Theme.text, 0.85))
+                    color: row.filled ? (Theme.clearType ? Theme.text : Theme.veil(Theme.text, 0.85))
                         : row.upd.mode === "failed" ? Theme.danger : Theme.textDim
                     Behavior on color { ColorAnimation { duration: Theme.animBase; easing.type: Easing.OutCubic } }
                     elide: Text.ElideRight
