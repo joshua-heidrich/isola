@@ -5,6 +5,7 @@
 import QtQuick
 import QtQuick.Shapes
 import QtQuick.Window
+import Quickshell
 import "../../theme"
 import "../../services"
 
@@ -32,9 +33,14 @@ Item {
         else late = last.length === 0 && now.length > 1 ? 1 : 0;
         last = now;
         wait = 0;
+        measure();
     }
+    // Pixels to a unit: a sheet has a scale of its own, and a layer in another resolution than the screen has steps
+    property real grain: 1
+    function measure() { grain = (trace.QsWindow.window?.devicePixelRatio ?? 1) * Math.max(0.1, trace.mapToItem(null, 0, 1).y - trace.mapToItem(null, 0, 0).y); }
     Connections { target: trace.host; function onValuesChanged() { trace.arrived(); } }
-    Component.onCompleted: last = host.values
+    Component.onCompleted: { last = host.values; measure(); }
+    onWidthChanged: measure()
 
     // A little is always held back, so that a reading that is late does not stop the curve. When
     // none comes any more, it runs in softly
@@ -112,6 +118,8 @@ Item {
         visible: values.length > 1
         opacity: ink.a
         layer.enabled: true
+        layer.smooth: true
+        layer.textureSize: Qt.size(Math.ceil(width * trace.grain), Math.ceil(height * trace.grain))
         Shape {
             x: trace.shift
             height: trace.height

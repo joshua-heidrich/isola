@@ -293,7 +293,8 @@ void main() {
         }
         float glow = 0.090 + 0.330 * pow(lit, 0.90);
         float base = light > 0.5 ? 0.80 + 0.10 * lit : glow;
-        float tone = light > 0.5 ? mix(base, 0.955, 0.66 * SLAB * chip) : glow + (0.070 + 0.10 * glow) * SLAB * chip;
+        // (on a wallpaper that is nearly white the sheet is so as well: there a pane still has a step to stand out by)
+        float tone = light > 0.5 ? max(mix(base, 0.955, 0.66 * SLAB * chip), base + 0.045 * chip) : glow + (0.070 + 0.10 * glow) * SLAB * chip;
         fragColor  = vec4(calm(fit(tone + own * base * mix(0.95, mix(0.40, 0.22, SLAB * chip), light)), light), y);
         return;
     }
@@ -834,6 +835,7 @@ void main() {
                                       : fit(vec3(0.955) + (tint - dot(tint, LUMA)) * 0.16);
             small = mix(small, light > 0.5 ? fit(0.36 + (pure(dye) - dot(pure(dye), LUMA)) * 0.66) : fit(max(dot(dye, LUMA), 0.66) + (dye - dot(dye, LUMA)) * 0.92), dyed);
             vec3  ink = small;
+            float little = 0.0;         // a line of type or a small sign, not a figure
 
             if (line > 0.0) {
                 // One slow run along the line, from the one color of the picture in the figures to
@@ -857,7 +859,8 @@ void main() {
                 vec3  mid  = middle();
                 // (as long as it comes the picture behind it still moves, and then it stands)
                 float settle = way.w < 0.5 ? 0.0 : 1.0 - (sheet > 0.5 ? way.y : way.z);
-                float more = clamp(58.0 * scale / max(mid.z, 1.0), 1.0, 2.4), k = SHRINK * frame.y / 2160.0 * 1.25 / scale * more;
+                float more = clamp(58.0 * scale / max(mid.z, 1.0), 1.0, 2.4); little = smoothstep(1.6, 2.2, more);
+                float k = SHRINK * frame.y / 2160.0 * 1.25 / scale * more;
                 // (not as far as the border of the picture, there it is often signed)
                 vec2  edge = 0.06 * frame, to = edge + abs(best.xy * frame - mid.xy * k - vec2(0.0, 0.05 * frame.y) * settle * settle - edge);
                 to = frame - edge - abs(frame - edge - to);
@@ -891,7 +894,7 @@ void main() {
             // the straight way from the one to the other: type that fades comes by here, and pulled
             // toward white instead a yellow sign would flash white half way
             float full = smoothstep(0.45, 0.95, most), dim = mix(mix(0.45, 1.0, full), 1.0, full);
-            float ratio = mix(mix(4.7, 3.9, dyed * light), mix(3.2, 1.8, loud), max(max(large, line), loud));
+            float ratio = mix(mix(4.7, 3.9, dyed * light), mix(3.2, mix(1.8, 4.7, light * little), loud), max(max(large, line), loud));
             float dark = (1.0 - light) * smoothstep(0.0, 0.45, c.dyed);    // (on its way to dark ink it must not turn white first)
             ink = mix(stand(ink, on, mix(ratio, 1.0, dark)), ink, inked);
             ratio = mix(ratio * mix(clamp(most * 2.2, 0.3, 1.0), 1.0, smoothstep(0.42, 0.60, most)), 1.0, dark);
