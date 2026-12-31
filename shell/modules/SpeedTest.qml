@@ -25,6 +25,7 @@ Scope {
     id: st
 
     property bool shown: false
+    signal dismissed()              // left by Esc or a click beside it: the owner closes it
     property string phase: ""        // "down" | "up" | "" = nothing runs
     property bool failed: false
     property bool stopped: false     // ended by hand, before both were measured
@@ -122,7 +123,7 @@ Scope {
             headroom: pad
             sheetWidth: Math.min(1240, roomX - 220)
             sheetHeight: Math.min(750, roomY - 160)
-            onDismissed: st.close()
+            onDismissed: st.dismissed()
             onFocusRequested: keys.forceActiveFocus()
 
             Item {

@@ -399,6 +399,7 @@ Scope {
 
     // ---- Sheet ----
     property bool shown: false
+    signal dismissed()              // left by Esc or a click beside it: the owner closes it
     property bool logOpen: false
     property var packages: []        // system-update.py packages
 
@@ -470,7 +471,7 @@ Scope {
 
             headroom: pad
             sheetWidth: Math.min(2260, roomX - 220)
-            onDismissed: upd.close()
+            onDismissed: upd.dismissed()
             onFocusRequested: {
                 if (upd.auth?.embedded) rail.takeFocus();
                 else if (!upd.logOpen) list.takeFocus();
@@ -639,7 +640,7 @@ Scope {
                             auditor: upd.auditor
                             overrun: Theme.milk ? win.below + win.pad : 0
                             cardBg: win.cardBg
-                            onDismissed: upd.close()
+                            onDismissed: upd.dismissed()
                             enabled: !upd.logOpen
                             opacity: upd.logOpen ? 0 : 1
                             visible: opacity > 0

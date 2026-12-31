@@ -7,7 +7,8 @@
 // A page (net | bt | sound | look) opens in the same sheet: the head and the two
 // cards for the connections stay where they are, the other pages line up below
 // them, and the page stands beside. Appearance has the big preview there instead.
-// State and requests are those of QuickSettings.qml (`panel`).
+// State and requests are those of QuickSettings.qml (`panel`). What is asked for from here closes this
+// sheet itself, and Esc there comes back to the same page (shell.qml, lead()).
 // =============================================================================
 import QtQuick
 import QtQuick.Layouts
@@ -276,7 +277,7 @@ ModalSheet {
                             alarm: (load - 40) / 55
                             tone: Theme.level(alarm)
                             live: sheet.panel.expanded
-                            onClicked: { sheet.panel.close(); sheet.panel.activityRequested(modelData[1]); }
+                            onClicked: sheet.panel.activityRequested(modelData[1])
                         }
                     }
                     StatTile {
@@ -287,20 +288,20 @@ ModalSheet {
                         alarm: latest ? sheet.panel.auditBackend.scoreAlarm(latest.score) : 0
                         tone: latest ? sheet.panel.auditBackend.scoreColor(latest.score) : Theme.textDim
                         live: sheet.panel.expanded
-                        onClicked: { sheet.panel.close(); sheet.panel.securityRequested(); }
+                        onClicked: sheet.panel.securityRequested()
                     }
                 }
                 UpdateRow {
                     upd: sheet.panel.updateBackend
                     auditor: sheet.panel.auditBackend
                     scored: false
-                    onOpened: { sheet.panel.close(); sheet.panel.systemRequested(); }
+                    onOpened: sheet.panel.systemRequested()
                 }
                 NavCard {
                     icon: "󰓅"
                     title: "Speed test"
                     subtitle: "How fast the line is"
-                    onClicked: { sheet.panel.close(); sheet.panel.speedtestRequested(); }
+                    onClicked: sheet.panel.speedtestRequested()
                 }
             }
 
@@ -379,7 +380,7 @@ ModalSheet {
                 room: Math.max(0, sheet.below - 24)
                 links: sheet.panel.links
                 current: sheet.at === "net"
-                onSpeedtestRequested: { sheet.panel.close(); sheet.panel.speedtestRequested(); }
+                onSpeedtestRequested: sheet.panel.speedtestRequested()
             }
             BluetoothPage { room: Math.max(0, sheet.below - 24); links: sheet.panel.links; current: sheet.at === "bt" }
             SoundPage { room: Math.max(0, sheet.below - 24); devices: sheet.panel.sound; current: sheet.at === "sound" }

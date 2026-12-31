@@ -22,6 +22,7 @@ Scope {
     id: sc
 
     property bool shown: false
+    signal dismissed()              // left by Esc or a click beside it: the owner closes it
     property var sections: []       // [{title, rows: [{label, combos: [[key...]]}]}]
     property string query: ""
     readonly property int columnCount: 3
@@ -117,7 +118,7 @@ Scope {
             // The whole list, also while a search shows less of it
             property real longest: 0
             KeyMap { id: map; sections: sc.sections; query: sc.query }
-            onDismissed: sc.close()
+            onDismissed: sc.dismissed()
             onFocusRequested: search.takeFocus()
 
             // ---- Header: eyebrow + title left, search pill right ----

@@ -63,14 +63,40 @@ ShellRoot {
     // Island panels expand out of their trigger pill (bar.pillRect). ----
     // Milk: the milk of a sheet runs out from what called it: on another sheet that is where the pointer is
     function callFrom(p) {
-        const r = bar.modalOpen ? null : p === monitor ? bar.pillRect("load") : p === softwareUpdate ? bar.pillRect("health") : p === wallpaperPicker ? null : bar.pillRect("right");
+        const over = bar.modalOpen || powerConfirm.action !== "";
+        const r = over ? null : p === monitor ? bar.pillRect("load") : p === softwareUpdate ? bar.pillRect("health") : p === wallpaperPicker ? null : bar.pillRect("right");
         const s = Quickshell.screens[0];
-        Scenes.handing = bar.modalOpen && (p === powerConfirm || !p.shown) && (p === quickSettings ? p.sheet : [monitor, softwareUpdate, wallpaperPicker, speedTest, shortcuts, powerConfirm].includes(p));
-        Scenes.from = bar.modalOpen ? Scenes.pointer : r?.width > 0 && s ? Qt.point((r.x + r.width / 2) / s.width, (r.y + r.height / 2) / s.height) : Qt.point(0.5, 0.5);
+        Scenes.handing = over && (p === powerConfirm || !p.shown) && (p === quickSettings ? p.sheet : [monitor, softwareUpdate, wallpaperPicker, speedTest, shortcuts, powerConfirm].includes(p));
+        Scenes.from = over ? Scenes.pointer : r?.width > 0 && s ? Qt.point((r.x + r.width / 2) / s.width, (r.y + r.height / 2) / s.height) : Qt.point(0.5, 0.5);
     }
-    function confirm(action) { callFrom(powerConfirm); powerConfirm.open(action); }
+    function confirm(action) { trail = []; callFrom(powerConfirm); powerConfirm.open(action); }
+
+    // Milk: the sheets that led here. Esc or a click beside the one that is open goes back to the last of them,
+    // as it was; the same after a key or from the bar goes back to the desk
+    property var trail: []
+    function lead(ask) {
+        const here = quickSettings.shown && quickSettings.sheet ? { sheet: quickSettings, page: quickSettings.page }
+            : softwareUpdate.shown ? { sheet: softwareUpdate } : null, before = trail;
+        ask();
+        // (what is still there below needs no way back)
+        trail = Theme.milk && here && !here.sheet.shown ? [...before, here] : before;
+    }
+    function goBack(p) {
+        const rest = trail.slice(0, -1), last = trail[trail.length - 1];
+        if (last?.sheet === quickSettings) {
+            quickSettings.startPage = last.page;
+            modalToggle(quickSettings, "right", last.page);
+            quickSettings.startPage = "";
+        } else if (last) {
+            closeOverlays(last.sheet);
+            last.sheet.open(last.sheet.tab);
+        }
+        p.close();
+        trail = rest;
+    }
     // Milk: an island that is open hands its body to the next one instead of closing (IslandPanel.qml)
     function closeOverlays(except) {
+        trail = [];
         if (except && Theme.milk) callFrom(except);
         if (except !== launcher) launcher.close();
         if (except !== quickSettings) quickSettings.close();
@@ -186,7 +212,7 @@ ShellRoot {
     }
 
     WallpaperPicker { id: wallpaperPicker }
-    PowerConfirm { id: powerConfirm; restartNote: softwareUpdate.gainLine }
+    PowerConfirm { id: powerConfirm; onDismissed: root.goBack(powerConfirm); restartNote: softwareUpdate.gainLine }
     PowerMenu {
         id: powerMenu
         host: bar.overlayLayer
@@ -198,11 +224,11 @@ ShellRoot {
         auditBackend: securityAudit
         updateBackend: softwareUpdate
         notifStore: notifStore
-        onActivityRequested: vital => bar.activityRequested(vital)
-        onSpeedtestRequested: root.modalToggle(speedTest)
-        onSystemRequested: root.modalToggle(softwareUpdate)
-        onSecurityRequested: bar.securityRequested()
-        onConfirmRequested: action => root.confirm(action)
+        onActivityRequested: vital => root.lead(() => bar.activityRequested(vital))
+        onSpeedtestRequested: root.lead(() => root.modalToggle(speedTest))
+        onSystemRequested: root.lead(() => root.modalToggle(softwareUpdate))
+        onSecurityRequested: root.lead(() => bar.securityRequested())
+        onConfirmRequested: action => root.lead(() => { root.confirm(action); quickSettings.close(); })
     }
     CapturePanel { id: capturePanel; host: bar.overlayLayer }
     PasswordsPanel { id: passwordsPanel; host: bar.overlayLayer }
@@ -211,9 +237,9 @@ ShellRoot {
     MediaPanel { id: mediaPanel; host: bar.overlayLayer }
     NotificationStore { id: notifStore }   // data backend: center pill's bell + center
     NotificationCenter { id: notifCenter; host: bar.overlayLayer; store: notifStore }
-    SpeedTest { id: speedTest }
-    Shortcuts { id: shortcuts }    // keyboard cheat sheet (SUPER+K)
-    Monitor { id: monitor }        // system monitor (CTRL SHIFT ESC)
+    SpeedTest { id: speedTest; onDismissed: root.goBack(speedTest) }
+    Shortcuts { id: shortcuts; onDismissed: root.goBack(shortcuts) }    // keyboard cheat sheet (SUPER+K)
+    Monitor { id: monitor; onDismissed: root.goBack(monitor) }        // system monitor (CTRL SHIFT ESC)
     // In glass those sheets are scenes that grow out of the bar as well
     SheetStage { id: monitorStage; owner: monitor; bar: bar; part: monitor.vital; scene: Component { MonitorScene { panel: monitorStage } } }
     SheetStage { id: systemStage; owner: softwareUpdate; bar: bar; part: softwareUpdate.tab === "security" ? "security" : "system"; scene: Component { SystemScene { panel: systemStage } } }
@@ -225,7 +251,8 @@ ShellRoot {
         id: softwareUpdate
         auditor: securityAudit
         auth: authPrompt
-        onRestartRequested: root.confirm("reboot")
+        onDismissed: root.goBack(softwareUpdate)
+        onRestartRequested: root.lead(() => root.confirm("reboot"))
         // Another agent's password dialog is a normal window: any overlay would cover it
         onPasswordPending: root.closeOverlays(null)
         onReturnRequested: { root.closeOverlays(softwareUpdate); softwareUpdate.open(); }

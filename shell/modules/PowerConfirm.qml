@@ -36,8 +36,10 @@ Scope {
     onActionChanged: if (action !== "") shown = action
     Linger { id: linger; on: pc.action !== "" }
 
+    signal dismissed()                  // not confirmed: the owner closes it
     function open(a) { action = a; }
-    function cancel() { action = ""; }
+    function close() { action = ""; }
+    function cancel() { dismissed(); }
     function confirm() {
         const cmd = current.cmd;
         action = "";

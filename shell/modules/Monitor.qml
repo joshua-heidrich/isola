@@ -35,6 +35,7 @@ Scope {
     id: mon
 
     property bool shown: false
+    signal dismissed()              // left by Esc or a click beside it: the owner closes it
     property string query: ""
     property string vital: "cpu"        // cpu | mem | gpu | disk | net
     property string sortKey: "cpu"      // a vital | name | pid
@@ -200,7 +201,7 @@ Scope {
             sheetWidth: Math.min(2260, roomX - 220)
             // Not the full height: denser rail tiles, a landscape chart
             sheetHeight: Math.min(roomY - 160, 1360)
-            onDismissed: mon.close()
+            onDismissed: mon.dismissed()
             onFocusRequested: search.takeFocus()
 
             // The detail page follows the tab with a short crossfade
