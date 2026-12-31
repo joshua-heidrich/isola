@@ -169,7 +169,8 @@ Plate {
                             implicitWidth: 26
                             implicitHeight: 26
                             radius: Theme.corner(13)
-                            color: stepRow.active ? rail.backend.tone : stepRow.done ? Theme.accent
+                            color: Theme.milk && (stepRow.active || stepRow.done) ? (stepRow.active && rail.backend.mode === "paused" ? Theme.says(Theme.warm) : Theme.fill)    // (dyed: there is a sign on it)
+                                : stepRow.active ? rail.backend.tone : stepRow.done ? Theme.accent
                                 : Theme.trace(Theme.text, 0.10)
                             Behavior on color { ColorAnimation { duration: Theme.animSheet; easing.type: Easing.OutCubic } }
                             SequentialAnimation on opacity {
