@@ -152,4 +152,17 @@ for light, sheet in itertools.product((0, 1), (0, 1)):
         worst = max(worst, (both, f"{ink} on {n}"))
         if both > JUMP: failed += 1; print(f"BOX {'light' if light else 'dark'} {'sheet' if sheet else 'island'}: {ink} on {n}, a step of {both:.0f}")
     print(f"{'light' if light else 'dark'} {'sheet' if sheet else 'island'}: solid signs, a step of at most {worst[0]:.0f} ({worst[1]})", flush=True)
+
+# ---- and a bar that fills its track (a pane or a chip that ends where it does), whole and on its way
+BAR = box(20, 57.5, 108, 70.5, 6.5)
+inner = inner * 0
+inner[61:68, 30:98] = 1      # (its outermost two pixels are a lighter rim as long as it is faint)
+for light, sheet in itertools.product((0, 1), (0, 1)):
+    worst = (0, "")
+    for (n, ground), (ink, q), s in itertools.product(dict(track=[(BAR, CH)], both=[(CARD, CH), (BAR, CH)]).items(), INKS.items(), (.4, .6, .8, 1)):
+        seen = m.draw(paint(*ground, (BAR, T(q, s))), light, sheet)[:TOP, :, :3].astype(float)
+        both = float((np.abs(np.diff(seen, axis=0)).max(2) * inner[1:]).max())
+        worst = max(worst, (both, f"{ink} {s} on {n}"))
+        if both > JUMP: failed += 1; print(f"BAR {'light' if light else 'dark'} {'sheet' if sheet else 'island'}: {ink} {s} on {n}, a step of {both:.0f}")
+    print(f"{'light' if light else 'dark'} {'sheet' if sheet else 'island'}: bars, a step of at most {worst[0]:.0f} ({worst[1]})", flush=True)
 sys.exit(1 if failed else 0)

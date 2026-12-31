@@ -538,6 +538,13 @@ vec3 through(vec3 q, float low, vec2 at, float above) {
     return dark < 0.215 ? mix(c, vec3(1.0), (0.215 - dark) / (1.0 - dark)) : c;
 }
 
+// What a pixel of type lets through is the ground below it: a pane, a chip, that with the pointer on it
+// (Theme.qml, hoverOn()), or two. As far as eight bits can be off, and else as it is
+float ground(float r) {
+    float known = r > 0.60 ? 1.0 - PANE : r > 0.455 ? 1.0 - CHIP : (1.0 - CHIP) * (1.0 - (r > 0.385 ? 0.62 : 1.0) * STEP);
+    return abs(r - known) < 0.042 ? known : r;
+}
+
 // The way from here to the middle of the figure around, px. The field knows it about; asked again where it
 // points, and again, every pixel of a sign ends at the same place: the picture in it is never bent.
 // z: how high the figure is
@@ -610,10 +617,10 @@ void main() {
         for (int i = 0; i < 8; i++) {
             vec4  o = ring[i];
             bool  legible = o.a <= 0.9965;    // (otherwise a picture)
-            float m = peak(o.rgb), ground = 1.0 - (1.0 - o.a) / max(1.0 - m, 0.004);
+            float m = peak(o.rgb), dense = 1.0 - (1.0 - o.a) / max(1.0 - m, 0.004);
             next   = o.a < next.a ? o : next;
             framed = framed || !legible;
-            ends   = legible ? max(ends, 1.0 - min(ground / (PANE - 0.004), max(clamp((ground - PANE - 0.004) / (CHIP - PANE - 0.008), 0.0, 1.0), m))) : ends;
+            ends   = legible ? max(ends, 1.0 - min(dense / (PANE - 0.004), max(clamp((dense - PANE - 0.004) / (CHIP - PANE - 0.008), 0.0, 1.0), m))) : ends;
             high   = max(high, m);
             bed    = legible && m < least ? o : bed;
             least  = legible ? min(least, m) : least;
@@ -641,6 +648,9 @@ void main() {
                 gap = gap < -0.06 ? 1.0 - gap : abs(gap);
                 if (m < 0.004 && gap < off) { base = 1.0 - o.a; off = gap; }
             }
+        // (what was found beside a bar that fills its track is what the track lies on, and not the track: more
+        // color than a dye has is type, and what it lets through is the better witness)
+        if (base >= 0.0 && off > 0.05 && thick > 0.30 && r > 0.30) base = ground(r);
         float k = 0.0;          // the color of the ground right here
         bool  known = base >= 0.0;
         float under = dyeing(base, r), near = 1.0;
@@ -667,10 +677,8 @@ void main() {
             vec3 g = bareDye(thick, x);
             c.dyed = g.x; lit = g.y; base = g.z; k = min(thick, DYE);
         } else {
-            // The middle of a sign, its edge out of reach. What it lets through is what is below it: a pane, a chip,
-            // that with the pointer on it (Theme.qml, hoverOn()), or two
-            float floors = r > 0.60 ? 1.0 - PANE : r > 0.455 ? 1.0 - CHIP : (1.0 - CHIP) * (1.0 - (r > 0.385 ? 0.62 : 1.0) * STEP);
-            base   = r < 0.30 ? mix(1.0 - PANE, 1.0 - CHIP, film.b) : abs(r - floors) < 0.042 ? floors : r;   // (as far as eight bits can be off)
+            // The middle of a sign, its edge out of reach
+            base   = r < 0.30 ? mix(1.0 - PANE, 1.0 - CHIP, film.b) : ground(r);
             c.dyed = smoothstep(0.60, 0.95, dyeing(base, r));
             k      = DYE * c.dyed;
         }

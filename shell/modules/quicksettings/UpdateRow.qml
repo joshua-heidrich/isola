@@ -43,9 +43,9 @@ ColumnLayout {
 
         RowLayout {
             anchors.fill: parent
-            anchors.leftMargin: 14
+            anchors.leftMargin: row.grouped ? 10 : 14      // (in a group its ring stands above the sign of the next row)
             anchors.rightMargin: 16
-            spacing: 13
+            spacing: row.grouped ? 8 : 13
 
             // Status ring; a disc in the color of the fill while that is on
             Item {
