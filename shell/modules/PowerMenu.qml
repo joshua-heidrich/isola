@@ -26,7 +26,7 @@ IslandPanel {
     signal confirmRequested(string action)
 
     readonly property var actions: [
-        { icon: "󰌾", label: "Lock",      action: "lock" },
+        { icon: Theme.milk ? "\uF023" : "󰌾", label: "Lock",      action: "lock" },
         { icon: "󰗽", label: "Log out",   action: "logout" },
         { icon: "󰤄", label: Theme.milk ? "Sleep" : "Suspend",   action: "suspend" },
         { icon: "󰜉", label: "Restart",   action: "reboot" },

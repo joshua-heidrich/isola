@@ -121,12 +121,15 @@ Item {
                             Layout.fillWidth: true
                             implicitHeight: cardCol.implicitHeight + 44
                             radius: Theme.slab(22)
-                            color: panel.cardBg
-                            border { width: 2; color: on ? Theme.accent : "transparent" }
+                            // Milk: only the chosen one lies on a pane, the others on the sheet
+                            color: Theme.milk ? Qt.alpha(Theme.card, on ? Theme.card.a : 0) : panel.cardBg
+                            Behavior on color { ColorAnimation { duration: Theme.animBase; easing.type: Easing.OutCubic } }
+                            border { width: 2; color: on && !Theme.milk ? Theme.accent : "transparent" }
                             Behavior on border.color { ColorAnimation { duration: Theme.animBase; easing.type: Easing.OutCubic } }
                             scale: cardArea.pressed ? 0.97 : 1
                             Behavior on scale { Spring { kind: "press" } }
-                            HoverCard { visible: card.usable; reach: 220 }
+                            HoverCard { visible: card.usable && !Theme.milk; reach: 220 }
+                            HoverField { visible: Theme.milk; active: Theme.milk && card.usable && !card.on && cardArea.containsMouse; radius: card.radius }
                             ColumnLayout {
                                 id: cardCol
                                 anchors { left: parent.left; right: parent.right; verticalCenter: parent.verticalCenter; margins: 22 }
@@ -217,12 +220,12 @@ Item {
                 }
                 Plate {
                     Layout.fillWidth: true
-                    implicitHeight: scanCol.implicitHeight + 48
+                    implicitHeight: scanCol.implicitHeight + (Theme.milk ? 16 : 48)
                     radius: Theme.slab(22)
-                    color: panel.cardBg
+                    color: Theme.milk ? Qt.rgba(0, 0, 0, 0) : panel.cardBg
                     ColumnLayout {
                         id: scanCol
-                        anchors { left: parent.left; right: parent.right; verticalCenter: parent.verticalCenter; margins: 24 }
+                        anchors { left: parent.left; right: parent.right; verticalCenter: parent.verticalCenter; margins: Theme.milk ? 0 : 24 }
                         spacing: 20
                         RowLayout {
                             Layout.fillWidth: true
@@ -307,7 +310,7 @@ Item {
                         required property var modelData
                         readonly property bool failed: modelData.error !== ""
                         Layout.fillWidth: true
-                        Layout.leftMargin: 8
+                        Layout.leftMargin: Theme.milk ? 0 : 8
                         Layout.preferredHeight: 38
                         spacing: 16
                         Words { text: panel.taskOf(row.modelData.task).icon; color: row.failed ? Theme.danger : Theme.accent; font.pixelSize: 20 }

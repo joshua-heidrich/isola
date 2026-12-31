@@ -34,7 +34,7 @@ Item {
 
     ScrollPill {
         flickable: body
-        anchors { top: body.top; bottom: body.bottom; left: body.right; leftMargin: (44 - width) / 2 }
+        anchors { top: body.top; bottom: body.bottom; left: body.right; leftMargin: (44 - width) / 2 - panel.out }
     }
 
     EdgeFade {
@@ -42,9 +42,11 @@ Item {
         z: 1
         anchors { left: body.left; right: body.right; bottom: body.bottom }
     }
+    // Milk: rows without a box reach out a little on both sides, for the pane under the pointer
+    readonly property int out: Theme.milk ? 14 : 0
     Flickable {
         id: body
-        anchors.fill: parent
+        anchors { fill: parent; leftMargin: -panel.out; rightMargin: -panel.out }
         clip: true
         contentWidth: width
         contentHeight: col.implicitHeight
@@ -92,6 +94,8 @@ Item {
 
             component SectionHead: RowLayout {
                 id: head
+                Layout.leftMargin: panel.out
+                Layout.rightMargin: panel.out
                 property string title: ""
                 property int n: 0
                 property bool folds: false
@@ -120,9 +124,13 @@ Item {
             }
 
             // ---- One package with CVEs ----
-            component CveCard: Plate {
+            component CveCard: Ruled {
                 id: card
                 required property var modelData
+                required property int index
+                property int count: 0
+                last: index === count - 1
+                textAt: cardCol.anchors.leftMargin + 74
                 readonly property var route: panel.auditor.routeOf(modelData)
                 readonly property bool exploited: panel.auditor.exploited(modelData)
                 readonly property bool severe: panel.auditor.severe(modelData)
@@ -133,10 +141,9 @@ Item {
                 Layout.fillWidth: true
                 implicitHeight: cardCol.implicitHeight + 32
                 Behavior on implicitHeight { NumberAnimation { duration: Theme.animBase; easing.type: Easing.OutCubic } }
-                radius: Theme.slab(18)
                 clip: true
-                color: panel.cardBg
-                HoverCard { reach: 260 }
+                box: panel.cardBg
+                HoverCard { visible: !Theme.milk && opacity > 0; reach: 260 }
                 HoverHandler { id: hover }
                 TapHandler { onTapped: card.open = !card.open }
 
@@ -167,7 +174,7 @@ Item {
 
                 ColumnLayout {
                     id: cardCol
-                    anchors { left: parent.left; right: parent.right; top: parent.top; margins: 20; topMargin: 16 }
+                    anchors { left: parent.left; right: parent.right; top: parent.top; margins: Theme.milk ? 14 : 20; topMargin: 16 }
                     spacing: 10
                     RowLayout {
                         Layout.fillWidth: true
@@ -309,11 +316,12 @@ Item {
 
             ColumnLayout {
                 Layout.fillWidth: true
-                spacing: 6
+                spacing: Theme.milk ? 0 : 6
                 visible: panel.auditor.current !== null
                 SectionHead { title: "VULNERABLE PACKAGES"; n: panel.auditor.openItems.length }
-                Repeater { model: panel.auditor.openItems; delegate: CveCard {} }
+                Repeater { model: panel.auditor.openItems; delegate: CveCard { count: panel.auditor.openItems.length } }
                 DimText {
+                    Layout.leftMargin: panel.out
                     visible: panel.auditor.openItems.length === 0
                     text: panel.auditor.current && panel.auditor.current.cves ? "No open CVEs" : "The last audit ran without the CVE scan"
                 }
@@ -325,21 +333,23 @@ Item {
                 property string title: ""
                 property var rows: []
                 Layout.fillWidth: true
-                spacing: 6
+                spacing: Theme.milk ? 0 : 6
                 visible: rows.length > 0
                 SectionHead { title: group.title; n: group.rows.length }
                 Repeater {
                     model: group.rows
-                    delegate: Plate {
+                    delegate: Ruled {
                         id: finding
                         required property var modelData
+                        required property int index
+                        last: index === group.rows.length - 1
+                        textAt: findingRow.anchors.leftMargin + 28
                         Layout.fillWidth: true
                         implicitHeight: findingRow.implicitHeight + 30
-                        radius: Theme.slab(18)
-                        color: panel.cardBg
+                        box: panel.cardBg
                         RowLayout {
                             id: findingRow
-                            anchors { left: parent.left; right: parent.right; verticalCenter: parent.verticalCenter; margins: 20 }
+                            anchors { left: parent.left; right: parent.right; verticalCenter: parent.verticalCenter; margins: Theme.milk ? 14 : 20 }
                             spacing: 16
                             Rectangle {
                                 Layout.alignment: Qt.AlignTop
@@ -407,8 +417,9 @@ Item {
                 }
                 Flow {
                     Layout.fillWidth: true
+                    Layout.leftMargin: panel.out
                     visible: !panel.showPassed
-                    spacing: 8
+                    spacing: Theme.milk ? 0 : 8
                     Repeater {
                         model: passed.rows
                         delegate: Plate {
@@ -417,10 +428,10 @@ Item {
                             implicitWidth: chipRow.implicitWidth + 26
                             implicitHeight: 34
                             radius: Theme.pill
-                            color: panel.cardBg
+                            color: Theme.milk ? Qt.rgba(0, 0, 0, 0) : panel.cardBg
                             RowLayout {
                                 id: chipRow
-                                anchors.centerIn: parent
+                                anchors { verticalCenter: parent.verticalCenter; left: parent.left; leftMargin: Theme.milk ? 0 : 13 }
                                 spacing: 8
                                 Rectangle { implicitWidth: 8; implicitHeight: 8; radius: 4; color: panel.auditor.statusColor(chip.modelData.status) }
                                 DimText { text: chip.modelData.title; font.pixelSize: Theme.fontCaption - 1 }
@@ -452,11 +463,13 @@ Item {
                     title: "FIXED OR NOT AFFECTED"; n: panel.auditor.closedItems.length; folds: true; open: panel.showClosed
                     onToggled: panel.showClosed = !panel.showClosed
                 }
-                Repeater { model: panel.showClosed ? panel.auditor.closedItems : []; delegate: CveCard {} }
+                Repeater { model: panel.showClosed ? panel.auditor.closedItems : []; delegate: CveCard { count: panel.auditor.closedItems.length } }
             }
 
             DimText {
                 Layout.fillWidth: true
+                Layout.leftMargin: panel.out
+                Layout.rightMargin: panel.out
                 visible: panel.auditor.current !== null
                 wrapMode: Text.WordWrap
                 elide: Text.ElideNone

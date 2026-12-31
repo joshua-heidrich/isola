@@ -88,7 +88,8 @@ RowLayout {
         Layout.preferredWidth: 5 * each
         Layout.preferredHeight: Theme.milk ? 56 : 52
         Repeater {
-            model: [["󰌾", "lock"], ["󰗽", "logout"], ["󰤄", "suspend"], ["󰜉", "reboot"], ["󰐥", "poweroff"]]
+            // (milk: a lock without a keyhole, which as small as this would be a blot in it)
+            model: [[Theme.milk ? "\uF023" : "󰌾", "lock"], ["󰗽", "logout"], ["󰤄", "suspend"], ["󰜉", "reboot"], ["󰐥", "poweroff"]]
             Loader {
                 required property var modelData
                 sourceComponent: Theme.milk ? disc : bare

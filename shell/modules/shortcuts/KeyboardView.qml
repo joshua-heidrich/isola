@@ -13,8 +13,8 @@ Item {
     required property KeyMap map
     readonly property real gap: 10
     readonly property real pitch: (width + gap) / 15
-    readonly property real keyH: Math.min(176, (height - 76 - 4 * gap) / 5)
-    implicitHeight: 5 * 150 + 4 * gap + 76
+    readonly property real keyH: Math.min(126, (height - 76 - 4 * gap) / 5)
+    implicitHeight: 5 * 126 + 4 * gap + 76
 
     Repeater {
         model: view.map.keys
@@ -37,20 +37,25 @@ Item {
             HoverGlow { active: key.mod || key.entry !== null; onAccent: key.held }
 
             Text {
-                x: 14; y: 12
+                // (a word and a letter stand on one line)
+                x: 14; y: 40 - baselineOffset
                 text: view.map.title(key.sign)
                 color: key.held ? Theme.accentFg : key.entry !== null || key.mod ? Theme.text : Theme.trace(Theme.textDim, 0.24)
                 Behavior on color { ColorAnimation { duration: Theme.animBase; easing.type: Easing.OutCubic } }
                 font { family: Theme.headFont; pixelSize: key.sign.length > 1 ? 19 : 28; bold: true }
             }
             Text {
-                anchors { left: parent.left; right: parent.right; bottom: parent.bottom; leftMargin: 13; rightMargin: 2; bottomMargin: 12 }
+                anchors { left: parent.left; right: parent.right; bottom: parent.bottom; leftMargin: 14; rightMargin: 10; bottomMargin: 12 }
+                height: 46
+                verticalAlignment: Text.AlignBottom
                 text: key.entry?.label ?? ""
                 color: Theme.textDim
                 wrapMode: Text.WordWrap
-                maximumLineCount: 3
+                maximumLineCount: 2
                 elide: Text.ElideRight
                 lineHeight: 0.92
+                // (a word that is longer than the key is wide gets smaller, and does not run to its edge)
+                fontSizeMode: Text.Fit; minimumPixelSize: 10
                 font { family: Theme.font; pixelSize: 13 }
             }
             MouseArea {
@@ -65,7 +70,8 @@ Item {
 
     // Keys that are not on it
     Flow {
-        anchors { left: parent.left; right: parent.right; bottom: parent.bottom }
+        anchors { left: parent.left; right: parent.right }
+        y: 5 * (view.keyH + view.gap) + 30
         height: 40
         spacing: 34
         clip: true

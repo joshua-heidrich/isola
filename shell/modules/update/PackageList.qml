@@ -206,12 +206,12 @@ Item {
                         id: tile
                         required property var modelData
                         Layout.fillWidth: true
-                        implicitHeight: 128
+                        implicitHeight: Theme.milk ? 92 : 128
                         radius: Theme.slab(22)
-                        color: list.cardBg
+                        color: Theme.milk ? Qt.rgba(0, 0, 0, 0) : list.cardBg
                         ColumnLayout {
                             anchors { left: parent.left; right: parent.right; verticalCenter: parent.verticalCenter }
-                            anchors.margins: 22
+                            anchors.margins: Theme.milk ? 0 : 22
                             spacing: 4
                             Text {
                                 Layout.fillWidth: true

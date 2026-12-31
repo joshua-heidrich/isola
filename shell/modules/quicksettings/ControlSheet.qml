@@ -78,6 +78,7 @@ ModalSheet {
         property string leads: "-"
         readonly property bool here: sheet.at === leads
         chosen: here
+        grouped: true
         onClicked: sheet.panel.page = leads
     }
 
@@ -146,23 +147,25 @@ ModalSheet {
             Column {
                 id: stay
                 Group { text: sheet.front ? "CONNECTIONS" : "SETTINGS" }
-                Card {
-                    readonly property var links: sheet.panel.links
-                    leads: "net"
-                    icon: links.netLines.length > 0 ? links.netLines[0].icon : "󰤮"
-                    title: "Internet"
-                    subtitle: links.netSummary
-                    on: links.netLines.length > 0
-                }
-                Card {
-                    readonly property var links: sheet.panel.links
-                    leads: "bt"
-                    icon: links.btPowered ? "󰂯" : "󰂲"
-                    title: "Bluetooth"
-                    subtitle: links.btSummary
-                    on: links.btPowered
-                    switchable: links.btAvailable
-                    onSwitched: links.setBluetooth(!links.btPowered)
+                CardGroup {
+                    Card {
+                        readonly property var links: sheet.panel.links
+                        leads: "net"
+                        icon: links.netLines.length > 0 ? links.netLines[0].icon : "󰤮"
+                        title: "Internet"
+                        subtitle: links.netSummary
+                        on: links.netLines.length > 0
+                    }
+                    Card {
+                        readonly property var links: sheet.panel.links
+                        leads: "bt"
+                        icon: links.btPowered ? "󰂯" : "󰂲"
+                        title: "Bluetooth"
+                        subtitle: links.btSummary
+                        on: links.btPowered
+                        switchable: links.btAvailable
+                        onSwitched: links.setBluetooth(!links.btPowered)
+                    }
                 }
             }
             Leaf {
@@ -196,17 +199,19 @@ ModalSheet {
                 way: 0
                 y: stay.implicitHeight + sheet.gap
                 Column {
-                    Card {
-                        leads: "sound"
-                        icon: "󰕾"
-                        title: "Sound"
-                        subtitle: sheet.panel.sound.shortName(sheet.panel.sound.sink) || "Output and input"
-                    }
-                    Card {
-                        leads: "look"
-                        icon: "󰏘"
-                        title: "Appearance"
-                        subtitle: sheet.panel.look.summary
+                    CardGroup {
+                        Card {
+                            leads: "sound"
+                            icon: "󰕾"
+                            title: "Sound"
+                            subtitle: sheet.panel.sound.shortName(sheet.panel.sound.sink) || "Output and input"
+                        }
+                        Card {
+                            leads: "look"
+                            icon: "󰏘"
+                            title: "Appearance"
+                            subtitle: sheet.panel.look.summary
+                        }
                     }
                 }
             }
@@ -291,17 +296,21 @@ ModalSheet {
                         onClicked: sheet.panel.securityRequested()
                     }
                 }
-                UpdateRow {
-                    upd: sheet.panel.updateBackend
-                    auditor: sheet.panel.auditBackend
-                    scored: false
-                    onOpened: sheet.panel.systemRequested()
-                }
-                NavCard {
-                    icon: "󰓅"
-                    title: "Speed test"
-                    subtitle: "How fast the line is"
-                    onClicked: sheet.panel.speedtestRequested()
+                CardGroup {
+                    UpdateRow {
+                        upd: sheet.panel.updateBackend
+                        auditor: sheet.panel.auditBackend
+                        scored: false
+                        grouped: true
+                        onOpened: sheet.panel.systemRequested()
+                    }
+                    NavCard {
+                        grouped: true
+                        icon: "󰓅"
+                        title: "Speed test"
+                        subtitle: "How fast the line is"
+                        onClicked: sheet.panel.speedtestRequested()
+                    }
                 }
             }
 

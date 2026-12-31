@@ -35,17 +35,20 @@ Plate {
         return parts.join("  ·  ");
     }
 
-    implicitHeight: col.implicitHeight + 40
+    // Milk: part of the rail, without a box of its own
+    readonly property int pad: Theme.milk ? 0 : 22
+    implicitHeight: col.implicitHeight + (Theme.milk ? 16 : 40)
     radius: Theme.slab(20)
-    color: Theme.veil(Theme.text, 0.05)
+    color: Theme.milk ? Qt.rgba(0, 0, 0, 0) : Theme.veil(Theme.text, 0.05)
     emblem: Theme.skin.glyphic ? "󰒃" : ""
-    HoverCard {}
+    HoverCard { visible: !Theme.milk && opacity > 0 }
+    HoverField { visible: Theme.milk; active: Theme.milk && leads.containsMouse; anchors { leftMargin: -14; rightMargin: -14 } radius: card.radius }
 
-    MouseArea { anchors.fill: parent; hoverEnabled: true; onClicked: card.opened() }
+    MouseArea { id: leads; anchors.fill: parent; hoverEnabled: true; onClicked: card.opened() }
 
     ColumnLayout {
         id: col
-        anchors { left: parent.left; right: parent.right; verticalCenter: parent.verticalCenter; margins: 22 }
+        anchors { left: parent.left; right: parent.right; verticalCenter: parent.verticalCenter; margins: card.pad }
         spacing: 10
         RowLayout {
             Layout.fillWidth: true

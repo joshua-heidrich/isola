@@ -17,6 +17,7 @@ ColumnLayout {
     property var upd: null         // SoftwareUpdate scope
     property var auditor: null     // SecurityAudit scope
     property bool scored: true     // with the security score
+    property bool grouped: false   // a row of a CardGroup, which is its pane
     readonly property var latest: auditor?.latest ?? null
     signal opened()                 // the owner closes the island and opens the sheet
 
@@ -25,9 +26,9 @@ ColumnLayout {
 
     Plate {
         Layout.fillWidth: true
-        implicitHeight: Theme.milk ? 76 : 80
+        implicitHeight: row.grouped ? 82 : Theme.milk ? 76 : 80
         radius: Theme.slab(20)
-        color: Theme.card
+        color: row.grouped ? Qt.rgba(0, 0, 0, 0) : Theme.card
         Behavior on color { ColorAnimation { duration: Theme.animFast; easing.type: Easing.OutCubic } }
         scale: area.pressed ? 0.98 : 1
         Behavior on scale { Spring { kind: "press" } }
@@ -37,7 +38,8 @@ ColumnLayout {
             progress: row.upd.fillProgress
             tone: row.upd.fillTone
         }
-        HoverGlow { reach: 190 }
+        HoverGlow { active: !row.grouped; reach: 190 }
+        HoverField { visible: row.grouped; active: row.grouped && area.containsMouse; anchors.margins: 5; radius: Theme.slab(20) - 5 }
 
         RowLayout {
             anchors.fill: parent
@@ -53,7 +55,7 @@ ColumnLayout {
                     anchors.centerIn: parent
                     width: 46
                     height: 46
-                    radius: Theme.slab(23)
+                    radius: Theme.corner(23)
                     color: Theme.milk ? "transparent" : row.upd.fillTone
                     opacity: row.upd.fillActive ? 1 : 0
                     scale: row.upd.fillActive ? 1 : 0.8

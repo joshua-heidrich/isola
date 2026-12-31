@@ -1,4 +1,4 @@
-// Where the one piece of clear glass of a list is (Passing.qml). Its front leaves at once, its end follows.
+// Where the one pane of a list is, on which the chosen tile lies (Monitor.qml). Its front leaves at once, its end follows.
 import QtQuick
 import "../../theme"
 import ".."

@@ -247,16 +247,16 @@ Scope {
                                     id: card
                                     required property var modelData
                                     Layout.fillWidth: true
-                                    implicitHeight: cardCol.implicitHeight + (Theme.milk ? 32 : 40)
+                                    implicitHeight: cardCol.implicitHeight + (Theme.milk ? 16 : 40)
                                     radius: Theme.slab(22)
-                                    color: win.cardBg
+                                    color: Theme.milk ? Qt.rgba(0, 0, 0, 0) : win.cardBg
 
                                     ColumnLayout {
                                         id: cardCol
                                         anchors {
                                             left: parent.left; right: parent.right
                                             top: parent.top
-                                            leftMargin: 22; rightMargin: 22; topMargin: Theme.milk ? 16 : 20
+                                            leftMargin: Theme.milk ? 10 : 22; rightMargin: Theme.milk ? 10 : 22; topMargin: Theme.milk ? 0 : 20
                                         }
                                         spacing: 2
 

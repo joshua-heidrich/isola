@@ -137,4 +137,19 @@ for light, sheet in itertools.product((0, 1), (0, 1)):
                 failed += 1
                 if failed < 40: print(f"FRINGE {'light' if light else 'dark'} {'sheet' if sheet else 'island'}: {ink} on {n}{', on a chip' if under else ''}, off by {most} at {np.unravel_index(off.argmax(), off.shape)}, {int((off > FRINGE).sum())} px")
     print(f"{'light' if light else 'dark'} {'sheet' if sheet else 'island'}: {len(GLASS) * 2 * len(INKS)} inks on glass, at most {worst[0]} beside it ({worst[1]})", flush=True)
+
+# ---- a solid sign: in its middle no edge is near enough to say what it stands on, and it must not show. A step from
+# one pixel to the next there is a box in the sign
+JUMP = 9
+SIGN = box(30, 30, 98, 98, 10)
+inner = SIGN[:TOP] * 0
+inner[34:94, 34:94] = 1
+for light, sheet in itertools.product((0, 1), (0, 1)):
+    worst = (0, "")
+    for (n, ground), (ink, q) in itertools.product(dict(pane=[], chip=[(CARD, CH)], two=[(CARD, CH), (CARD, CH)], half=[(CARD, CH), (CARD, (CH[0], .177))]).items(), INKS.items()):
+        seen = m.draw(paint(*ground, (SIGN, T(q))), light, sheet)[:TOP, :, :3].astype(float)
+        both = max(float((np.abs(np.diff(seen, axis=k)).max(2) * (inner[1:] if k == 0 else inner[:, 1:])).max()) for k in (0, 1))
+        worst = max(worst, (both, f"{ink} on {n}"))
+        if both > JUMP: failed += 1; print(f"BOX {'light' if light else 'dark'} {'sheet' if sheet else 'island'}: {ink} on {n}, a step of {both:.0f}")
+    print(f"{'light' if light else 'dark'} {'sheet' if sheet else 'island'}: solid signs, a step of at most {worst[0]:.0f} ({worst[1]})", flush=True)
 sys.exit(1 if failed else 0)

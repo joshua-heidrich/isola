@@ -20,7 +20,7 @@ Scope {
     property string action: ""
     property string restartNote: ""     // what a restart brings, when an update waits for it
     readonly property var actions: ({
-        lock:     { icon: "󰌾", label: "lock the screen", danger: false, cmd: ["uwsm", "app", "--", Theme.scripts + "/lock-screen.sh"] },
+        lock:     { icon: Theme.milk ? "\uF023" : "󰌾", label: "lock the screen", danger: false, cmd: ["uwsm", "app", "--", Theme.scripts + "/lock-screen.sh"] },
         // uwsm-aware: `uwsm stop` in the managed session, compositor exit otherwise
         logout:   { icon: "󰗽", label: "log out", danger: false,
                     cmd: [Theme.scripts + "/session-logout.sh"] },

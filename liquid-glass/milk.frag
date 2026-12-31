@@ -666,7 +666,10 @@ void main() {
             vec3 g = bareDye(thick, x);
             c.dyed = g.x; lit = g.y; base = g.z; k = min(thick, DYE);
         } else {
-            base   = mix(0.70, 0.50, film.b);
+            // The middle of a sign, its edge out of reach. What it lets through is what is below it: a pane, a chip,
+            // that with the pointer on it (Theme.qml, hoverOn()), or two
+            float floors = r > 0.60 ? 1.0 - PANE : r > 0.455 ? 1.0 - CHIP : (1.0 - CHIP) * (1.0 - (r > 0.385 ? 0.62 : 1.0) * STEP);
+            base   = r < 0.30 ? mix(1.0 - PANE, 1.0 - CHIP, film.b) : abs(r - floors) < 0.042 ? floors : r;   // (as far as eight bits can be off)
             c.dyed = smoothstep(0.60, 0.95, dyeing(base, r));
             k      = DYE * c.dyed;
         }
@@ -812,7 +815,7 @@ void main() {
             float lit  = 0.5 + 0.5 * dot(slope / max(length(slope), 1e-3), sun) * mix(0.45, 1.0, source.z);
             float lit2 = 0.5 + 0.5 * dot(slopeChip / max(length(slopeChip), 1e-3), sun) * mix(0.45, 1.0, source.z);
             float slabs = sheet * (1.0 - c.dyed);
-            float line = c.pane * (1.0 - low) * mix(0.10, 0.62, lit * lit) + chip * c.pane * (1.0 - lowChip) * low * mix(mix(0.05, SLAB_ROUND, slabs), mix(mix(0.30, SLAB_TOP, slabs), 0.55, c.dyed), lit2 * lit2 * mix(1.0, lit2 * lit2, slabs));
+            float line = c.pane * (1.0 - low) * mix(0.10, 0.62, lit * lit) + chip * c.pane * (1.0 - lowChip) * low * mix(mix(0.05, SLAB_ROUND, slabs), mix(mix(0.30, SLAB_TOP, slabs), mix(0.55, 0.38, sheet), c.dyed), lit2 * lit2 * mix(1.0, lit2 * lit2, slabs));
             vec3  ray  = mix(vec3(1.0), pure(mean + 0.02), 0.22 * (1.0 - light));
             line = min(line * (1.0 + 1.6 * glow), 0.95);
             milk = mix(milk, ray, line * (1.0 - c.type) * mix(0.85, 1.0, light));

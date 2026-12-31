@@ -168,7 +168,7 @@ Plate {
                             id: dot
                             implicitWidth: 26
                             implicitHeight: 26
-                            radius: Theme.slab(13)
+                            radius: Theme.corner(13)
                             color: stepRow.active ? rail.backend.tone : stepRow.done ? Theme.accent
                                 : Theme.trace(Theme.text, 0.10)
                             Behavior on color { ColorAnimation { duration: Theme.animSheet; easing.type: Easing.OutCubic } }

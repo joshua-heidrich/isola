@@ -253,6 +253,15 @@ Scope {
                         Behavior on tabH { enabled: stage.glide; Spring { kind: "snappy" } }
                     }
 
+                    // Milk: the chosen vital lies on a pane like the one its page is on, and it glides
+                    Plate {
+                        visible: Theme.milk
+                        y: tiles.y + passage.rear
+                        width: win.railW - win.tileGap
+                        height: Math.max(0, passage.front - passage.rear)
+                        radius: Theme.slab(26)
+                        color: Theme.card
+                    }
                     // ---- Rail: title, then the five vitals top to bottom ----
                     ColumnLayout {
                         width: win.railW
@@ -296,15 +305,14 @@ Scope {
                             readonly property Item at: children[["cpu", "mem", "gpu", "disk", "net"].indexOf(mon.vital)] ?? null
                             Passage {
                                 id: passage
-                                begin: (tiles.at?.y ?? 0) + 24
-                                end: (tiles.at?.y ?? 0) + (tiles.at?.height ?? 0) - 24
+                                begin: tiles.at?.y ?? 0
+                                end: (tiles.at?.y ?? 0) + (tiles.at?.height ?? 0)
                                 live: arrived.live
                             }
                             // (not while the sheet is laid out)
                             Timer { id: arrived; property bool live: false; interval: 400; running: true; onTriggered: live = true }
 
                             VitalTile {
-                                way: Theme.milk ? passage : null
                                 gutter: win.tileGap
                                 label: "CPU"
                                 value: Fmt.pct(mon.cpu.usage)
@@ -315,7 +323,6 @@ Scope {
                                 onClicked: mon.selectVital("cpu")
                             }
                             VitalTile {
-                                way: Theme.milk ? passage : null
                                 gutter: win.tileGap
                                 label: "MEMORY"
                                 value: Fmt.bytes(mon.mem.used)
@@ -326,7 +333,6 @@ Scope {
                                 onClicked: mon.selectVital("mem")
                             }
                             VitalTile {
-                                way: Theme.milk ? passage : null
                                 gutter: win.tileGap
                                 label: "GPU"
                                 value: mon.gpu ? Fmt.pct(mon.gpu.busy) : "—"
@@ -337,7 +343,6 @@ Scope {
                                 onClicked: mon.selectVital("gpu")
                             }
                             VitalTile {
-                                way: Theme.milk ? passage : null
                                 gutter: win.tileGap
                                 label: "DISK"
                                 value: Fmt.rate(mon.io.read + mon.io.write)
@@ -350,7 +355,6 @@ Scope {
                                 onClicked: mon.selectVital("disk")
                             }
                             VitalTile {
-                                way: Theme.milk ? passage : null
                                 gutter: win.tileGap
                                 label: "NETWORK"
                                 value: "↓ " + Fmt.rate(mon.net.rx)

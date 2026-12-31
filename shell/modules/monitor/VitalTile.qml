@@ -1,12 +1,11 @@
 // One vital in the Activity sheet's left rail: eyebrow, live number,
 // detail line and its flowing two-minute sparkline below. No card of its own - the
-// selected tile sits on the tab of the detail panel (TabPanel), the others
-// stand on the sheet and only take a faint wash on hover.
+// selected tile sits on the tab of the detail panel (TabPanel; milk: on a pane like
+// that of the panel, Monitor.qml), the others stand on the sheet and only take a faint wash on hover.
 import QtQuick
 import QtQuick.Layouts
 import "../../theme"
 import ".."
-import "../quicksettings"
 
 Item {
     id: tile
@@ -22,7 +21,6 @@ Item {
     property int unitBase: 1
     property int capacity: 120
     property bool on: false
-    property Passage way: null          // milk: the stroke of clear glass that all of them share
     property real alarm: 0              // how bad it is, as in Theme.level()
     // Clear of the panel's edge, as far as the tiles are from each other
     property real gutter: 12
@@ -32,29 +30,8 @@ Item {
     Layout.fillWidth: true
     Layout.fillHeight: true
 
-    // Milk: a pane, and the chosen one a step denser with a stroke of clear glass at its side. A picture of
-    // the wallpaper as large as this would be in the way of the numbers
-    Plate {
-        visible: Theme.milk
-        anchors { fill: parent; rightMargin: tile.gutter }
-        scale: press.pressed ? 0.97 : 1
-        Behavior on scale { Spring { kind: "press" } }
-        radius: tile.radius
-        color: Theme.card
-        Rectangle {
-            anchors.fill: parent
-            radius: parent.radius
-            color: Theme.hoverOn(parent)
-            opacity: tile.on ? 1 : 0
-            visible: opacity > 0
-            Behavior on opacity { NumberAnimation { duration: Theme.animBase; easing.type: Easing.OutCubic } }
-        }
-        Passing { way: tile.way; origin: tile.y; x: 9; width: 4 }
-        HoverGlow { active: press.containsMouse && !tile.on; watch: press }
-    }
     // Light for the tiles that are not on the tab
     HoverField {
-        visible: !Theme.milk
         active: press.containsMouse && !tile.on
         anchors.rightMargin: tile.gutter
         radius: tile.radius
@@ -80,7 +57,7 @@ Item {
                 visible: Theme.milk
                 text: visible ? tile.value : ""
                 still: !Theme.glide
-                color: Theme.reading(tile.alarm, Theme.text)
+                color: tile.on || tile.alarm > 0.3 ? Theme.reading(tile.alarm, Theme.text) : Theme.textDim
                 font { family: Theme.headFont; pixelSize: 42; weight: Font.ExtraBold }
             }
             BigText {
