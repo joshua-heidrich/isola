@@ -162,13 +162,27 @@ three steps and no more: island, chip, type. Nothing is painted on.
   is a dye with a channel that is 0. How strong the tint is stands at the top of
   `milk.frag`; `Theme.windows = false` makes colored chips of all of them again.
 - Clear glass moves instead of changing color: a switch opens from its sign
-  (`quicksettings/Opening.qml`), a choice runs over (`SegmentedPill`), one glass passes
-  through a list of tiles (`Passing.qml`), the mark of a list glides (`Glide.qml`), the
-  end of a slider has weight (`Tide.qml`). Under it type is inked dark by the shader, pixel
+  (`quicksettings/Opening.qml`), a choice runs over (`SegmentedPill`), the
+  pane under the chosen vital and the mark of a list glide (`Glide.qml`), the end of a slider has weight (`Tide.qml`). Under it type is inked dark by the shader, pixel
   by pixel, so nothing in the shell has to time that.
 - A sheet runs out from what called it: `shell.qml` says where (`callFrom()`), the mark
   carries it. From sheet to sheet the milk stays and only what is on it changes
   (`Scenes.handing`); an island that is open hands its body to the next one.
+- The wallpaper shows in type, signs, small controls and lines, never in a wide area. A
+  graph is a line of clear glass over next to nothing (`monitor/Trace.qml`). It is
+  drawn solid in a layer and made clear as a whole, or its joints would show, and that
+  layer has the resolution of the screen, whatever scale the sheet has.
+- A graph glides: a reading enters beyond the right edge, the path is built once for it
+  and only moved in between (`services/Beat.qml` steps in whole frames, and only while a
+  graph is on the screen).
+- Panes on a sheet are flat: no light band, a hairline on top, small corners
+  (`Theme.slab()`, and `SLAB` at the top of `milk.frag`). A list gets no box at all but
+  hairlines of one pixel that begin where the text does (`Ruled.qml`, `Hairline.qml`).
+- A sheet that was called from the settings or the update sheet leads back there
+  (`lead()` and `goBack()` in `shell.qml`): emit `dismissed()` for Esc and for a click beside
+  it, and leave the closing to the owner.
+- Codes never reach the screen: the plugin draws a layer of them, its snapshot while it
+  fades out included, or nobody does.
 - The light at the pointer is the plugin's (`beam()`): it costs a redraw of the 260 px
   around it and none of the shell. Never lay a second hover chip over a dye.
 - `Theme.attended` is false when nobody has moved the pointer over a sheet for a while:
