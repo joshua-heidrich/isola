@@ -110,10 +110,10 @@ Singleton {
         const m = Math.max(c.r, c.g, c.b), f = v => Math.max(v / m, 0.14);
         return m < 0.02 ? Qt.rgba(1, 1, 1, 0.9 * strength) : Qt.rgba(f(c.r), f(c.g), f(c.b), 0.9 * strength);
     }
-    // A chip dyed in it. Never quite gray: its color tells it from the edge of a white letter
+    // A chip dyed in it, and what is written on it is seen through (a button in the bar under the pointer). Never quite gray: its color tells it from the edge of a white letter
     function dye(c) {
         const m = Math.max(c.r, c.g, c.b, 0.02), low = Math.min(c.r, c.g, c.b) / m;
-        const f = v => 0.2593 * (low > 0.84 ? 1 - 0.16 * (1 - v / m) / (1 - low) : Math.max(v / m, 0.14));
+        const f = v => 0.2593 * (low > 0.84 ? 1 - 0.16 * (1 - v / m) / (1 - low) : Math.max(v / m, 0.26));
         return low > 0.98 ? Qt.rgba(0.218, 0.238, 0.2593, 0.7714) : Qt.rgba(f(c.r), f(c.g), f(c.b), 0.7714);
     }
     // ---- what is clear glass: here, and how strongly it is tinted at the top of milk.frag ----
@@ -126,8 +126,6 @@ Singleton {
     function says(c) { return milk ? windows ? pierced(hued(c, 0.56, 0.44, figure)) : dye(c) : c; }
     // Not tinted at all
     readonly property color open: windows ? pierced(figure) : chosen
-    // Not even glass: the milk clears, the wallpaper comes into focus as it is, and what is written there keeps its color
-    readonly property color cleared: windows ? pierced(Qt.rgba(0, 0, 1, 0.9)) : chosen
     function pierced(c) { return Qt.rgba(0.2593 * c.r, 0.2593 * c.g, 0.2593 * c.b, 0.7714); }
     // The warm light of the evening: lighter and warmer than the yellow of the status scale
     readonly property color warm: "#ffcb45"

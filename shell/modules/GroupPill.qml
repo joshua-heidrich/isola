@@ -138,8 +138,10 @@ Rectangle {
         }
         property real tuckLeft: tuck(-1)
         property real tuckRight: tuck(1)
-        Behavior on tuckLeft { enabled: light.opacity > 0.05; Spring { kind: "snappy" } }
-        Behavior on tuckRight { enabled: light.opacity > 0.05; Spring { kind: "snappy" } }
+        // (on its way to another spot the two ends below move, once: with a spring of its own the end at the
+        // capsule would only set out when this one has arrived)
+        Behavior on tuckLeft { enabled: light.opacity > 0.05 && !light.gliding; Spring { kind: "snappy" } }
+        Behavior on tuckRight { enabled: light.opacity > 0.05 && !light.gliding; Spring { kind: "snappy" } }
         readonly property real begin: target ? grp.within(target) - tuckLeft : 0
         readonly property real end: target ? begin + grp.reach(target, target.width - target.cut) + tuckLeft + tuckRight : 0
         property real from: taken ? thumb.x : begin < 2 ? 0 : begin
@@ -157,6 +159,9 @@ Rectangle {
         offset: x
         aimed: grp.spot !== null && grp.spot.lights && !grp.onThumb
         rest: 0.17
+        color: !Theme.milk ? "transparent" : target && target.tone.a > 0 ? Theme.dye(target.tone) : Theme.hoverOn(grp)
+        // (quickly: it has its new color before it comes to the next one)
+        Behavior on color { enabled: light.gliding; ColorAnimation { duration: 70; easing.type: Easing.OutCubic } }
         EdgeSpill { side: -1; strength: 0.6 * light.level(0); room: light.x - grp.height / 2 }
         EdgeSpill { side: 1; strength: 0.6 * light.level(light.width); room: grp.width - light.x - light.width - grp.height / 2 }
         Behavior on from { enabled: light.gliding; Spring { kind: "snappy" } }

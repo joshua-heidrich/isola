@@ -11,6 +11,9 @@ MouseArea {
     id: spot
 
     property bool lights: true      // false: what is here shows the hover itself
+    // Milk: a click here does something right away. The light is not a chip then but dyed in this color, and
+    // one sees through the type on it
+    property color tone: "transparent"
     // The light ends this much earlier: something with a cue of its own lies
     // over the rest
     property real cut: 0

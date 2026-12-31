@@ -72,7 +72,7 @@ def paint(*layers):
         a=(m*al)[...,None]; s=np.concatenate([np.array(col,float)*a,a],2); d=np.rint((s+d*(1-a))*255)/255
     return b8(d)
 K=(0,0,0); CH=(K,.2857); T=lambda c,s=1.:(c,.9*s); wh=(1,1,1); yl=(1,.86,.45); rd=(1,.45,.42)
-def dyed(c): return (tuple(.2593*max(v,.14) for v in c),.7714)
+def dyed(c): return (tuple(.2593*max(v,.26) for v in c),.7714)
 mix=lambda a,b,t:(tuple(p+(q-p)*t for p,q in zip(a[0],b[0])),a[1]+(b[1]-a[1])*t); at=lambda a,t:(a[0],a[1]*t)
 kinds=dict(white=T(wh),quiet=T(wh,.6),trace=T(wh,.2),yellow=T(yl),red=T(rd))
 cases={}
@@ -95,9 +95,9 @@ for n,w in WIN.items():
           f"window ({n}) fades in on pane":lambda t,w=w:[(CARD,at(w,t)),(GL,at(T(wh),t))],
           f"window ({n}) fades in on chip":lambda t,w=w:[(CARD,CH),(CARD,at(w,t)),(GL,T(wh))],
           f"type fades in on window ({n})":lambda t,w=w:[(CARD,w),(GL,at(T(wh),t))]}
-# (cleared: it only ever moves, and type on it keeps its color and starts at 0.07, PillAction.qml)
-CLEARED = ((0,0,.2593),.7714)
-NEW |= {f"{n} type fades in on cleared glass":(lambda t,q=q:[(CARD,CLEARED),(GL,at(T(q),t if t>=.07 else 0))]) for n,q in dict(white=wh,yellow=yl,red=rd).items()}
+# (a button in the bar under the pointer: the chip there takes its color, and the type that has it already keeps it)
+NEW |= {f"hover turns {n} under its type":(lambda t,q=q:[(CARD,mix((K,.177),dyed(q),t)),(GL,T(q))]) for n,q in dict(yellow=yl,red=rd).items()}
+NEW |= {f"{n} dye comes under its type":(lambda t,q=q:[(CARD,at(dyed(q),t)),(GL,T(q))]) for n,q in dict(yellow=yl,red=rd).items()}
 # (a dye that rises under a label turning dark is brighter in between, by itself: about 47, on a red window 59)
 MOST = 62
 m, failed, cases = Milk(sys.argv[2]), 0, cases | NEW
@@ -119,7 +119,7 @@ def hued(h, start, span):   # as in Theme.qml: the channel between the highest a
     return tuple(0. if i == low else 1. if i == high else start + span * float(v) for i, v in enumerate(c))
 HUES = [i / 12 + .02 for i in range(12)]
 GLASS = {f"on {h:.2f}": tuple(.2593 * v for v in hued(h, .14, .32)) for h in HUES} | {f"says {h:.2f}": tuple(.2593 * v for v in hued(h, .56, .44)) for h in HUES}
-GLASS = {n: (c, .7714) for n, c in GLASS.items()} | dict(open=((.2593, 0, 0), .7714), cleared=CLEARED, yellow=dyed(yl), red=dyed(rd), gray=((.218, .238, .2593), .7714))
+GLASS = {n: (c, .7714) for n, c in GLASS.items()} | dict(open=((.2593, 0, 0), .7714), yellow=dyed(yl), red=dyed(rd), gray=((.218, .238, .2593), .7714))
 INKS = dict(white=wh, figure=(1, 0, 0), headline=(0, 1, 0)) | {f"loud {h:.2f}": hued(h, .56, .44) for h in HUES[::2]} | {f"lean {h:.2f}": hued(h, .14, .32) for h in HUES[1::4]} | dict(yellow=yl, blue=(.14, .6, 1))
 # (the glass goes out of focus under small type, which alone is up to 50, and in the light scheme calmer round every sign)
 FRINGE = (54, 60)
@@ -129,7 +129,6 @@ for light, sheet in itertools.product((0, 1), (0, 1)):
         ground = [(CARD, CH)] * under + [(CARD, g)]
         bare = m.draw(paint(*ground), light, sheet)[:TOP, :, :3].astype(float)
         for ink, q in INKS.items():
-            if n == "cleared" and (min(q) == 0): continue     # (only small type is ever on it)
             seen = m.draw(paint(*ground, (GL, T(q))), light, sheet)[:TOP, :, :3].astype(float)
             full = np.median(seen[GL[:TOP] > .999], 0)
             way = full - bare

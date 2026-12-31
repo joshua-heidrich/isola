@@ -161,8 +161,9 @@ three steps and no more: island, chip, type. Nothing is painted on.
   tinted (`Theme.window()`, and `Theme.says()` where the color means something). Its code
   is a dye with a channel that is 0. How strong the tint is stands at the top of
   `milk.frag`; `Theme.windows = false` makes colored chips of all of them again.
-- Where a button in a bar pill is under the pointer the milk is gone: the wallpaper
-  itself, as it is, and the sign keeps its color (`Theme.cleared`, `bar/PillAction.qml`).
+- What does something right away when it is clicked in the bar (the update button) has the
+  hover of all the others, but dyed in its own color, and icon and number are holes in it
+  through which the wallpaper is seen (`Hotspot.tone`, `Theme.dye()`).
 - Clear glass moves instead of changing color: a switch opens from its sign
   (`quicksettings/Opening.qml`), a choice runs over (`SegmentedPill`), the
   pane under the chosen vital and the mark of a list glide (`Glide.qml`), the end of a slider has weight (`Tide.qml`). Under it type is inked dark by the shader, pixel

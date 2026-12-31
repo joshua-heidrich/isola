@@ -17,8 +17,8 @@ precision highp float;
 //   dye     alpha 0.7714, brightest channel 0.20    a colored chip
 //           with a channel that is 0 it is a window: clear, tinted glass, and in it the wallpaper
 //           in its real place. The channel between the two says the hue, and whether it is lightly
-//           tinted (what is on) or strongly (a color that means something). Two channels 0: untinted,
-//           and if it is the blue one that is left, cleared: no glass at all, the wallpaper as it is
+//           tinted (what is on) or strongly (a color that means something). Two channels 0: untinted.
+//           Without one it is dyed milk, and the type on it is what one sees the wallpaper through
 //   type    alpha 0.90, brightest channel the same  white or its dye; less for quiet type
 //           a figure, a headline, a large sign in its color: with a channel that is 0
 //   picture alpha 1: stays as it is painted
@@ -487,9 +487,8 @@ void main() {
 
 #else
 
-// Clear glass: the wallpaper behind it, and only that. `q`: its code, `above`: how close its upper edge is,
-// `cleared`: it is no glass at all
-vec3 through(vec3 q, float low, vec2 at, float above, bool cleared) {
+// Clear glass: the wallpaper behind it, and only that. `q`: its code, `above`: how close its upper edge is
+vec3 through(vec3 q, float low, vec2 at, float above) {
     float mid = q.r + q.g + q.b - 1.0 - low;
     bool  untinted = mid < 0.10;
     // it has a thickness: toward its edge it bends what is behind
@@ -504,8 +503,7 @@ vec3 through(vec3 q, float low, vec2 at, float above, bool cleared) {
     // Under type the picture goes out of focus, the closer the more: nothing there is as small as a letter
     // (a large sign needs none of it, and a halo is all it would do there)
     float frost = FROST * smoothstep(0.0, 0.13, type.r - type.a);
-    // (cleared: in focus everywhere, that is what one looks at)
-    float lod   = mix(0.8, cleared ? 1.8 : 5.6, frost);
+    float lod   = mix(0.8, 5.6, frost);
     vec2  wide  = vec2(0.45, 0.2) * exp2(lod) / frame, uv = to / frame;
     vec3  seen  = lod < 1.0 ? min(decode(textureLod(wallTex, uv, lod).rgb), 1.0) : vec3(0.0);
     if (lod >= 1.0)
@@ -513,8 +511,6 @@ vec3 through(vec3 q, float low, vec2 at, float above, bool cleared) {
     vec3  far   = min(decode(textureLod(wallTex, uv, lod + 3.5).rgb), 1.0);
     vec4  best  = texelFetch(lightTex, ivec2(2, 0), 0);
     float y = dot(seen, LUMA), ya = dot(far, LUMA);
-    // As it is. Only where it is too bright for light ink it steps back, as milk does
-    if (cleared && light < 0.5) return calm(seen * (1.30 - 0.10 * above), light, 0.11);
     // All its tones, moved to where dark ink can be read on them
     float t = clamp(mix((y - best.z) / max(best.w - best.z, 0.12), 0.5, 0.25) + 1.5 * (y - ya), 0.0, 1.0);
     t = mix(t, 0.40 + 0.45 * t, frost);
@@ -555,6 +551,7 @@ void main() {
     vec4 film = texture(filmTex, v_texcoord);
     if (bare(px, d, film)) return;
     float thick = peak(d.rgb);
+    float own   = least3(d.rgb) / max(thick, 1e-4);     // how much of a color it has, as it was painted
     float fallen = plain ? 0.0 : texture(farTex, v_texcoord - vec2(0.0, 9.0 * scale / sizePx.y)).g;
 
     Code  c = read(d);
@@ -743,11 +740,12 @@ void main() {
     // type on a dyed chip: in the dark that is a light glass, and the ink on it dark, whatever it is painted in
     // (measured by the type itself: where both fade in together it is dark from the start, and never white first)
     float onDye = smoothstep(0.35, 0.65, c.dyed / clamp(most, 0.10, 1.0)), inked = (1.0 - light) * onDye;
-    // (on cleared glass it keeps its color, and stays light. That never fades, it only moves, so its code is
-    // there or not at all: whatever else is blue has 0.028 in another channel.
-    // Type that is hardly there comes close to that: it starts at 0.07, PillAction.qml)
-    float cleared = sure && c.dyed > 0.004 && abs(stained.b - DYE) < 0.010 && max(stained.r, stained.g) < 0.020 ? 1.0 : 0.0;
-    inked *= 1.0 - cleared; onDye *= 1.0 - cleared;
+    // On dyed milk, painted in the color of that, it is a hole, in both schemes: the wallpaper itself. (That dye has
+    // 0.26 in its lowest channel at least, Theme.qml, dye(). On a window type is white, and there the pixel comes from
+    // a channel that is 0. Where the dye cannot be seen, in the middle of a sign, the sign alone says it)
+    float alike = smoothstep(0.97, 0.90, own) * smoothstep(0.12, 0.20, own);
+    if (sure) alike *= smoothstep(0.16, 0.22, least3(stained) / max(peak(stained), 1e-4));
+    float hole = onDye * alike;
     dye = mix(dye, vec3(1.0), max(max(large, line * (1.0 - lean)), onDye));
     line *= 1.0 - onDye; lean *= 1.0 - onDye; loud *= 1.0 - onDye; large *= 1.0 - onDye;
 
@@ -799,7 +797,7 @@ void main() {
             }
             vec3  q = stained / max(peak(stained), 1e-4);
             float low = min(q.r, min(q.g, q.b)), window = smoothstep(0.105, 0.060, low);
-            if (window > 0.0) made = mix(made, mix(milk, through(q, low, at, above, cleared > 0.5), smoothstep(0.0, 1.0, c.dyed)), window);
+            if (window > 0.0) made = mix(made, mix(milk, through(q, low, at, above), smoothstep(0.0, 1.0, c.dyed)), window);
             milk = mix(made, vec3(1.0), c.dyed * (0.05 * lit + 0.24 * lit * glow + 0.05 * glow));
         }
 
@@ -907,13 +905,18 @@ void main() {
             // toward white instead a yellow sign would flash white half way
             float full = smoothstep(0.45, 0.95, most), dim = mix(mix(0.45, 1.0, full), 1.0, full);
             float ratio = mix(4.7, mix(mix(3.2, 1.8, loud), 4.7, light * little), max(max(large, line), loud));
-            float dark = (1.0 - light) * (1.0 - cleared) * smoothstep(0.0, 0.45, c.dyed);    // (on its way to dark ink it must not turn white first)
+            float dark = (1.0 - light) * smoothstep(0.0, mix(0.45, 0.05, alike), c.dyed);    // (on its way to dark ink it must not turn white first)
             ink = mix(stand(ink, on, mix(ratio, 1.0, dark)), ink, inked);
             ratio = mix(ratio * mix(clamp(most * 2.2, 0.3, 1.0), 1.0, smoothstep(0.42, 0.60, most)), 1.0, dark);
             float goal = clamp(light > 0.5 ? (on + 0.05) / ratio - 0.05 : ratio * (on + 0.05) - 0.05, 0.0, 1.0);
             float from = pow(on, 1.0 / 2.2), over = pow(lum(ink), 1.0 / 2.2) - from;
             float need = abs(over) < 0.01 ? 1.0 : clamp((pow(goal, 1.0 / 2.2) - from) / over, 0.0, 1.0);
             ink = mix(ground, ink, mix(max(dim, need), dim, inked));
+            // (as it is, only never too bright to be read on the dye)
+            if (hole > 0.0) {
+                vec3 seen = min(decode(textureLod(wallTex, uv, 1.8).rgb), 1.0) * 1.15;
+                ink = mix(ink, mix(ground, calm(seen, 0.0, max((on + 0.05) / mix(2.4, 4.7, max(c.dyed * c.dyed, light)) - 0.05, 0.004)), dim), hole);
+            }
             ground = mix(ground, ink, clamp(c.type / max(most, 0.02), 0.0, 1.0) * smoothstep(0.0, 0.30, most));
         }
         ground += (hash(gl_FragCoord.xy) - 0.5) / 255.0;
