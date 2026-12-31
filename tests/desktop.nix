@@ -321,6 +321,20 @@ pkgs.testers.runNixOSTest {
         machine.sleep(3)
         machine.screenshot("3-terminal")
 
+    with subtest("a program that needs a terminal gets one"):
+        # As the launcher starts it, and as others do
+        machine.succeed(
+            "install -d -o alice /home/alice/.local/share/applications",
+            "printf '%s\\n' '[Desktop Entry]' Type=Application Name=Probe 'Exec=sleep 4242' Terminal=true"
+            " > /home/alice/.local/share/applications/probe.desktop")
+        for start in ("uwsm app -- probe.desktop", "xdg-terminal-exec sleep 4242"):
+            user(f"systemd-run --user --quiet --collect {start}")
+            machine.wait_until_succeeds("pgrep -u alice -xf 'sleep 4242'", timeout=20)
+            parent = machine.succeed("ps -o comm= -p $(ps -o ppid= -p $(pgrep -u alice -xf 'sleep 4242'))")
+            assert "kitty" in parent, parent
+            machine.succeed("pkill -u alice -xf 'sleep 4242'")
+            machine.wait_until_fails("pgrep -u alice -xf 'sleep 4242'", timeout=20)
+
     with subtest("behind a fullscreen window it rests"):
         machine.send_key("meta_l-f")
         machine.sleep(2)
