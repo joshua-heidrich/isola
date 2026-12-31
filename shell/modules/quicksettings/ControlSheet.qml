@@ -148,6 +148,7 @@ ModalSheet {
                 id: stay
                 Group { text: sheet.front ? "CONNECTIONS" : "SETTINGS" }
                 CardGroup {
+                    bare: !sheet.front
                     Card {
                         readonly property var links: sheet.panel.links
                         leads: "net"
@@ -200,6 +201,7 @@ ModalSheet {
                 y: stay.implicitHeight + sheet.gap
                 Column {
                     CardGroup {
+                        bare: true
                         Card {
                             leads: "sound"
                             icon: "󰕾"

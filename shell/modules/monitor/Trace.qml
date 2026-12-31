@@ -66,11 +66,19 @@ Item {
     readonly property real y0: host.shownMax
     function path(vals, closed) {
         if (vals.length < 2 || width <= 0) return "";
-        const f = v => v.toFixed(2), y = v => f(host.yAt(v / y0)), x0 = -dx * (vals.length - 1);
-        let d = "M" + f(x0) + " " + y(vals[0]);
-        for (let i = 1; i < vals.length; i++) {
-            const xb = x0 + dx * i, cx = f(xb - dx / 2);
-            d += "C" + cx + " " + y(vals[i - 1]) + " " + cx + " " + y(vals[i]) + " " + f(xb) + " " + y(vals[i]);
+        const f = v => v.toFixed(2), ys = vals.map(v => host.yAt(v / y0)), x0 = -dx * (vals.length - 1);
+        // Smooth, and between two readings never above the higher or below the lower one: a slope at each of them
+        // that is 0 at a peak, and elsewhere the harmonic mean of the two beside it. (What comes next does not change
+        // what has been drawn, but for the last piece, which is beyond the edge then)
+        const slope = i => {
+            const a = i > 0 ? ys[i] - ys[i - 1] : 0, b = i < ys.length - 1 ? ys[i + 1] - ys[i] : 0;
+            return a * b <= 0 ? 0 : 2 * a * b / (a + b);
+        };
+        let d = "M" + f(x0) + " " + f(ys[0]), m = slope(0);
+        for (let i = 1; i < ys.length; i++) {
+            const xb = x0 + dx * i, n = slope(i);
+            d += "C" + f(xb - dx * 2 / 3) + " " + f(ys[i - 1] + m / 3) + " " + f(xb - dx / 3) + " " + f(ys[i] - n / 3) + " " + f(xb) + " " + f(ys[i]);
+            m = n;
         }
         return closed ? d + "L0 " + f(height) + "L" + f(x0) + " " + f(height) + "Z" : d;
     }
@@ -119,6 +127,6 @@ Item {
         }
     }
     // (the second one is told by having no color, and by being finer)
-    Line { values: trace.host.values2; ink: Theme.text; thick: Math.max(1.5, 0.6 * trace.host.lineWidth) }
+    Line { values: trace.host.values2; ink: trace.host.stroke2; thick: Math.max(1.5, 0.6 * trace.host.lineWidth) }
     Line { values: trace.host.values; ink: trace.host.stroke }
 }

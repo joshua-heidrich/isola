@@ -51,16 +51,17 @@ Item {
         width: strip.width * strip.drawn
         height: strip.floor
         clip: true
+        // (milk: only the line, which is clear glass)
         Shape {
+            visible: !Theme.milk
             width: strip.width
             height: strip.floor
             preferredRendererType: Shape.CurveRenderer
-            // (milk: quiet milk that runs out, the clear glass is the line)
             LinearGradient {
                 id: fade
                 x1: 0; y1: strip.lineTop; x2: 0; y2: strip.floor
-                GradientStop { position: 0; color: Theme.milk ? Qt.alpha(Theme.chip, 0.8 * Theme.chip.a) : Theme.liquid ? Theme.fog(Theme.solidAccent, 1) : Theme.trace(Theme.accent, 0.26) }
-                GradientStop { position: 1; color: Theme.milk ? Qt.alpha(Theme.chip, 0) : Theme.liquid ? Theme.fog(Theme.solidAccent, 0) : Theme.trace(Theme.accent, 0) }
+                GradientStop { position: 0; color: Theme.liquid ? Theme.fog(Theme.solidAccent, 1) : Theme.trace(Theme.accent, 0.26) }
+                GradientStop { position: 1; color: Theme.liquid ? Theme.fog(Theme.solidAccent, 0) : Theme.trace(Theme.accent, 0) }
             }
             ShapePath {
                 strokeColor: "transparent"

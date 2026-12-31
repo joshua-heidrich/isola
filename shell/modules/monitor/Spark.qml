@@ -24,6 +24,7 @@ Item {
     property int interval: 1000    // ms between samples
     property bool flow: true
     property color stroke: Theme.accent
+    property color stroke2: Theme.text      // milk: the second one
     property real lineWidth: 2.5
     property bool ground: false    // milk: a quiet area under it, which runs out to nothing
 

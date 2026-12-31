@@ -25,11 +25,11 @@ Plate {
     implicitHeight: Theme.liquid ? 88 : grouped ? 82 : Theme.milk ? 76 : 74
     radius: Theme.slab(20)
     color: grouped ? Qt.rgba(0, 0, 0, 0) : chosen && !Theme.milk ? Theme.fill : Theme.card
-    // Milk: denser, and no picture in a surface as wide as this. The sign says it in clear glass
+    // Milk: the chosen one of a list lies on a pane, the others on the sheet
     readonly property bool inked: chosen && !Theme.milk
     Rectangle {
-        anchors { fill: parent; margins: card.grouped ? 5 : 0 }
-        radius: Math.max(4, card.radius - anchors.margins)
+        anchors.fill: parent
+        radius: card.radius
         color: Theme.chip
         visible: opacity > 0
         opacity: card.chosen && Theme.milk ? 1 : 0

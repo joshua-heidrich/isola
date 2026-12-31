@@ -65,8 +65,8 @@ ColumnLayout {
                     Rectangle {
                         anchors.verticalCenter: parent.verticalCenter
                         width: 10; height: 10; radius: 5
-                        color: Theme.accent
-                        opacity: index === 0 ? 1 : 0.45
+                        color: Theme.milk && index > 0 ? Theme.text : Theme.accent
+                        opacity: index === 0 || Theme.milk ? 1 : 0.45
                     }
                     DimText { text: modelData }
                 }
