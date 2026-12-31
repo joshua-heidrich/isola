@@ -295,8 +295,8 @@ Scope {
                             readonly property Item at: children[["cpu", "mem", "gpu", "disk", "net"].indexOf(mon.vital)] ?? null
                             Passage {
                                 id: passage
-                                begin: tiles.at?.y ?? 0
-                                end: (tiles.at?.y ?? 0) + (tiles.at?.height ?? 0)
+                                begin: (tiles.at?.y ?? 0) + 24
+                                end: (tiles.at?.y ?? 0) + (tiles.at?.height ?? 0) - 24
                                 live: arrived.live
                             }
                             // (not while the sheet is laid out)

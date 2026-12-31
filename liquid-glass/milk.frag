@@ -293,8 +293,8 @@ void main() {
         }
         float glow = 0.090 + 0.330 * pow(lit, 0.90);
         float base = light > 0.5 ? 0.80 + 0.10 * lit : glow;
-        float tone = light > 0.5 ? mix(base, 0.955, 0.66 * chip) : glow + (0.070 + 0.10 * glow) * chip;
-        fragColor  = vec4(calm(fit(tone + own * base * mix(0.95, mix(0.40, 0.22, chip), light)), light), y);
+        float tone = light > 0.5 ? mix(base, 0.955, 0.66 * SLAB * chip) : glow + (0.070 + 0.10 * glow) * SLAB * chip;
+        fragColor  = vec4(calm(fit(tone + own * base * mix(0.95, mix(0.40, 0.22, SLAB * chip), light)), light), y);
         return;
     }
     vec4 source = texelFetch(lightTex, ivec2(0, 0), 0);
@@ -314,12 +314,11 @@ void main() {
     float lit = clamp(ym + (y - ym) * 1.35, 0.0, 1.0);
     own = mix(own, (mean - ym) * y / ym, 0.75 * (1.0 - 0.7 * to) * smoothstep(0.30, 0.06, (peak(own) + peak(-own)) / max(y, 0.05)));
     vec3  milk;
-    float slab = chip * mix(1.0, SLAB, sheet);
     if (light > 0.5) {
-        float tone = mix(0.77 + 0.17 * lit, 0.955, 0.70 * slab);
-        milk = tone + own * mix(0.56, 0.36, slab);
+        float tone = mix(0.77 + 0.17 * lit, 0.955, 0.70 * chip);
+        milk = tone + own * mix(0.56, 0.36, chip);
     } else {
-        float tone = 0.150 + 0.290 * pow(lit, 0.85) + 0.066 * slab;
+        float tone = 0.150 + 0.290 * pow(lit, 0.85) + 0.066 * chip;
         milk = tone + own * min(1.08 * tone / max(y, 0.06), 1.45);
     }
     // It has a body: where it ends, the light of the wallpaper comes in from the side

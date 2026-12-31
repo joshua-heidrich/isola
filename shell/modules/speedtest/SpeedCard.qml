@@ -122,7 +122,7 @@ Plate {
             fixedMax: card.fullScale
             capacity: card.seconds
             lineWidth: 3
-            open: Theme.milk && card.live
+            ground: true
             stroke: card.live ? Theme.accent : Theme.textDim
         }
     }

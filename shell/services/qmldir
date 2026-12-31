@@ -4,3 +4,4 @@ singleton Spotify 1.0 Spotify.qml
 singleton Spaces 1.0 Spaces.qml
 singleton BarLight 1.0 BarLight.qml
 singleton Looks 1.0 Looks.qml
+singleton Beat 1.0 Beat.qml

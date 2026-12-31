@@ -9,7 +9,6 @@
 // interval, so the newest point arrives at the edge as the next one comes
 // in. One repaint per sample - the motion itself is only a translation.
 import QtQuick
-import QtQuick.Shapes
 import "../../theme"
 
 Item {
@@ -23,13 +22,10 @@ Item {
     property int unitBase: 1       // 1024 for byte rates: round KiB/MiB steps
     property int capacity: 120     // samples across the full width
     property int interval: 1000    // ms between samples
-    // (under milk glass it steps: a sheet that glides without end is drawn without end)
-    property bool flow: !Theme.milk
+    property bool flow: true
     property color stroke: Theme.accent
     property real lineWidth: 2.5
-    // Milk: the area under the line is clear glass, and its edge the line
-    property bool open: false
-    property bool bare: false      // milk: on a window, only the line
+    property bool ground: false    // milk: a quiet area under it, which runs out to nothing
 
     // The round maximum the data asks for, and the one drawn right now
     readonly property real targetMax: {
@@ -42,7 +38,7 @@ Item {
 
     // Vertical mapping shared with the chart grid: the line stays inside
     readonly property real padTop: lineWidth + 1
-    readonly property real padBottom: open ? 6 : lineWidth / 2 + 1     // (nothing is a thin strip, not nothing)
+    readonly property real padBottom: lineWidth / 2 + 1
     function yAt(frac) { return height - padBottom - (height - padTop - padBottom) * Math.min(1, Math.max(0, frac)); }
 
     readonly property real dx: width / Math.max(1, capacity - 2)
@@ -74,72 +70,11 @@ Item {
     onStrokeChanged: repaint()
     Connections { target: Theme; function onMilkChanged() { spark.repaint(); } }
 
-    // Milk: as geometry. A canvas is ready two frames after its numbers, and each would draw the whole sheet
+    // Milk: as geometry, and on glass (Trace.qml)
     Loader {
         anchors.fill: parent
         active: Theme.milk
-        sourceComponent: Shape {
-            id: shape
-            // On a window its joints, painted twice, would be as dense as a picture: once and as a whole
-            readonly property color line: spark.bare ? Qt.rgba(1, 1, 1, 1) : spark.stroke
-            opacity: spark.bare ? Theme.onDye.a : 1
-            layer.enabled: spark.bare
-            preferredRendererType: Shape.CurveRenderer
-            LinearGradient {
-                id: fade
-                y2: spark.height
-                GradientStop { position: 0; color: Qt.alpha(spark.stroke, 0.26 * spark.stroke.a) }
-                GradientStop { position: 1; color: Qt.alpha(spark.stroke, 0) }
-            }
-            // The curve, and with `closed` the area under it
-            function trace(vals, closed) {
-                if (vals.length < 2 || width <= 0) return "";
-                const dx = spark.dx, x0 = width - spark.lineWidth - dx * (vals.length - 1);
-                const f = v => v.toFixed(2), y = v => f(spark.yAt(v / spark.shownMax));
-                let d = "M" + f(x0) + " " + y(vals[0]);
-                for (let i = 1; i < vals.length; i++) {
-                    const xb = x0 + dx * i, cx = f(xb - dx / 2);
-                    d += "C" + cx + " " + y(vals[i - 1]) + " " + cx + " " + y(vals[i]) + " " + f(xb) + " " + y(vals[i]);
-                }
-                return closed ? d + "L" + f(width - spark.lineWidth) + " " + f(height) + "L" + f(x0) + " " + f(height) + "Z" : d;
-            }
-            ShapePath {
-                strokeColor: "transparent"
-                strokeWidth: -1
-                fillColor: "transparent"
-                fillGradient: spark.bare ? null : second
-                PathSvg { path: shape.trace(spark.values2, true) }
-            }
-            LinearGradient {
-                id: second
-                y2: spark.height
-                GradientStop { position: 0; color: Qt.alpha(spark.stroke, 0.26 * 0.45 * spark.stroke.a) }
-                GradientStop { position: 1; color: Qt.alpha(spark.stroke, 0) }
-            }
-            ShapePath {
-                strokeColor: Qt.alpha(shape.line, 0.45 * shape.line.a)
-                strokeWidth: spark.lineWidth
-                fillColor: "transparent"
-                capStyle: ShapePath.RoundCap
-                joinStyle: ShapePath.RoundJoin
-                PathSvg { path: shape.trace(spark.values2, false) }
-            }
-            ShapePath {
-                strokeColor: "transparent"
-                strokeWidth: -1
-                fillColor: spark.bare ? "transparent" : Theme.window(spark.stroke)
-                fillGradient: spark.open || spark.bare ? null : fade
-                PathSvg { path: shape.trace(spark.values, true) }
-            }
-            ShapePath {
-                strokeColor: spark.open ? "transparent" : shape.line
-                strokeWidth: spark.open ? -1 : spark.lineWidth
-                fillColor: "transparent"
-                capStyle: ShapePath.RoundCap
-                joinStyle: ShapePath.RoundJoin
-                PathSvg { path: shape.trace(spark.values, false) }
-            }
-        }
+        sourceComponent: Trace { host: spark }
     }
 
     Canvas {
@@ -174,12 +109,10 @@ Item {
             const max = spark.shownMax;
             const dx = spark.dx;
             const draw = (vals, col, part) => {
-                // (milk: the alpha of a color says what it is)
-                const alpha = Theme.milk ? part * col.a : part;
+                const alpha = part;
                 if (vals.length < 2) return;
                 // newest sample at the canvas' right edge
-                // (in milk it rests: its round end has to be inside)
-                const x0 = width - (spark.flow ? 0 : spark.lineWidth) - dx * (vals.length - 1);
+                const x0 = width - dx * (vals.length - 1);
                 const y = v => spark.yAt(v / max);
                 ctx.beginPath();
                 ctx.moveTo(x0, y(vals[0]));

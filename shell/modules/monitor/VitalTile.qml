@@ -22,7 +22,7 @@ Item {
     property int unitBase: 1
     property int capacity: 120
     property bool on: false
-    property Passage way: null          // milk: the piece of clear glass that all of them share
+    property Passage way: null          // milk: the stroke of clear glass that all of them share
     property real alarm: 0              // how bad it is, as in Theme.level()
     // Clear of the panel's edge, as far as the tiles are from each other
     property real gutter: 12
@@ -32,21 +32,25 @@ Item {
     Layout.fillWidth: true
     Layout.fillHeight: true
 
-    // Milk: a chip like the ones that lead to the pages of the settings
-    // (what is written on it is in full strength from when the glass has come)
-    readonly property bool inked: Theme.milk && (way ? glass.height > 0.5 * height : on)
-    readonly property color ink: inked ? Theme.accentFg : Theme.text
-    readonly property color inkDim: inked ? Theme.accentFg : Theme.textDim
+    // Milk: a pane, and the chosen one a step denser with a stroke of clear glass at its side. A picture of
+    // the wallpaper as large as this would be in the way of the numbers
     Plate {
         visible: Theme.milk
         anchors { fill: parent; rightMargin: tile.gutter }
         scale: press.pressed ? 0.97 : 1
         Behavior on scale { Spring { kind: "press" } }
         radius: tile.radius
-        color: tile.on && !tile.way ? Theme.fill : Theme.card
-        Behavior on color { ColorAnimation { duration: Theme.animBase; easing.type: Easing.OutCubic } }
-        Passing { id: glass; way: tile.way; origin: tile.y }
-        HoverGlow { active: press.containsMouse; watch: press; onAccent: tile.on }
+        color: Theme.card
+        Rectangle {
+            anchors.fill: parent
+            radius: parent.radius
+            color: Theme.hoverOn(parent)
+            opacity: tile.on ? 1 : 0
+            visible: opacity > 0
+            Behavior on opacity { NumberAnimation { duration: Theme.animBase; easing.type: Easing.OutCubic } }
+        }
+        Passing { way: tile.way; origin: tile.y; x: 9; width: 4 }
+        HoverGlow { active: press.containsMouse && !tile.on; watch: press }
     }
     // Light for the tiles that are not on the tab
     HoverField {
@@ -70,13 +74,13 @@ Item {
             anchors.rightMargin: 24
             anchors.topMargin: Math.max(6, Math.min(22, (tile.height - words.implicitHeight) / 2))
             spacing: 2
-            Eyebrow { text: tile.label; accent: tile.on && !Theme.milk; color: Theme.milk ? tile.inkDim : accent ? Theme.accent : Theme.textDim; font.pixelSize: 12; font.letterSpacing: 2.5 }
+            Eyebrow { text: tile.label; accent: tile.on; color: accent ? Theme.accent : Theme.textDim; font.pixelSize: 12; font.letterSpacing: 2.5 }
             RollingText {
                 Layout.topMargin: 4
                 visible: Theme.milk
                 text: visible ? tile.value : ""
                 still: !Theme.glide
-                color: Theme.reading(tile.alarm, tile.ink)      // (on clear glass the material inks it)
+                color: Theme.reading(tile.alarm, Theme.text)
                 font { family: Theme.headFont; pixelSize: 42; weight: Font.ExtraBold }
             }
             BigText {
@@ -87,7 +91,7 @@ Item {
                 color: tile.on ? (Theme.liquid ? Theme.accent : Theme.text) : Theme.liquid ? Theme.text : Theme.veil(Theme.text, 0.82)
                 Behavior on color { ColorAnimation { duration: Theme.animBase; easing.type: Easing.OutCubic } }
             }
-            DimText { text: tile.detail; color: tile.inkDim; Layout.fillWidth: true }
+            DimText { text: tile.detail; Layout.fillWidth: true }
         }
 
         Spark {
@@ -104,9 +108,8 @@ Item {
             maxCap: tile.maxCap
             unitBase: tile.unitBase
             capacity: tile.capacity
-            bare: Theme.milk && tile.on
-            stroke: Theme.milk && tile.on ? Theme.accentFg : tile.on ? Theme.accent : Theme.textDim
-            opacity: tile.on ? 1 : 0.55
+            stroke: tile.on ? Theme.accent : Theme.textDim
+            opacity: tile.on || Theme.milk ? 1 : 0.55
             Behavior on opacity { NumberAnimation { duration: Theme.animBase; easing.type: Easing.OutCubic } }
         }
     }
