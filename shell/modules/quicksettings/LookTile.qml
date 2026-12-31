@@ -1,5 +1,6 @@
 // A choice of the Appearance page, drawn: the wallpaper in small and on it the look, or a
-// window of the material. Its name stands below, the chosen one has a ring.
+// window of the material. Its name stands below, that of the chosen one in
+// a filled capsule, as the active workspace is.
 //   a look       a bar and an open island; Scenes a large figure; the others draw
 //                themselves (Look.qml, `preview`)
 //   a material   glass and blur show what is behind, solid has a frame, flat has none
@@ -31,17 +32,6 @@ Item {
     scale: area.pressed ? 0.95 : 1
     Behavior on scale { Spring { kind: "press" } }
 
-    Rectangle {      // the ring
-        anchors.fill: thumb
-        anchors.margins: lt.on ? -5 : 0
-        radius: thumb.radius + 5
-        color: "transparent"
-        // (milk: with its picture, never before it)
-        border { width: 2.5; color: Theme.milk ? Qt.alpha(Theme.accent, Theme.accent.a * Scenes.pictures) : Theme.accent }
-        opacity: lt.on ? 1 : 0
-        Behavior on opacity { NumberAnimation { duration: Theme.animBase; easing.type: Easing.OutCubic } }
-        Behavior on anchors.margins { Spring { kind: "pop" } }
-    }
     WallThumb {
         id: thumb
         width: parent.width
@@ -97,17 +87,30 @@ Item {
         }
         HoverGlow { onAccent: true; onPicture: true; reach: 90 }
     }
+    Plate {
+        id: mark
+        anchors.centerIn: name
+        width: lt.on ? Math.min(name.implicitWidth + 28, lt.width) : height
+        height: 26
+        radius: Theme.pill
+        color: Theme.fill
+        opacity: lt.on ? 1 : 0
+        visible: opacity > 0
+        Behavior on width { Spring { kind: "pop" } }
+        Behavior on opacity { NumberAnimation { duration: Theme.animFast; easing.type: Easing.OutCubic } }
+        Underline { host: mark; tone: Theme.accent; reach: 0.34 * mark.width }
+    }
     Text {
         id: name
         anchors.horizontalCenter: parent.horizontalCenter
-        y: 116 - height
+        y: Math.round(104 - height / 2)
         text: lt.label
-        color: lt.on ? Theme.text : Theme.textDim
-        Behavior on color { ColorAnimation { duration: Theme.animBase; easing.type: Easing.OutCubic } }
-        font { family: Theme.font; pixelSize: Theme.fontCaption - 1; bold: lt.on }
+        color: lt.on ? Theme.accentFg : Theme.textDim
+        Behavior on color { ColorAnimation { duration: Theme.animFast; easing.type: Easing.OutCubic } }
+        font { family: Theme.font; pixelSize: Theme.fontCaption - 1; bold: true }
     }
     Text {
-        anchors { horizontalCenter: parent.horizontalCenter; top: name.bottom; topMargin: 1 }
+        anchors { horizontalCenter: parent.horizontalCenter; top: parent.top; topMargin: 118 }
         text: lt.note
         color: Theme.textDim
         font { family: Theme.font; pixelSize: 11 }

@@ -464,7 +464,8 @@ uncovers it, and the parts rise into place one after the other within about
 0.3 s (`Cascade.qml`, `cascade: <layout>` on the `IslandPanel`). One choice out
 of a few is a `SegmentedPill.qml`, whose capsule glides (`tall`: logo above
 label, as for the assistant in the settings); tiles are for what goes on and
-off by itself. Calendar, weather and
+off by itself. A choice shown as pictures has the chosen name in a filled
+capsule (`LookTile.qml`). Calendar, weather and
 media share one width (`Theme.islandWide`), so they look the same whether the
 center pill is short or carries a song. Scrolling areas of the sheets dissolve
 at the lower edge (`EdgeFade.qml`).

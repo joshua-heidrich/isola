@@ -31,7 +31,7 @@ ModalSheet {
 
     sign: "settings"
     WlrLayershell.namespace: "glass-sheet"
-    // (with a little room around it for the ring of a choice at the edge)
+    // (with a little room around it for what comes closer at the edge)
     readonly property int rim: 8
     readonly property int field: sheetWidth - 2 * rim
     sheetWidth: Math.min(1400, roomX - 120) + 2 * rim
@@ -353,10 +353,10 @@ ModalSheet {
                         }
                         Text {
                             anchors.horizontalCenter: parent.horizontalCenter
-                            y: 116 - height
+                            y: Math.round(104 - height / 2)      // (LookTile.qml)
                             text: "More"
                             color: Theme.textDim
-                            font { family: Theme.font; pixelSize: Theme.fontCaption - 1 }
+                            font { family: Theme.font; pixelSize: Theme.fontCaption - 1; bold: true }
                         }
                         MouseArea { id: more; anchors.fill: parent; hoverEnabled: true; onClicked: sheet.panel.page = "look" }
                     }
