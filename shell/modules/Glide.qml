@@ -17,7 +17,7 @@ Item {
     property real radius: Theme.corner(14)
     property color color: Theme.veil(Theme.textDim, 0.14)
     property rect rail                  // a stroke in front of a row; no width: none
-    // The first place is where it is, and not where it goes to
+    // The first place is where it is, and not where it goes to; the same after it had gone out
     property bool settled: false
     onAtChanged: if (!at) settled = false; else if (!settled) Qt.callLater(() => settled = at !== null)
 
@@ -27,8 +27,8 @@ Item {
     y: at ? at.y + inset : 0
     width: at ? at.width - across - rightInset : 0
     height: at ? at.height - 2 * inset : 0
-    Behavior on x { enabled: glide.settled; Spring { kind: "snappy" } }
-    Behavior on y { enabled: glide.settled; Spring { kind: "snappy" } }
+    Behavior on x { enabled: glide.settled && glide.opacity > 0.05; Spring { kind: "snappy" } }
+    Behavior on y { enabled: glide.settled && glide.opacity > 0.05; Spring { kind: "snappy" } }
     Behavior on opacity { NumberAnimation { duration: Theme.animBase; easing.type: Easing.OutCubic } }
 
     Rectangle { anchors.fill: parent; radius: glide.radius; color: glide.color }

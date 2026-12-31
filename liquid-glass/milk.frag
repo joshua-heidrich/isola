@@ -828,9 +828,7 @@ void main() {
             float lit  = 0.5 + 0.5 * dot(slope / max(length(slope), 1e-3), sun) * mix(0.45, 1.0, source.z);
             float lit2 = 0.5 + 0.5 * dot(slopeChip / max(length(slopeChip), 1e-3), sun) * mix(0.45, 1.0, source.z);
             float slabs = sheet * (1.0 - c.dyed);
-            // (the field under the pointer is thinner than a chip and has none: in a pill of the bar it ends in a straight cut)
-            float edged = max(smoothstep(0.66, 0.90, here), step(0.01, c.dyed));
-            float line = c.pane * (1.0 - low) * mix(0.10, 0.62, lit * lit) + chip * c.pane * (1.0 - lowChip) * low * mix(mix(0.05, SLAB_ROUND, slabs), mix(mix(0.30, SLAB_TOP, slabs), mix(0.55, 0.38, sheet), c.dyed), lit2 * lit2 * mix(1.0, lit2 * lit2, slabs)) * edged;
+            float line = c.pane * (1.0 - low) * mix(0.10, 0.62, lit * lit) + chip * c.pane * (1.0 - lowChip) * low * mix(mix(0.05, SLAB_ROUND, slabs), mix(mix(0.30, SLAB_TOP, slabs), mix(0.55, 0.38, sheet), c.dyed), lit2 * lit2 * mix(1.0, lit2 * lit2, slabs));
             vec3  ray  = mix(vec3(1.0), pure(mean + 0.02), 0.22 * (1.0 - light));
             line = min(line * (1.0 + 1.6 * glow), 0.95);
             milk = mix(milk, ray, line * (1.0 - c.type) * mix(0.85, 1.0, light));

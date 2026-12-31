@@ -63,6 +63,18 @@ IslandPanel {
     readonly property var views: ["grid", "cats", "list"]
     function nextView() { view = views[(views.indexOf(view) + 1) % views.length]; }
     property string query: ""
+
+    // The mark goes where the pointer goes, and goes out when it leaves the island.
+    // What keys or typing marked stays, wherever the pointer is
+    property string markedBy: ""        // "pointer", "keys", or nothing is marked
+    readonly property bool marked: markedBy !== ""
+    // Nothing is marked: the first arrow key marks the first one
+    function mark() {
+        if (marked) return false;
+        grid.currentIndex = list.currentIndex = catIndex = 0;
+        markedBy = "keys";
+        return true;
+    }
     property var clipEntries: []
     property bool clipReady: false    // cliphist has answered
 
@@ -138,6 +150,9 @@ IslandPanel {
     onAboutToOpen: {
         input.text = "";
         view = "grid";
+        // The last thing copied is what one mostly wants, the first app of all is not
+        list.currentIndex = 0;
+        markedBy = mode === "clipboard" ? "keys" : "";
         if (mode === "apps") {
             hiddenProc.running = true;   // desktop files may have changed
             aiSessProc.running = Settings.ai;
@@ -331,6 +346,7 @@ IslandPanel {
         anchors.fill: parent
         anchors.margins: 18
         spacing: 12
+        HoverHandler { margin: 18; onHoveredChanged: if (!hovered && launcher.markedBy === "pointer") launcher.markedBy = "" }
 
         // ---- Search field ----
         Plate {
@@ -373,6 +389,7 @@ IslandPanel {
                 text: launcher.query
                 onTextChanged: {
                     launcher.query = text;
+                    launcher.markedBy = "keys";
                     list.currentIndex = 0;
                     grid.currentIndex = 0;
                     launcher.catIndex = 0;
@@ -382,6 +399,12 @@ IslandPanel {
                 // Escape is left to IslandPanel
                 Keys.onPressed: ev => {
                     const n = filteredModel.values.length;
+                    const arrow = [Qt.Key_Left, Qt.Key_Right, Qt.Key_Up, Qt.Key_Down].includes(ev.key);
+                    const sideways = ev.key === Qt.Key_Left || ev.key === Qt.Key_Right;
+                    if (arrow && !launcher.aiActive && (!sideways || launcher.gridApps || launcher.catApps)) {
+                        if (launcher.mark()) { ev.accepted = true; return; }
+                        launcher.markedBy = "keys";
+                    }
                     if (ev.key === Qt.Key_Tab) {
                         if (launcher.mode === "apps" && !launcher.aiActive)
                             launcher.nextView();
@@ -419,11 +442,13 @@ IslandPanel {
                             list.decrementCurrentIndex();
                         ev.accepted = true;
                     } else if (ev.key === Qt.Key_Return || ev.key === Qt.Key_Enter) {
+                        ev.accepted = true;
+                        // Nothing is marked: the best match of what was typed, or nothing
+                        if (!launcher.aiActive && launcher.mark() && launcher.query.trim() === "") return;
                         const e = launcher.catApps ? launcher.catFlat[launcher.catIndex]
                             : launcher.aiActive ? aiView.currentEntry
                             : (launcher.gridApps ? grid.currentItem : list.currentItem)?.modelData;
                         if (e) launcher.activate(e);
-                        ev.accepted = true;
                     }
                 }
             }
@@ -460,7 +485,7 @@ IslandPanel {
                 boundsBehavior: Flickable.StopAtBounds
 
                 highlightFollowsCurrentItem: !Theme.milk
-                highlight: Glide { at: list.currentItem; rail: Qt.rect(10, 9, 4, 32) }
+                highlight: Glide { at: list.currentItem; shown: launcher.marked; rail: Qt.rect(10, 9, 4, 32) }
 
                 delegate: Item {
                     required property var modelData
@@ -468,9 +493,9 @@ IslandPanel {
                     width: list.width
                     height: 50
 
-                    HoverField { selection: true; active: !Theme.milk && index === list.currentIndex }
+                    HoverField { selection: true; active: !Theme.milk && launcher.marked && index === list.currentIndex }
                     HoverHandler {
-                        onHoveredChanged: if (hovered) list.currentIndex = index
+                        onHoveredChanged: if (hovered) { launcher.markedBy = "pointer"; list.currentIndex = index; }
                     }
 
                     RowLayout {
@@ -484,7 +509,7 @@ IslandPanel {
                             width: 4
                             height: parent.height - 18
                             radius: 2
-                            color: index === list.currentIndex ? Theme.accent : "transparent"
+                            color: launcher.marked && index === list.currentIndex ? Theme.accent : "transparent"
                             Behavior on color { ColorAnimation { duration: Theme.animBase; easing.type: Easing.OutCubic } }
                         }
 
@@ -588,7 +613,7 @@ IslandPanel {
                 boundsBehavior: Flickable.StopAtBounds
 
                 highlightFollowsCurrentItem: !Theme.milk
-                highlight: Glide { at: grid.currentItem; inset: 5; radius: Theme.corner(16) }
+                highlight: Glide { at: grid.currentItem; shown: launcher.marked; inset: 5; radius: Theme.corner(16) }
 
                 delegate: AppCell {
                     glides: true
@@ -597,8 +622,8 @@ IslandPanel {
                     width: grid.cellWidth
                     height: grid.cellHeight
                     entry: modelData
-                    current: index === grid.currentIndex
-                    onHoverEntered: grid.currentIndex = index
+                    current: launcher.marked && index === grid.currentIndex
+                    onHoverEntered: { launcher.markedBy = "pointer"; grid.currentIndex = index; }
                     onActivated: launcher.activate(modelData)
                 }
             }
@@ -660,12 +685,12 @@ IslandPanel {
                                         width: cats.width / launcher.catCols
                                         height: launcher.gridCellH
                                         entry: modelData.e
-                                        current: launcher.catIndex === modelData.flat
+                                        current: launcher.marked && launcher.catIndex === modelData.flat
                                         onCurrentChanged: if (current) {
                                             const p = cell.mapToItem(catColumn, 0, 0);
                                             cats.reveal(p.y, cell.height);
                                         }
-                                        onHoverEntered: launcher.catIndex = modelData.flat
+                                        onHoverEntered: { launcher.markedBy = "pointer"; launcher.catIndex = modelData.flat; }
                                         onActivated: launcher.activate(modelData.e)
                                     }
                                 }
