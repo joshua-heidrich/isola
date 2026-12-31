@@ -78,6 +78,11 @@ in
       interactiveShellInit = "set -g fish_greeting";
     };
     programs.starship.enable = lib.mkDefault true;
+    # What starts programs that belong into one (launcher, file manager) asks this
+    xdg.terminal-exec = {
+      enable = lib.mkDefault true;
+      settings.default = lib.mkDefault (lib.unique [ "${cfg.terminal.program}.desktop" "kitty.desktop" ]);
+    };
 
     # An overlay, not an override in the package list: this way the installed
     # Chrome is pkgs.google-chrome, which the search for security fixes needs

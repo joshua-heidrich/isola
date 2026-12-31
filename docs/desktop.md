@@ -230,9 +230,15 @@ SUPER + Return and the AI workspace.
 
 - It is a package of its own (`isola.terminal.package`). kitty stays installed, and its windows
   keep looking as described above.
-- It reads the same files as kitty (`kitty-colors.conf`, `kitty-mode.conf`) and reloads them on
-  the same signal (`reload_terminals` in `lib.sh`). It also understands the remote control of
-  kitty, so `ai-send.sh` and `ai-chats.sh` work with windows of either kind.
+- It reads the same files as kitty (`kitty-colors.conf`, `kitty-mode.conf`). Its own config
+  and all it includes are read again as soon as one of them changes, in every open window;
+  the signal (`reload_terminals` in `lib.sh`) is for kitty and does no harm. It also
+  understands the remote control of kitty, so `ai-send.sh` and `ai-chats.sh` work with
+  windows of either kind.
+- It asks before a window closes in which something runs, a second SUPER + SHIFT + Q is a
+  yes. Chats in the AI workspace close at once, they can be taken up again (`ai-panel.sh`).
+- `xdg-terminal-exec` and uwsm start it for programs that need a terminal
+  (`xdg.terminal-exec`), kitty when it is missing.
 - Without the plugin, or in a look without milk, the plugin says that it does not draw. The
   terminal then paints an ordinary translucent window.
 

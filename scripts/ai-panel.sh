@@ -53,9 +53,10 @@ spawn_window() {
     [ -e "$f" ] || continue
     kill -0 "${f##*/}" 2>/dev/null || rm -f "$f"
   done
+  # Closed without a question: a chat is taken up again from the list.
   # uwsm app execs in place, so $! below is still the pid of the terminal
   uwsm app -- "$(terminal)" --class=org.ai.panel --directory="$HOME" \
-    --listen-on "unix:@ai-panel-{kitty_pid}" -o allow_remote_control=socket-only \
+    --listen-on "unix:@ai-panel-{kitty_pid}" -o allow_remote_control=socket-only -o confirm_os_window_close=0 \
     -e env -u CLAUDE_CODE_CHILD_SESSION -u CLAUDECODE -u CLAUDE_CODE_ENTRYPOINT \
     CLAUDE_CODE_FORCE_SESSION_PERSISTENCE=1 \
     bash -c "source ~/.config/ai/env 2>/dev/null; $1" >/dev/null 2>&1 &

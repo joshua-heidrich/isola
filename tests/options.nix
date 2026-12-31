@@ -55,6 +55,7 @@ let
     "lanzaboote instead of systemd-boot" = cfg.boot.lanzaboote.enable && !cfg.boot.loader.systemd-boot.enable;
     "the terminal is there" = lib.elem pkgs.hello cfg.environment.systemPackages;
     "the scripts know the terminal" = home.xdg.configFile."isola/terminal".text == "isola-terminal\n";
+    "programs that need a terminal get it" = cfg.environment.etc."xdg/xdg-terminals.list".text == "isola-terminal.desktop\nkitty.desktop\n";
     "no failed assertion" = lib.all (a: a.assertion) (cfg.assertions ++ home.assertions);
   };
   wrong = lib.attrNames (lib.filterAttrs (_: ok: !ok) expect);

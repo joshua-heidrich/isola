@@ -10,7 +10,7 @@ padding      28
 listen_on    unix:@kitty-{pid}
 
 # The colors of the wallpaper and the surface, the files kitty reads as well
-# (theme-apply.sh, surface-set.sh; SIGUSR1 reads them again). What is meant for kitty
+# (theme-apply.sh, surface-set.sh), read again when they change. What is meant for kitty
 # alone is passed over.
 include ${HOME}/.local/state/theme/kitty-colors.conf
 include ${HOME}/.local/state/theme/kitty-mode.conf
