@@ -33,7 +33,9 @@ Plate {
     Layout.preferredWidth: 1
     radius: Theme.slab(24)
     emblem: Theme.skin.glyphic ? "󰓅" : ""; emblemLit: live ? 0.5 : 0
-    color: Theme.veil(Theme.text, live ? 0.09 : Theme.milk ? 0.075 : 0.05)
+    // (milk on a pale sheet needs more of it to stand out)
+    readonly property bool pale: Theme.milk && Theme.lightScheme
+    color: Theme.veil(Theme.text, live ? (pale ? 0.2 : 0.09) : pale ? 0.13 : Theme.milk ? 0.075 : 0.05)
     Behavior on color { ColorAnimation { duration: Theme.animSheet; easing.type: Easing.OutCubic } }
 
     ColumnLayout {
