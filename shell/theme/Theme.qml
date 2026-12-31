@@ -286,7 +286,7 @@ Singleton {
     readonly property int pill: skin.pill ?? 999
     function corner(r) { return Math.min(r, skin.corner ?? r); }
     // The same on a sheet. Milk: many flat panes side by side, and not a row of cushions
-    readonly property real slabK: 1
+    readonly property real slabK: 0.55
     function slab(r) { return milk ? Math.round(slabK * r) : corner(r); }
     // Shared width of the wide center islands (calendar, weather, media):
     // a little more than the center pill at its widest, so they look the

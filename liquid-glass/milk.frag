@@ -59,8 +59,8 @@ const float BENDS = 9.0;        // how far glass bends it at its edge, logical p
 
 // ---- the panes on a sheet, the numbers to turn (their corners: Theme.qml, slab()) ----
 // Many of them lie side by side, so they are flat: no light of their own inside, no bulge
-const float SLAB = 1.0;                             // how much lighter than the sheet: 1 is a chip on an island
-const float SLAB_ROUND = 0.05, SLAB_TOP = 0.30;     // their hairline: all round, and where it faces up
+const float SLAB = 0.60;                            // how much lighter than the sheet: 1 is a chip on an island
+const float SLAB_ROUND = 0.0, SLAB_TOP = 0.15;      // their hairline: all round, and where it faces up
 
 vec3 decode(vec3 c) { return white > 0.0 ? pow(max(c, 0.0) / white, vec3(1.0 / 2.2)) : c; }
 vec3 encode(vec3 c) { return white > 0.0 ? pow(max(c, 0.0), vec3(2.2)) * white : c; }
@@ -794,6 +794,9 @@ void main() {
         bool rimmed = film.g < 0.985 || film.b > 0.015 && film.b < 0.985 && !(plain && even);
         if (rimmed && !framed && c.type < 0.9 && (plain || ends > 0.01)) {
             float low = 1.0, lowChip = 1.0, chip = max(c.chip, c.dyed);
+            // (what there is less of around than here: a chip that is only half there has no edge in its middle)
+            Code  own = read(d);
+            float here = max(max(own.chip, own.dyed), own.type);
             vec2  slope = vec2(0.0), slopeChip = vec2(0.0);
             for (int i = 0; i < 8; i++) {
                 vec2  way = vec2(cos(float(i) * 0.7854), sin(float(i) * 0.7854));
@@ -802,6 +805,7 @@ void main() {
                 low = min(low, o.pane); lowChip = min(lowChip, oc);
                 slope -= way * o.pane; slopeChip -= way * oc;
             }
+            low = min(low / max(own.pane, 0.02), 1.0); lowChip = min(lowChip / max(here, 0.02), 1.0);
             vec2  sun = source.xy * frame - at;
             sun /= max(length(sun), 200.0 * scale);
             if (sheet > 0.5) sun = vec2(-0.25, -0.95);
