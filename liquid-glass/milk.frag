@@ -104,10 +104,14 @@ float whiten(inout vec4 o, vec4 on) {
     o.rgb = mix(o.rgb, on.rgb + s * (1.0 - on.rgb), f);
     return s * f;
 }
-// The same dye, but more of it, or less that is on it
+// The same dye, but more of it, or less that is on it: of a finished one what lets the most through
+float purity(vec4 o) {
+    float m = peak(o.rgb);
+    return m > 0.195 ? 2.0 - o.a : m - min(o.r, min(o.g, o.b)) + 0.25 * (1.0 - o.a);
+}
 void cleaner(inout vec4 on, vec4 o) {
-    float m = peak(o.rgb), much = m - min(o.r, min(o.g, o.b));
-    if (m < 0.215 && much > 0.02 && much > peak(on.rgb) - min(on.r, min(on.g, on.b)) && dyeable(o)) on = o;
+    float m = peak(o.rgb);
+    if (m < 0.2035 && m - min(o.r, min(o.g, o.b)) > 0.02 && purity(o) > purity(on) && dyeable(o)) on = o;
 }
 
 // White has to stand out on a pane, whatever is behind
@@ -724,7 +728,7 @@ void main() {
     // type on a dyed chip: in the dark that is a light glass, and the ink on it dark, whatever it is painted in
     // (measured by the type itself: where both fade in together it is dark from the start, and never white first)
     float onDye = smoothstep(0.35, 0.65, c.dyed / clamp(most, 0.10, 1.0)), inked = (1.0 - light) * onDye;
-    dye = mix(dye, vec3(1.0), max(max(large, line * (1.0 - lean)), special * onDye));
+    dye = mix(dye, vec3(1.0), max(max(large, line * (1.0 - lean)), onDye));
     line *= 1.0 - onDye; lean *= 1.0 - onDye; loud *= 1.0 - onDye; large *= 1.0 - onDye;
 
     // ---- the shadow ----
