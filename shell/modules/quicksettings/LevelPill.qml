@@ -47,10 +47,11 @@ Plate {
     // Width of the level fill; the label masks follow the same value, so
     // the split always sits exactly on the fill's edge
     property real fillWidth: Math.min(1, lp.vol) * width
-    Behavior on fillWidth { NumberAnimation {
-        duration: Theme.milk && !slider.pressed ? Theme.springs.snappy.ms : 80
-        easing.type: Theme.milk && !slider.pressed ? Easing.BezierSpline : Easing.OutCubic
-        easing.bezierCurve: Theme.springs.snappy.curve
+    // (held, it is where the pointer is)
+    Behavior on fillWidth { enabled: !(Theme.milk && slider.pressed); NumberAnimation {
+        duration: Theme.milk ? Theme.springs.smooth.ms : 80
+        easing.type: Theme.milk ? Easing.BezierSpline : Easing.OutCubic
+        easing.bezierCurve: Theme.springs.smooth.curve
     } }
 
     readonly property bool dragging: slider.pressed

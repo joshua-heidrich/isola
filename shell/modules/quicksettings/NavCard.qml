@@ -37,16 +37,21 @@ Plate {
     }
     Behavior on color { ColorAnimation { duration: Theme.animBase; easing.type: Easing.OutCubic } }
 
-    // Milk: what is on is clear glass as a whole, written on in black, with its sign engraved in it, large
-    // (a list beside a page only leads there, and which one is open is what it has to say)
+    // Milk, with a `sign` (LineSign): the card says by its light whether it is on. The sign stands in the same place
+    // either way, large; what is on is clear glass as a whole, written on in black, and the sign is engraved in it
+    // (a list beside a page only leads there, and which one is open is what it has to say: there it has its disc)
+    property string sign: ""
     property bool listed: false
-    readonly property bool open: Theme.milk && on && !listed
+    readonly property bool signed: Theme.milk && sign !== "" && !listed
+    readonly property bool open: signed && on
+    property real signing: signed ? 1 : 0
+    Behavior on signing { enabled: card.visible; Spring { kind: "smooth" } }
     readonly property int place: grouped && parent ? Array.from(parent.children).indexOf(card) : 0
     Opening {
         id: opening
         on: card.open
         color: Theme.fill
-        from: card.height / 2; across: 37
+        from: card.height / 2; across: 37 + 13 * card.signing
         above: card.grouped && card.place > 0
         below: card.grouped && card.place < card.parent.children.length - 1
     }
@@ -69,29 +74,35 @@ Plate {
         opacity: card.open && opening.way > 0.98 && (area.containsMouse || graver.containsMouse) ? 1 : 0
         Behavior on opacity { NumberAnimation { duration: Theme.animBase; easing.type: Easing.OutCubic } }
     }
-    // It is in the glass, and comes and goes with it. (Where the card has a switch the sign is that then)
+    // (where the card has a switch the sign is that)
     Item {
-        width: Math.max(0, opening.x + opening.width - (1 - Math.min(1, opening.wide)) * opening.height / 2)
-        height: parent.height
-        clip: width < card.width
-        visible: Theme.milk && opening.way > 0.3
-        Text {
-            id: engraving
-            x: card.width - 56 - 72; width: 72
-            anchors.verticalCenter: parent.verticalCenter
-            horizontalAlignment: Text.AlignHCenter
-            text: card.icon
+        id: mark
+        x: 22; width: 56; height: 56
+        anchors.verticalCenter: parent.verticalCenter
+        visible: card.signing > 0
+        scale: graver.pressed ? 0.90 : graver.containsMouse ? 1.07 : 1
+        Behavior on scale { Spring { kind: "press" } }
+        // Written first and last, engraved as soon as there is glass all around it. What is written lies on the
+        // engraving and gives it free: two that fade into each other would be neither on the way
+        LineSign {
+            name: card.sign
             color: Theme.etched
-            scale: graver.pressed ? 0.92 : graver.containsMouse ? 1.08 : 1
-            Behavior on scale { Spring { kind: "press" } }
-            font { family: Theme.font; pixelSize: 74 }
+            visible: opening.way > 0.3
+        }
+        LineSign {
+            name: card.sign
+            property color ink: card.written ? Theme.accentFg : Theme.idle
+            Behavior on ink { ColorAnimation { duration: Theme.animFast; easing.type: Easing.OutCubic } }
+            color: ink
+            opacity: color.a * card.signing * Math.max(0, Math.min(1, 1 - (opening.way - 0.35) / 0.45))
+            visible: opacity > 0
         }
     }
     MouseArea { id: area; anchors.fill: parent; hoverEnabled: true; onClicked: card.clicked() }
     MouseArea {
         id: graver
-        x: card.width - 128; width: 72; height: card.height
-        enabled: card.open && card.switchable
+        width: 88; height: card.height
+        enabled: card.signed && card.switchable
         visible: enabled
         hoverEnabled: true
         onClicked: card.switched()
@@ -99,8 +110,7 @@ Plate {
 
     RowLayout {
         anchors.fill: parent
-        // (where the glass is open the disc is gone, and what is written moves up to its place)
-        anchors.leftMargin: (Theme.liquid ? 4 : card.glyphic ? 28 : 14) - (Theme.milk && !card.glyphic ? 52 * Math.max(0, Math.min(1.1, opening.way)) : 0)
+        anchors.leftMargin: (Theme.liquid ? 4 : card.glyphic ? 28 : 14) + 24 * card.signing
         anchors.rightMargin: 14
         spacing: 12
 
@@ -109,9 +119,9 @@ Plate {
             icon: card.icon
             on: card.on
             sunk: card.inked || Theme.milk && card.written
-            clickable: card.switchable && !card.open
+            clickable: card.switchable && !card.signed
             onClicked: card.switched()
-            opacity: card.glyphic ? 0 : Theme.milk ? 1 - Math.min(1, opening.way / 0.4) : 1      // the emblem stands in its place
+            opacity: card.glyphic ? 0 : (1 - card.signing) * (card.sign === "" ? 1 : Math.max(0, 1 - opening.way / 0.14))      // the emblem stands in its place
         }
         ColumnLayout {
             Layout.fillWidth: true
@@ -126,7 +136,7 @@ Plate {
             Text {
                 Layout.fillWidth: true
                 text: card.subtitle
-                color: card.inked || card.written ? Theme.accentFg : Theme.textDim
+                color: card.written ? Qt.alpha(Theme.accentFg, 0.66) : card.inked ? Theme.accentFg : Theme.textDim
                 elide: Text.ElideRight
                 font { family: Theme.font; pixelSize: Theme.fontCaption - 1 }
             }

@@ -216,7 +216,7 @@ IslandPanel {
                     visible: Theme.milk
                     Layout.leftMargin: 2
                     text: weather.current ? SystemState.weatherIcon(weather.current.code) : ""
-                    color: Theme.accent
+                    color: Theme.figure
                     font { family: Theme.headFont; pixelSize: 112 }
                 }
                 InkText {

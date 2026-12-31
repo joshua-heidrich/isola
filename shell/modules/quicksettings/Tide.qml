@@ -1,5 +1,5 @@
-// Milk: the filled part of a slider, clear glass with a weight. While it moves its front runs ahead of its
-// shoulders and is drawn out to a nose; stopped or turned round it is pushed flat and swings back to round.
+// Milk: the filled part of a slider, clear glass with a round end that stays as it is however it is moved. (Not a
+// Rectangle: nearly empty it still has to fit into the round end of its track.)
 // The wallpaper in it stays where it is, the glass only runs over it.
 import QtQuick
 import QtQuick.Shapes
@@ -12,11 +12,9 @@ Shape {
     property real front: 0
     property color color: Theme.fill
 
-    property real behind: front
-    Behavior on behind { Spring { kind: "opening" } }
     readonly property real r: height / 2
     readonly property real heel: Math.min(r, front / 2)
-    readonly property real nose: Math.max(0.01, Math.min(front - heel, Math.max(0.25 * r, Math.min(1.7 * r, r + 0.7 * (front - behind)))))
+    readonly property real nose: Math.max(0.01, Math.min(front - heel, r))
 
     visible: front > 0.5
     preferredRendererType: Shape.CurveRenderer

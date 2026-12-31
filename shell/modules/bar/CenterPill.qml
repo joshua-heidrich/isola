@@ -153,7 +153,7 @@ GroupPill {
                             property real to: parent.width * Math.min(1, osdSeg.v)
                             width: parent.width; height: parent.height
                             front: to
-                            Behavior on to { Spring { kind: "snappy" } }
+                            Behavior on to { Spring { kind: "smooth" } }
                             color: osdSeg.m ? Theme.card : Theme.fill
                             Behavior on color { ColorAnimation { duration: Theme.animBase; easing.type: Easing.OutCubic } }
                         }

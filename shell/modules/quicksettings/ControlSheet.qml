@@ -154,6 +154,7 @@ ModalSheet {
                         readonly property var links: sheet.panel.links
                         leads: "net"
                         icon: links.netLines.length > 0 ? links.netLines[0].icon : "󰤮"
+                        sign: links.netLines.length > 0 && links.netLines[0].label !== "Wired" ? "wifi" : "globe"
                         title: "Internet"
                         subtitle: links.netSummary
                         on: links.netLines.length > 0
@@ -162,6 +163,7 @@ ModalSheet {
                         readonly property var links: sheet.panel.links
                         leads: "bt"
                         icon: links.btPowered ? "󰂯" : "󰂲"
+                        sign: "bluetooth"
                         title: "Bluetooth"
                         subtitle: links.btSummary
                         on: links.btPowered

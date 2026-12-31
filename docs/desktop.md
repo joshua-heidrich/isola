@@ -164,12 +164,16 @@ three steps and no more: island, chip, type. Nothing is painted on.
 - What does something right away when it is clicked in the bar (the update button) has the
   hover of all the others, but dyed in its own color, and icon and number are holes in it
   through which the wallpaper is seen (`Hotspot.tone`, `Theme.dye()`).
-- A card that is on (Internet, Bluetooth) is clear glass as a whole, written on in
-  black, with its sign engraved in it: `Theme.etched`, a whole chip on a window, which
-  `milk.frag` gives a matt ground, a shade at the upper edge and a light at the lower.
+- What is not on is a window as well, on a sheet: a chip there shows the same wallpaper in
+  the same place, dark (`dimmed()` in `milk.frag`; pale in the light scheme). On and off are
+  two lights on one picture, and nothing has a bulge. On an island a chip stays milk.
+- A card with a `sign` (`quicksettings/LineSign.qml`: Internet, Bluetooth) has it large on
+  the left, on or off. Off it is written, on it is engraved in the glass: `Theme.etched`, a
+  whole chip on a window, which `milk.frag` gives a matt ground, a shade at the upper edge
+  and a light behind the lower.
 - Clear glass moves instead of changing color: a switch opens from its sign
   (`quicksettings/Opening.qml`), a choice runs over (`SegmentedPill`), the
-  pane under the chosen vital and the mark of a list glide (`Glide.qml`), the end of a slider has weight (`Tide.qml`). Under it type is inked dark by the shader, pixel
+  pane under the chosen vital and the mark of a list glide (`Glide.qml`). A slider does not: held, its end is where the pointer is (`Tide.qml`). Under it type is inked dark by the shader, pixel
   by pixel, so nothing in the shell has to time that.
 - A sheet fades in and out as one, from a little in front of its place
   (`Arrival.qml`). From sheet to sheet the milk stays and only what is on it changes
