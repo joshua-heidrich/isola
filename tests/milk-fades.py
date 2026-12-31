@@ -22,9 +22,9 @@ u1i=G("glUniform1i",None,I,I); u1=G("glUniform1f",None,I,F); u2=G("glUniform2f",
 gf=G("glGenFramebuffers",None,I,V); bf=G("glBindFramebuffer",None,U,U); ft=G("glFramebufferTexture2D",None,U,U,U,U,I); vp=G("glViewport",None,I,I,I,I); da=G("glDrawArrays",None,U,I,I); rp=G("glReadPixels",None,I,I,I,I,U,U,V); err=G("glGetError",U); db=G("glDrawBuffers",None,I,V)
 VERT="""#version 300 es
 out vec2 v_texcoord;
-flat out highp float faded; flat out highp vec4 way; flat out highp vec2 caller;
+flat out highp float faded; flat out highp vec4 way;
 void main(){ vec2 p=vec2(gl_VertexID&1,gl_VertexID>>1); v_texcoord=p; gl_Position=vec4(p*2.0-1.0,0.0,1.0);
-faded=1.0; caller=vec2(0.5); way=vec4(1.0,1.0,1.0,0.0);
+faded=1.0; way=vec4(1.0,1.0,1.0,0.0);
 }"""
 def sh(kind,text):
     s=mk(kind); b=C.c_char_p(text.encode()); src(s,1,C.byref(b),None); comp(s); k=I(); iv(s,0x8B81,C.byref(k))
@@ -95,6 +95,9 @@ for n,w in WIN.items():
           f"window ({n}) fades in on pane":lambda t,w=w:[(CARD,at(w,t)),(GL,at(T(wh),t))],
           f"window ({n}) fades in on chip":lambda t,w=w:[(CARD,CH),(CARD,at(w,t)),(GL,T(wh))],
           f"type fades in on window ({n})":lambda t,w=w:[(CARD,w),(GL,at(T(wh),t))]}
+# (cleared: it only ever moves, and type on it keeps its color and starts at 0.07, PillAction.qml)
+CLEARED = ((0,0,.2593),.7714)
+NEW |= {f"{n} type fades in on cleared glass":(lambda t,q=q:[(CARD,CLEARED),(GL,at(T(q),t if t>=.07 else 0))]) for n,q in dict(white=wh,yellow=yl,red=rd).items()}
 # (a dye that rises under a label turning dark is brighter in between, by itself: about 47, on a red window 59)
 MOST = 62
 m, failed, cases = Milk(sys.argv[2]), 0, cases | NEW
@@ -116,7 +119,7 @@ def hued(h, start, span):   # as in Theme.qml: the channel between the highest a
     return tuple(0. if i == low else 1. if i == high else start + span * float(v) for i, v in enumerate(c))
 HUES = [i / 12 + .02 for i in range(12)]
 GLASS = {f"on {h:.2f}": tuple(.2593 * v for v in hued(h, .14, .32)) for h in HUES} | {f"says {h:.2f}": tuple(.2593 * v for v in hued(h, .56, .44)) for h in HUES}
-GLASS = {n: (c, .7714) for n, c in GLASS.items()} | dict(open=((.2593, 0, 0), .7714), yellow=dyed(yl), red=dyed(rd), gray=((.218, .238, .2593), .7714))
+GLASS = {n: (c, .7714) for n, c in GLASS.items()} | dict(open=((.2593, 0, 0), .7714), cleared=CLEARED, yellow=dyed(yl), red=dyed(rd), gray=((.218, .238, .2593), .7714))
 INKS = dict(white=wh, figure=(1, 0, 0), headline=(0, 1, 0)) | {f"loud {h:.2f}": hued(h, .56, .44) for h in HUES[::2]} | {f"lean {h:.2f}": hued(h, .14, .32) for h in HUES[1::4]} | dict(yellow=yl, blue=(.14, .6, 1))
 # (the glass goes out of focus under small type, which alone is up to 50, and in the light scheme calmer round every sign)
 FRINGE = (54, 60)
@@ -126,6 +129,7 @@ for light, sheet in itertools.product((0, 1), (0, 1)):
         ground = [(CARD, CH)] * under + [(CARD, g)]
         bare = m.draw(paint(*ground), light, sheet)[:TOP, :, :3].astype(float)
         for ink, q in INKS.items():
+            if n == "cleared" and (min(q) == 0): continue     # (only small type is ever on it)
             seen = m.draw(paint(*ground, (GL, T(q))), light, sheet)[:TOP, :, :3].astype(float)
             full = np.median(seen[GL[:TOP] > .999], 0)
             way = full - bare

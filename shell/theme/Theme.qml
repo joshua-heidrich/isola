@@ -126,6 +126,8 @@ Singleton {
     function says(c) { return milk ? windows ? pierced(hued(c, 0.56, 0.44, figure)) : dye(c) : c; }
     // Not tinted at all
     readonly property color open: windows ? pierced(figure) : chosen
+    // Not even glass: the milk clears, the wallpaper comes into focus as it is, and what is written there keeps its color
+    readonly property color cleared: windows ? pierced(Qt.rgba(0, 0, 1, 0.9)) : chosen
     function pierced(c) { return Qt.rgba(0.2593 * c.r, 0.2593 * c.g, 0.2593 * c.b, 0.7714); }
     // The warm light of the evening: lighter and warmer than the yellow of the status scale
     readonly property color warm: "#ffcb45"
