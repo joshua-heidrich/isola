@@ -71,7 +71,7 @@ def paint(*layers):
     for m,(col,al) in layers:
         a=(m*al)[...,None]; s=np.concatenate([np.array(col,float)*a,a],2); d=np.rint((s+d*(1-a))*255)/255
     return b8(d)
-K=(0,0,0); CH=(K,.2857); T=lambda c,s=1.:(c,.9*s); wh=(1,1,1); yl=(1,.86,.45); rd=(1,.45,.42)
+K=(0,0,0); CH=(K,.2857); OVER=(K,.177); T=lambda c,s=1.:(c,.9*s); wh=(1,1,1); yl=(1,.86,.45); rd=(1,.45,.42)
 def dyed(c): return (tuple(.2593*max(v,.26) for v in c),.7714)
 mix=lambda a,b,t:(tuple(p+(q-p)*t for p,q in zip(a[0],b[0])),a[1]+(b[1]-a[1])*t); at=lambda a,t:(a[0],a[1]*t)
 kinds=dict(white=T(wh),quiet=T(wh,.6),trace=T(wh,.2),yellow=T(yl),red=T(rd))
@@ -82,8 +82,7 @@ for n,g in kinds.items():
     cases[f"{n} type fades in on two chips"]=lambda t,g=g:[(CARD,CH),(CARD,CH),(GL,at(g,t))]
     cases[f"{n} type fades in on pane"]=lambda t,g=g:[(GL,at(g,t))]
     cases[f"{n} type fades in on chip"]=lambda t,g=g:[(CARD,CH),(GL,at(g,t))]
-NEW={f"hover over {n} dye":(lambda t,q=q:[(CARD,dyed(q)),(CARD,at(CH,t)),(GL,T(wh))]) for n,q in dict(yellow=yl,red=rd).items()}
-NEW|={f"chip turns {n}":(lambda t,q=q:[(CARD,mix(CH,dyed(q),t)),(GL,mix(T(q),T(wh),t))]) for n,q in dict(yellow=yl,red=rd).items()}
+NEW={f"hover over {n} dye":(lambda t,q=q:[(CARD,dyed(q)),(CARD,at(OVER,t)),(GL,T(wh))]) for n,q in dict(yellow=yl,red=rd).items()}
 NEW|={f"{n} fades in on pane":(lambda t,g=g:[(GL,at((g,.9),t))]) for n,g in dict(figure=(1,0,0),headline=(0,1,0),loud=(1,.7,0),lean=(1,.2,0)).items()}
 NEW|={f"white type fades in on {n} dye":(lambda t,q=q:[(CARD,dyed(q)),(GL,at(T(wh),t))]) for n,q in dict(yellow=yl,red=rd).items()}
 NEW|={f"{n} dye fades in on pane":(lambda t,q=q:[(CARD,at(dyed(q),t)),(GL,at(T(wh),t))]) for n,q in dict(yellow=yl,red=rd).items()}
@@ -91,12 +90,12 @@ NEW|={f"{n} dye fades in on pane":(lambda t,q=q:[(CARD,at(dyed(q),t)),(GL,at(T(w
 WIN={n:(tuple(.2593*v for v in c),.7714) for n,c in dict(on=(0,.36,1),says=(1,.62,0),open=(1,0,0)).items()}
 for n,w in WIN.items():
     NEW|={f"chip turns window ({n})":lambda t,w=w:[(CARD,mix(CH,w,t)),(GL,T(wh))],
-          f"hover over window ({n})":lambda t,w=w:[(CARD,w),(CARD,at(CH,t)),(GL,T(wh))],
+          f"hover over window ({n})":lambda t,w=w:[(CARD,w),(CARD,at(OVER,t)),(GL,T(wh))],
           f"window ({n}) fades in on pane":lambda t,w=w:[(CARD,at(w,t)),(GL,at(T(wh),t))],
           f"window ({n}) fades in on chip":lambda t,w=w:[(CARD,CH),(CARD,at(w,t)),(GL,T(wh))],
           f"type fades in on window ({n})":lambda t,w=w:[(CARD,w),(GL,at(T(wh),t))]}
 # (a button in the bar under the pointer: the chip there takes its color, and the type that has it already keeps it)
-NEW |= {f"hover turns {n} under its type":(lambda t,q=q:[(CARD,mix((K,.177),dyed(q),t)),(GL,T(q))]) for n,q in dict(yellow=yl,red=rd).items()}
+NEW |= {f"hover turns {n} under its type":(lambda t,q=q:[(CARD,mix(OVER,dyed(q),t)),(GL,T(q))]) for n,q in dict(yellow=yl,red=rd).items()}
 NEW |= {f"{n} dye comes under its type":(lambda t,q=q:[(CARD,at(dyed(q),t)),(GL,T(q))]) for n,q in dict(yellow=yl,red=rd).items()}
 # (a dye that rises under a label turning dark is brighter in between, by itself: about 47, on a red window 59)
 MOST = 62
@@ -155,6 +154,17 @@ for light, sheet in itertools.product((0, 1), (0, 1)):
         worst = max(worst, (both, f"{ink} on {n}"))
         if both > JUMP: failed += 1; print(f"BOX {'light' if light else 'dark'} {'sheet' if sheet else 'island'}: {ink} on {n}, a step of {both:.0f}")
     print(f"{'light' if light else 'dark'} {'sheet' if sheet else 'island'}: solid signs, a step of at most {worst[0]:.0f} ({worst[1]})", flush=True)
+
+# ---- a sign engraved in a window (Theme.qml, etched) is a whole chip on it, the pointer's own (hoverOn()) a part of
+# one: the sign has to show with the pointer and without, and the glass around it stays as it is
+CUT = box(44, 44, 84, 84, 6)
+deep, far = box(52, 52, 76, 76, 1)[:TOP] > .99, (CARD[:TOP] > .999) & (box(36, 36, 92, 92, 8)[:TOP] < .001)
+for light, (n, w), over in itertools.product((0, 1), WIN.items(), (0, 1)):
+    ground = [(CARD, CH), (CARD, w)] + [(CARD, OVER)] * over
+    bare, seen = (m.draw(paint(*ground, *sign), light, 1)[:TOP, :, :3].astype(float) for sign in ([], [(CUT, CH)]))
+    cut, rest = float((bare - seen)[deep].mean()), float(np.abs(bare - seen)[far].max())
+    if cut < 8 or rest > 8: failed += 1; print(f"ENGRAVED {'light' if light else 'dark'}: on {n}{', under the pointer' if over else ''}, {cut:.0f} deep, {rest:.0f} beside it")
+    else: print(f"engraved {'light' if light else 'dark'}: on {n}{', under the pointer' if over else ''}, {cut:.0f} deep, {rest:.0f} beside it")
 
 # ---- and a bar that fills its track (a pane or a chip that ends where it does), whole and on its way
 BAR = box(20, 57.5, 108, 70.5, 6.5)

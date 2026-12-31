@@ -488,7 +488,14 @@ void main() {
 #else
 
 // Clear glass: the wallpaper behind it, and only that. `q`: its code, `above`: how close its upper edge is
-vec3 through(vec3 q, float low, vec2 at, float above) {
+// A sign engraved in a window (Theme.qml, etched): a whole chip on the dye, where the pointer's own is only a part
+// of one. 0..1
+float etched(vec4 d) {
+    float m = peak(d.rgb);
+    return m > 0.10 && m < 0.21 && least3(d.rgb) < 0.012 && dyeable(d) ? clamp((bareDye(m, 1.0 - d.a).y - 0.66) / 0.30, 0.0, 1.0) : 0.0;
+}
+
+vec3 through(vec3 q, float low, vec2 at, float above, float etch) {
     float mid = q.r + q.g + q.b - 1.0 - low;
     bool  untinted = mid < 0.10;
     // it has a thickness: toward its edge it bends what is behind
@@ -502,7 +509,8 @@ vec3 through(vec3 q, float low, vec2 at, float above) {
     to = frame - 1.0 - abs(frame - 1.0 - to);
     // Under type the picture goes out of focus, the closer the more: nothing there is as small as a letter
     // (a large sign needs none of it, and a halo is all it would do there)
-    float frost = FROST * smoothstep(0.0, 0.13, type.r - type.a);
+    // (and what is engraved is ground: matt)
+    float frost = max(FROST * smoothstep(0.0, 0.13, type.r - type.a), 0.62 * etch);
     float lod   = mix(0.8, 5.6, frost);
     vec2  wide  = vec2(0.45, 0.2) * exp2(lod) / frame, uv = to / frame;
     vec3  seen  = lod < 1.0 ? min(decode(textureLod(wallTex, uv, lod).rgb), 1.0) : vec3(0.0);
@@ -743,7 +751,8 @@ void main() {
     // On dyed milk, painted in the color of that, it is a hole, in both schemes: the wallpaper itself. (That dye has
     // 0.26 in its lowest channel at least, Theme.qml, dye(). On a window type is white, and there the pixel comes from
     // a channel that is 0. Where the dye cannot be seen, in the middle of a sign, the sign alone says it)
-    float alike = smoothstep(0.97, 0.90, own) * smoothstep(0.12, 0.20, own);
+    if (sure) own = pale;       // (the type without the dye below it)
+    float alike = smoothstep(0.97, 0.90, own) * smoothstep(0.15, 0.22, own);
     if (sure) alike *= smoothstep(0.16, 0.22, least3(stained) / max(peak(stained), 1e-4));
     float hole = onDye * alike;
     dye = mix(dye, vec3(1.0), max(max(large, line * (1.0 - lean)), onDye));
@@ -797,7 +806,23 @@ void main() {
             }
             vec3  q = stained / max(peak(stained), 1e-4);
             float low = min(q.r, min(q.g, q.b)), window = smoothstep(0.105, 0.060, low);
-            if (window > 0.0) made = mix(made, mix(milk, through(q, low, at, above), smoothstep(0.0, 1.0, c.dyed)), window);
+            if (window > 0.0) {
+                float etch = etched(d);
+                vec3  seen = through(q, low, at, above, etch);
+                // It is cut into the glass: the upper edge throws its shade into it, the lower one catches the
+                // light, and so does the rim behind that. (From above, wherever the wallpaper is bright: lit from
+                // below it would stand out instead)
+                if (window > 0.99 && c.dyed > 0.5) {
+                    vec2  sun = vec2(-0.45, -0.89) * scale / frame;
+                    float near = 0.0;
+                    for (int i = 0; i < 5; i++) near += 0.2 * etched(painted(uv + sun * (0.7 + 1.1 * float(i))));
+                    float away = etched(painted(uv - sun * 0.9)), rim = etched(painted(uv + sun * 0.9));
+                    seen *= 1.0 - etch * (mix(0.17, 0.13, light) + 0.34 * (1.0 - near));
+                    seen  = mix(seen, vec3(1.0), 0.34 * etch * (1.0 - away) + 0.42 * (1.0 - etch) * rim);
+                }
+                made = mix(made, mix(milk, seen, smoothstep(0.0, 1.0, c.dyed)), window);
+                lit *= 1.0 - etch;
+            }
             milk = mix(made, vec3(1.0), c.dyed * (0.05 * lit + 0.24 * lit * glow + 0.05 * glow));
         }
 

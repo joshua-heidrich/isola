@@ -79,6 +79,7 @@ ModalSheet {
         readonly property bool here: sheet.at === leads
         chosen: here
         grouped: true
+        listed: !sheet.front
         onClicked: sheet.panel.page = leads
     }
 

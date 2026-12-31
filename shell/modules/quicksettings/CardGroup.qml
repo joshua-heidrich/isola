@@ -20,8 +20,11 @@ Plate {
         Hairline {
             required property int index
             readonly property Item over: col.children[index]
-            visible: !group.bare
-            x: 72
+            readonly property Item under: col.children[index + 1]
+            readonly property bool both: (over?.open ?? false) && (under?.open ?? false)
+            // (where clear glass begins there is an edge already)
+            visible: !group.bare && (over?.open ?? false) === (under?.open ?? false)
+            x: both ? 20 : 72
             y: over ? over.y + over.height : 0
             width: group.width - x - 14
         }

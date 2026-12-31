@@ -219,6 +219,8 @@ Singleton {
     readonly property color fill: milk ? window(ownAccent) : liquid ? veil(solidAccent, 0) : solidAccent
     readonly property color dangerFill: milk ? says(levelStops[3][1]) : liquid ? veil(solidDanger, 0) : solidDanger
     readonly property color idle: clearType ? textDim : solidText       // a switch that is off
+    // A sign engraved in clear glass: milk.frag gives it its depth
+    readonly property color etched: milk ? chip : Qt.rgba(0, 0, 0, 0)
     readonly property color accentFg: milk ? onDye : liquid ? accent : solidAccentFg
     readonly property color dangerFg: milk ? onDye : liquid ? danger : solidDangerFg
 
