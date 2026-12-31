@@ -167,7 +167,7 @@ Scope {
                     onKeyPressed: ev => {
                         if (ev.key === Qt.Key_Escape) {
                             if (sc.query !== "") search.clear();
-                            else sc.close();
+                            else sc.dismissed();
                             ev.accepted = true;
                         } else if (sc.drawn) map.press(ev.key);
                     }

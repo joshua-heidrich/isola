@@ -41,6 +41,14 @@ ColumnLayout {
         HoverGlow { active: !row.grouped; reach: 190 }
         HoverField { visible: row.grouped; active: row.grouped && area.containsMouse; anchors.margins: 5; radius: Theme.slab(20) - 5 }
 
+        // Below the action disc: the rest of the row opens the sheet
+        MouseArea {
+            id: area
+            anchors.fill: parent
+            hoverEnabled: true
+            onClicked: row.opened()
+        }
+
         RowLayout {
             anchors.fill: parent
             anchors.leftMargin: row.grouped ? 10 : 14      // (in a group its ring stands above the sign of the next row)
@@ -179,15 +187,6 @@ ColumnLayout {
                     onClicked: row.upd.act()
                 }
             }
-        }
-
-        // Below the action disc in z-order: the rest of the row opens the sheet
-        MouseArea {
-            id: area
-            z: -1
-            anchors.fill: parent
-            hoverEnabled: true
-            onClicked: row.opened()
         }
     }
 }

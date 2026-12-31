@@ -75,11 +75,12 @@ ShellRoot {
     // as it was; the same after a key or from the bar goes back to the desk
     property var trail: []
     function lead(ask) {
-        const here = quickSettings.shown && quickSettings.sheet ? { sheet: quickSettings, page: quickSettings.page }
+        // (`shown` holds on until it has run out)
+        const here = quickSettings.expanded && quickSettings.sheet ? { sheet: quickSettings, page: quickSettings.page }
             : softwareUpdate.shown ? { sheet: softwareUpdate } : null, before = trail;
         ask();
         // (what is still there below needs no way back)
-        trail = Theme.milk && here && !here.sheet.shown ? [...before, here] : before;
+        trail = Theme.milk && here && !(here.sheet.expanded ?? here.sheet.shown) ? [...before, here] : before;
     }
     function goBack(p) {
         const rest = trail.slice(0, -1), last = trail[trail.length - 1];

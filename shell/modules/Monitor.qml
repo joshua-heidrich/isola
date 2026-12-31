@@ -428,7 +428,7 @@ Scope {
                                 if (ev.key === Qt.Key_Escape) {
                                     if (mon.armedPid !== -1) mon.armedPid = -1;
                                     else if (mon.query !== "") search.clear();
-                                    else mon.close();
+                                    else mon.dismissed();
                                     ev.accepted = true;
                                 } else if (ev.key === Qt.Key_Down) { mon.moveSelection(1); ev.accepted = true; }
                                 else if (ev.key === Qt.Key_Up) { mon.moveSelection(-1); ev.accepted = true; }
