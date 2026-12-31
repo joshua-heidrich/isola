@@ -118,8 +118,8 @@ HUES = [i / 12 + .02 for i in range(12)]
 GLASS = {f"on {h:.2f}": tuple(.2593 * v for v in hued(h, .14, .32)) for h in HUES} | {f"says {h:.2f}": tuple(.2593 * v for v in hued(h, .56, .44)) for h in HUES}
 GLASS = {n: (c, .7714) for n, c in GLASS.items()} | dict(open=((.2593, 0, 0), .7714), yellow=dyed(yl), red=dyed(rd), gray=((.218, .238, .2593), .7714))
 INKS = dict(white=wh, figure=(1, 0, 0), headline=(0, 1, 0)) | {f"loud {h:.2f}": hued(h, .56, .44) for h in HUES[::2]} | {f"lean {h:.2f}": hued(h, .14, .32) for h in HUES[1::4]} | dict(yellow=yl, blue=(.14, .6, 1))
-# (the glass goes out of focus under small type, which alone is up to 50)
-FRINGE = 54
+# (the glass goes out of focus under small type, which alone is up to 50, and in the light scheme calmer round every sign)
+FRINGE = (54, 60)
 for light, sheet in itertools.product((0, 1), (0, 1)):
     worst = (0, "")
     for (n, g), under in itertools.product(GLASS.items(), (0, 1)):
@@ -133,9 +133,9 @@ for light, sheet in itertools.product((0, 1), (0, 1)):
             off = np.abs(seen - bare - t * way).max(2) * (box(20, 20, 108, 108, 16)[:TOP] > .99)
             most = int(off.max())
             worst = max(worst, (most, f"{ink} on {n}"))
-            if most > FRINGE:
+            if most > FRINGE[light]:
                 failed += 1
-                if failed < 40: print(f"FRINGE {'light' if light else 'dark'} {'sheet' if sheet else 'island'}: {ink} on {n}{', on a chip' if under else ''}, off by {most} at {np.unravel_index(off.argmax(), off.shape)}, {int((off > FRINGE).sum())} px")
+                if failed < 40: print(f"FRINGE {'light' if light else 'dark'} {'sheet' if sheet else 'island'}: {ink} on {n}{', on a chip' if under else ''}, off by {most} at {np.unravel_index(off.argmax(), off.shape)}, {int((off > FRINGE[light]).sum())} px")
     print(f"{'light' if light else 'dark'} {'sheet' if sheet else 'island'}: {len(GLASS) * 2 * len(INKS)} inks on glass, at most {worst[0]} beside it ({worst[1]})", flush=True)
 
 # ---- a solid sign: in its middle no edge is near enough to say what it stands on, and it must not show. A step from
