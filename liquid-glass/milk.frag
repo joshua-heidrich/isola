@@ -848,7 +848,9 @@ void main() {
             if (line > 0.0) {
                 // One slow run along the line, from the one color of the picture in the figures to
                 // the other, and a little from top to bottom. Never an edge inside a letter
-                vec2  off  = -texture(middleTex, v_texcoord).rg / scale;
+                vec3  mid  = texture(middleTex, v_texcoord).xyz;
+                vec2  off  = -mid.xy / scale;
+                little = smoothstep(1.6, 2.2, 58.0 * scale / max(mid.z, 1.0));
                 float run  = smoothstep(-0.50, 0.50, off.x / (abs(off.x) + 170.0)), fall = clamp(off.y / 24.0, -1.0, 1.0);
                 vec3  one  = texelFetch(lightTex, ivec2(3, 0), 0).rgb, two = texelFetch(lightTex, ivec2(4, 0), 0).rgb;
                 // (a little further apart than they are, the way is short)
@@ -902,7 +904,7 @@ void main() {
             // the straight way from the one to the other: type that fades comes by here, and pulled
             // toward white instead a yellow sign would flash white half way
             float full = smoothstep(0.45, 0.95, most), dim = mix(mix(0.45, 1.0, full), 1.0, full);
-            float ratio = mix(mix(4.7, 3.9, dyed * light), mix(3.2, mix(1.8, 4.7, light * little), loud), max(max(large, line), loud));
+            float ratio = mix(4.7, mix(mix(3.2, 1.8, loud), 4.7, light * little), max(max(large, line), loud));
             float dark = (1.0 - light) * smoothstep(0.0, 0.45, c.dyed);    // (on its way to dark ink it must not turn white first)
             ink = mix(stand(ink, on, mix(ratio, 1.0, dark)), ink, inked);
             ratio = mix(ratio * mix(clamp(most * 2.2, 0.3, 1.0), 1.0, smoothstep(0.42, 0.60, most)), 1.0, dark);

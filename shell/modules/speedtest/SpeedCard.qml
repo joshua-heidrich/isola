@@ -91,7 +91,7 @@ Plate {
                 BigText {
                     Layout.alignment: Qt.AlignHCenter
                     text: card.live || card.measured ? card.speed(card.shown) : "–"
-                    color: Theme.figure
+                    color: Theme.milk && !card.live && !card.measured ? Theme.textDim : Theme.figure
                     font.pixelSize: Theme.clearType ? 96 : 72
                 }
                 Eyebrow { Layout.alignment: Qt.AlignHCenter; text: "MBIT/S"; accent: card.live }
