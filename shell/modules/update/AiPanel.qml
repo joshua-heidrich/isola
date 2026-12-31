@@ -120,7 +120,7 @@ Item {
                             readonly property bool usable: modelData.installed
                             Layout.fillWidth: true
                             implicitHeight: cardCol.implicitHeight + 44
-                            radius: Theme.corner(22)
+                            radius: Theme.slab(22)
                             color: panel.cardBg
                             border { width: 2; color: on ? Theme.accent : "transparent" }
                             Behavior on border.color { ColorAnimation { duration: Theme.animBase; easing.type: Easing.OutCubic } }
@@ -218,7 +218,7 @@ Item {
                 Plate {
                     Layout.fillWidth: true
                     implicitHeight: scanCol.implicitHeight + 48
-                    radius: Theme.corner(22)
+                    radius: Theme.slab(22)
                     color: panel.cardBg
                     ColumnLayout {
                         id: scanCol

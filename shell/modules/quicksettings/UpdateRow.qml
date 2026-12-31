@@ -26,7 +26,7 @@ ColumnLayout {
     Plate {
         Layout.fillWidth: true
         implicitHeight: Theme.milk ? 76 : 80
-        radius: Theme.cardRadius
+        radius: Theme.slab(20)
         color: Theme.card
         Behavior on color { ColorAnimation { duration: Theme.animFast; easing.type: Easing.OutCubic } }
         scale: area.pressed ? 0.98 : 1
@@ -53,7 +53,7 @@ ColumnLayout {
                     anchors.centerIn: parent
                     width: 46
                     height: 46
-                    radius: Theme.corner(23)
+                    radius: Theme.slab(23)
                     color: Theme.milk ? "transparent" : row.upd.fillTone
                     opacity: row.upd.fillActive ? 1 : 0
                     scale: row.upd.fillActive ? 1 : 0.8

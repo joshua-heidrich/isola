@@ -31,7 +31,7 @@ Plate {
     Layout.fillWidth: true
     Layout.fillHeight: true
     Layout.preferredWidth: 1
-    radius: Theme.corner(24)
+    radius: Theme.slab(24)
     emblem: Theme.skin.glyphic ? "󰓅" : ""; emblemLit: live ? 0.5 : 0
     color: Theme.veil(Theme.text, live ? 0.09 : 0.05)
     Behavior on color { ColorAnimation { duration: Theme.animSheet; easing.type: Easing.OutCubic } }

@@ -20,7 +20,7 @@ Plate {
     Layout.fillWidth: true
     Layout.preferredWidth: 1
     implicitHeight: Theme.liquid ? 88 : Theme.milk ? 84 : 74
-    radius: Theme.cardRadius
+    radius: Theme.slab(20)
     color: on && !Theme.milk ? tone : Theme.card
     Opening { id: opening; on: tile.on; color: tile.tone; from: 0.40 * tile.height }
     // (milk: written in full as long as there is clear glass below it, and only then paler again)

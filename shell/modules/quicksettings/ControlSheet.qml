@@ -336,7 +336,7 @@ ModalSheet {
                         Plate {
                             width: parent.width
                             height: 84
-                            radius: Theme.corner(16)
+                            radius: Theme.slab(16)
                             color: Theme.card
                             HoverGlow { reach: 90 }
                             Text {

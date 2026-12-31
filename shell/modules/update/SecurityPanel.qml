@@ -62,7 +62,7 @@ Item {
                 Layout.fillWidth: true
                 visible: panel.auditor.running
                 implicitHeight: scanCol.implicitHeight + 40
-                radius: Theme.corner(18)
+                radius: Theme.slab(18)
                 color: panel.cardBg
                 ColumnLayout {
                     id: scanCol
@@ -133,7 +133,7 @@ Item {
                 Layout.fillWidth: true
                 implicitHeight: cardCol.implicitHeight + 32
                 Behavior on implicitHeight { NumberAnimation { duration: Theme.animBase; easing.type: Easing.OutCubic } }
-                radius: Theme.corner(18)
+                radius: Theme.slab(18)
                 clip: true
                 color: panel.cardBg
                 HoverCard { reach: 260 }
@@ -174,7 +174,7 @@ Item {
                         spacing: 16
                         Plate {
                             implicitWidth: 58; implicitHeight: 34
-                            radius: Theme.corner(10)
+                            radius: Theme.slab(10)
                             color: card.modelData.score >= 9 || card.exploited ? Theme.dangerFill
                                 : card.severe ? Theme.liquid ? Theme.fill : Theme.milk ? Theme.says(Qt.color("#f0b35c")) : "#f0b35c"
                                 : Theme.veil(Theme.text, 0.10)
@@ -335,7 +335,7 @@ Item {
                         required property var modelData
                         Layout.fillWidth: true
                         implicitHeight: findingRow.implicitHeight + 30
-                        radius: Theme.corner(18)
+                        radius: Theme.slab(18)
                         color: panel.cardBg
                         RowLayout {
                             id: findingRow

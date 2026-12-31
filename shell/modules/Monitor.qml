@@ -238,7 +238,7 @@ Scope {
                     Plate {
                         visible: Theme.milk
                         anchors { fill: parent; leftMargin: win.panelX; topMargin: win.headH }
-                        radius: Theme.corner(26)
+                        radius: Theme.slab(26)
                         color: Theme.card
                     }
                     TabPanel {

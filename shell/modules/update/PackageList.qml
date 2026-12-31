@@ -207,7 +207,7 @@ Item {
                         required property var modelData
                         Layout.fillWidth: true
                         implicitHeight: 128
-                        radius: Theme.corner(22)
+                        radius: Theme.slab(22)
                         color: list.cardBg
                         ColumnLayout {
                             anchors { left: parent.left; right: parent.right; verticalCenter: parent.verticalCenter }

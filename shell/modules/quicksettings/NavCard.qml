@@ -22,7 +22,7 @@ Plate {
 
     Layout.fillWidth: true
     implicitHeight: Theme.liquid ? 88 : Theme.milk ? 76 : 74
-    radius: Theme.cardRadius
+    radius: Theme.slab(20)
     color: chosen && !Theme.milk ? Theme.fill : Theme.card
     Opening { on: card.chosen; color: Theme.fill; across: 14 + head.width / 2 }
     Behavior on color { ColorAnimation { duration: Theme.animBase; easing.type: Easing.OutCubic } }

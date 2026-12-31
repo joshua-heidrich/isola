@@ -15,13 +15,13 @@ Plate {
     readonly property int minutes: Math.max(0, Math.floor((now - (job.started || now)) / 60))
 
     implicitHeight: 64
-    radius: Theme.corner(24)
+    radius: Theme.slab(24)
     clip: true
 
     // The part that is done, when the job knows it
     Rectangle {
         height: parent.height
-        radius: Theme.corner(24)
+        radius: Theme.slab(24)
         width: row.job.total > 0 ? Math.max(48, parent.width * row.job.done / row.job.total) : 0
         color: Theme.veil(Theme.accent, 0.14)
         Behavior on width { NumberAnimation { duration: 700; easing.type: Easing.OutCubic } }

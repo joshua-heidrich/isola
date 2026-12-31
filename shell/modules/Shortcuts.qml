@@ -247,7 +247,7 @@ Scope {
                                     required property var modelData
                                     Layout.fillWidth: true
                                     implicitHeight: cardCol.implicitHeight + (Theme.milk ? 32 : 40)
-                                    radius: Theme.corner(22)
+                                    radius: Theme.slab(22)
                                     color: win.cardBg
 
                                     ColumnLayout {
@@ -273,7 +273,7 @@ Scope {
                                                 Layout.fillWidth: true
                                                 implicitHeight: Theme.milk ? 36 : Math.max(40, combosRow.implicitHeight + 8)
 
-                                                HoverField { anchors.leftMargin: -10; anchors.rightMargin: -10; radius: Theme.corner(12) }
+                                                HoverField { anchors.leftMargin: -10; anchors.rightMargin: -10; radius: Theme.slab(12) }
 
                                                 RowLayout {
                                                     anchors.fill: parent

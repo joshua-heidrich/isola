@@ -51,9 +51,11 @@ Item {
         const edge = hx < o.x ? at.x - width / 2 : at.x + width / 2;
         return 80 + f.late + 270 * Math.max(0, Math.min(1, (edge - o.x) / ((hx - o.x) || 1)));
     }
-    // Its place is known one turn later
-    onWantedChanged: if (wanted) Qt.callLater(play); else { come.stop(); leave.start(); }
-    Component.onCompleted: if (wanted) Qt.callLater(play)
+    // Its place is known one turn later. (A timer goes with it. What callLater() was given still comes when
+    // it has been taken apart, and finds no functions any more)
+    Timer { id: soon; interval: 0; onTriggered: rise.play() }
+    onWantedChanged: if (wanted) soon.restart(); else { soon.stop(); come.stop(); leave.start(); }
+    Component.onCompleted: if (wanted) soon.restart()
 
     SequentialAnimation {
         id: come

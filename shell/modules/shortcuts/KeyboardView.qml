@@ -29,7 +29,7 @@ Item {
             y: modelData.y * (view.keyH + view.gap)
             width: modelData.w * view.pitch - view.gap
             height: modelData.h * (view.keyH + view.gap) - view.gap
-            radius: Theme.corner(18)
+            radius: Theme.slab(18)
             color: held ? Theme.fill : entry !== null || mod ? Theme.card : Qt.rgba(0, 0, 0, 0)
             Behavior on color { ColorAnimation { duration: Theme.animBase; easing.type: Easing.OutCubic } }
             scale: area.pressed ? 0.95 : 1
@@ -78,7 +78,7 @@ Item {
                 height: 40
                 Plate {
                     width: cap.implicitWidth + 24; height: 40
-                    radius: Theme.corner(12)
+                    radius: Theme.slab(12)
                     color: Theme.card
                     Text {
                         id: cap

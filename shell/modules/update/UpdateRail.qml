@@ -24,7 +24,7 @@ Plate {
     onAskingChanged: if (asking) takeFocus()
     function takeFocus() { input.takeFocus(); }
 
-    radius: Theme.corner(24)
+    radius: Theme.slab(24)
 
     // The steps have the place while a run is on, or waits to be continued
     readonly property bool processing: backend.busy || backend.mode === "paused"
@@ -168,7 +168,7 @@ Plate {
                             id: dot
                             implicitWidth: 26
                             implicitHeight: 26
-                            radius: Theme.corner(13)
+                            radius: Theme.slab(13)
                             color: stepRow.active ? rail.backend.tone : stepRow.done ? Theme.accent
                                 : Theme.trace(Theme.text, 0.10)
                             Behavior on color { ColorAnimation { duration: Theme.animSheet; easing.type: Easing.OutCubic } }

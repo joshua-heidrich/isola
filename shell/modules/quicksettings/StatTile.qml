@@ -26,7 +26,7 @@ Plate {
     Layout.fillWidth: true
     Layout.preferredWidth: 1
     implicitHeight: 84
-    radius: Theme.cardRadius
+    radius: Theme.slab(20)
     color: Theme.card
     scale: area.pressed ? 0.94 : 1
     Behavior on scale { Spring { kind: "press" } }

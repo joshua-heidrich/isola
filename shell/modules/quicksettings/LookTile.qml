@@ -46,7 +46,7 @@ Item {
         id: thumb
         width: parent.width
         height: 84
-        radius: Theme.corner(16)
+        radius: Theme.slab(16)
         source: lt.wall
 
         component Capsule: MaterialPane { wall: lt.wall; y: 9; height: 10; radius: 5 }

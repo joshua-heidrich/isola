@@ -649,7 +649,7 @@ Scope {
                         // Live log; follows the end until one scrolls up
                         Plate {
                             anchors.fill: parent
-                            radius: Theme.corner(24)
+                            radius: Theme.slab(24)
                             color: win.cardBg
                             opacity: upd.logOpen ? 1 : 0
                             visible: opacity > 0

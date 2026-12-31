@@ -26,7 +26,7 @@ Item {
     property real alarm: 0              // how bad it is, as in Theme.level()
     // Clear of the panel's edge, as far as the tiles are from each other
     property real gutter: 12
-    property real radius: Theme.corner(26)
+    property real radius: Theme.slab(26)
     signal clicked()
 
     Layout.fillWidth: true

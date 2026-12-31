@@ -36,7 +36,7 @@ Plate {
     }
 
     implicitHeight: col.implicitHeight + 40
-    radius: Theme.corner(20)
+    radius: Theme.slab(20)
     color: Theme.veil(Theme.text, 0.05)
     emblem: Theme.skin.glyphic ? "󰒃" : ""
     HoverCard {}

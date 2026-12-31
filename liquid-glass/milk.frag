@@ -57,6 +57,11 @@ const float SHRINK = 3.0;       // digits and signs show the best part of the wa
 const float FROST = 0.85;       // how calm the picture is under type
 const float BENDS = 9.0;        // how far glass bends it at its edge, logical px
 
+// ---- the panes on a sheet, the numbers to turn (their corners: Theme.qml, slab()) ----
+// Many of them lie side by side, so they are flat: no light of their own inside, no bulge
+const float SLAB = 1.0;                             // how much lighter than the sheet: 1 is a chip on an island
+const float SLAB_ROUND = 0.05, SLAB_TOP = 0.30;     // their hairline: all round, and where it faces up
+
 vec3 decode(vec3 c) { return white > 0.0 ? pow(max(c, 0.0) / white, vec3(1.0 / 2.2)) : c; }
 vec3 encode(vec3 c) { return white > 0.0 ? pow(max(c, 0.0), vec3(2.2)) * white : c; }
 
@@ -309,11 +314,12 @@ void main() {
     float lit = clamp(ym + (y - ym) * 1.35, 0.0, 1.0);
     own = mix(own, (mean - ym) * y / ym, 0.75 * (1.0 - 0.7 * to) * smoothstep(0.30, 0.06, (peak(own) + peak(-own)) / max(y, 0.05)));
     vec3  milk;
+    float slab = chip * mix(1.0, SLAB, sheet);
     if (light > 0.5) {
-        float tone = mix(0.77 + 0.17 * lit, 0.955, 0.70 * chip);
-        milk = tone + own * mix(0.56, 0.36, chip);
+        float tone = mix(0.77 + 0.17 * lit, 0.955, 0.70 * slab);
+        milk = tone + own * mix(0.56, 0.36, slab);
     } else {
-        float tone = 0.150 + 0.290 * pow(lit, 0.85) + 0.066 * chip;
+        float tone = 0.150 + 0.290 * pow(lit, 0.85) + 0.066 * slab;
         milk = tone + own * min(1.08 * tone / max(y, 0.06), 1.45);
     }
     // It has a body: where it ends, the light of the wallpaper comes in from the side
@@ -747,13 +753,12 @@ void main() {
         float above = 0.0;
         // (none far inside)
         vec2  rise = vec2(0.0, 3.8 * scale / sizePx.y);
-        if (max(c.chip, c.dyed) > 0.0 && (sheet > 0.5 || c.dyed > 0.0) && min(texture(farTex, v_texcoord).b, texture(filmTex, v_texcoord - 7.0 * rise).b) < 0.998) {
+        if (c.dyed > 0.0 && min(texture(farTex, v_texcoord).b, texture(filmTex, v_texcoord - 7.0 * rise).b) < 0.998) {
             for (int i = 1; i < 8; i++) {
                 vec4 o = texture(filmTex, v_texcoord - float(i) * rise);
                 above += 0.143 * (1.0 - min(o.b + 1.2 * o.r, 1.0) / clamp(film.b + 1.2 * film.r, 0.2, 1.0));    // (type is no edge)
             }
             above = clamp(above, 0.0, 1.0) * max(c.chip, c.dyed);
-            milk += above * mix(0.050, 0.030, light) * sheet;
         }
         float glow = beam(px);
         milk = beamed(milk, glow * max(c.chip - min(two, 1.0), 0.0));
@@ -803,7 +808,8 @@ void main() {
             if (sheet > 0.5) sun = vec2(-0.25, -0.95);
             float lit  = 0.5 + 0.5 * dot(slope / max(length(slope), 1e-3), sun) * mix(0.45, 1.0, source.z);
             float lit2 = 0.5 + 0.5 * dot(slopeChip / max(length(slopeChip), 1e-3), sun) * mix(0.45, 1.0, source.z);
-            float line = c.pane * (1.0 - low) * mix(0.10, 0.62, lit * lit) + chip * c.pane * (1.0 - lowChip) * low * mix(0.05, mix(0.30, 0.55, c.dyed), lit2 * lit2);
+            float slabs = sheet * (1.0 - c.dyed);
+            float line = c.pane * (1.0 - low) * mix(0.10, 0.62, lit * lit) + chip * c.pane * (1.0 - lowChip) * low * mix(mix(0.05, SLAB_ROUND, slabs), mix(mix(0.30, SLAB_TOP, slabs), 0.55, c.dyed), lit2 * lit2 * mix(1.0, lit2 * lit2, slabs));
             vec3  ray  = mix(vec3(1.0), pure(mean + 0.02), 0.22 * (1.0 - light));
             line = min(line * (1.0 + 1.6 * glow), 0.95);
             milk = mix(milk, ray, line * (1.0 - c.type) * mix(0.85, 1.0, light));
