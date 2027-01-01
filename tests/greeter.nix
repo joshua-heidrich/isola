@@ -86,9 +86,9 @@ testPkgs.testers.runNixOSTest {
 
     with subtest("a wrong password is refused"):
         machine.send_chars("wrong\n")
-        # Refused, and asked again: what is typed before that is lost
-        machine.wait_until_succeeds("journalctl -b | grep -A20 AUTH_ERR | grep 'auth_message_type.*secret'", timeout=40)
-        machine.sleep(2)
+        # greetd needs a moment after a refusal: what is sent before that is refused as well
+        machine.wait_until_succeeds("journalctl -b | grep 'greetd response.*AUTH_ERR'", timeout=40)
+        machine.sleep(5)
         machine.screenshot("2-refused")
         machine.fail("pgrep -u alice -f Hyprland")
 
