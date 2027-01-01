@@ -15,8 +15,8 @@ precision highp float;
 //   pane    black, alpha 0.30                       only ever over nothing
 //   chip    black, alpha 0.2857                     color 0. As many on each other as you like
 //   dye     alpha 0.7714, brightest channel 0.20    a colored chip
-//           with a channel that is 0 it is a window: clear, tinted glass, and in it the wallpaper
-//           in its real place. The channel between the two says the hue, and whether it is lightly
+//           with a channel that is 0 it is a tinted window onto the wallpaper, blurred on islands
+//           and sharp on sheets. The channel between the two says the hue, and whether it is lightly
 //           tinted (what is on) or strongly (a color that means something). Two channels 0: untinted.
 //           Without one it is dyed milk, and the type on it is what one sees the wallpaper through
 //   type    alpha 0.90, brightest channel the same  white or its dye; less for quiet type
@@ -471,9 +471,9 @@ float seenThrough(vec2 at, out vec3 seen, out float y, out vec2 slope) {
     vec2  to = abs(at + slope * BENDS * scale);
     to = frame - 1.0 - abs(frame - 1.0 - to);
     vec2 uv = to / frame;
-    seen = wallpaper(uv);
-    // A broad luminance reference for contrast, never blended into the picture.
+    // On islands the soft contrast reference is also the entire background of a selected control.
     vec3 far = min(decode(even4(wallTex, uv, 4.0).rgb), 1.0);
+    seen = sheet > 0.5 ? wallpaper(uv) : far;
     vec4  best  = texelFetch(lightTex, ivec2(2, 0), 0);
     y = dot(seen, LUMA);
     // All its tones, moved to where they can be written on
@@ -796,9 +796,12 @@ void main() {
     if (solid > 0.0 || c.type > 0.0) {
         // ---- milk ----
         vec4  tone = texture(paneTex, v_texcoord);
-        vec3  wallPixel = wallpaper(uv);
-        vec3  milk = transmit(tone.rgb, wallPixel, 0.045);
-        if (c.chip > 0.0) milk = mix(milk, sheet > 0.5 ? dimmed(at) : transmit(texture(chipTex, v_texcoord).rgb, wallPixel, 0.10), c.chip);
+        // Keep the original ground for the ink contrast check. On islands its
+        // sharp detail follows glyph coverage, including antialiased edges.
+        float detail = max(sheet, c.type);
+        vec3  wallPixel = detail > 0.0 ? wallpaper(uv) : vec3(0.0);
+        vec3  milk = transmit(tone.rgb, wallPixel, 0.045 * detail);
+        if (c.chip > 0.0) milk = mix(milk, sheet > 0.5 ? dimmed(at) : transmit(texture(chipTex, v_texcoord).rgb, wallPixel, 0.10 * detail), c.chip);
         // Chips have a body: the light comes in at the upper edge and fades on the way down
         float above = 0.0;
         // (none far inside)
@@ -836,7 +839,7 @@ void main() {
             }
             vec3  q = stained / max(peak(stained), 1e-4);
             float low = min(q.r, min(q.g, q.b)), window = smoothstep(0.105, 0.060, low);
-            made = transmit(made, wallPixel, 0.12 * c.dyed);
+            made = transmit(made, wallPixel, 0.12 * c.dyed * detail);
             if (window > 0.0) {
                 float etch = etched(d);
                 vec3  seen = through(q, low, at, above);

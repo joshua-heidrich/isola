@@ -179,8 +179,7 @@ for light, sheet in itertools.product((0, 1), (0, 1)):
         if both > JUMP: failed += 1; print(f"BAR {'light' if light else 'dark'} {'sheet' if sheet else 'island'}: {ink} {s} on {n}, a step of {both:.0f}")
     print(f"{'light' if light else 'dark'} {'sheet' if sheet else 'island'}: bars, a step of at most {worst[0]:.0f} ({worst[1]})", flush=True)
 # Reversing a fine pattern keeps every mip above level zero identical.
-# The same pixels must still respond in the mark, update ring, graph strokes,
-# dark transport ink and clear glass close to the letter.
+# Island backgrounds must ignore fine detail. Ink and sheets still show it.
 stripes = (np.arange(W) % 2).astype(float)
 walls = [tex(b8(np.broadcast_to((.18 + .64 * a)[None, :, None], (H, W, 4))), True)
          for a in (stripes, 1 - stripes)]
@@ -190,6 +189,7 @@ for light, sheet in itertools.product((0, 1), (0, 1)):
         "type": [(GL, T(wh))],
         "accent": [(GL, T((.37, 1, .84)))],
         "graph": [(GL, T(wh, .62))],
+        "dye": [(CARD, dyed(yl)), (GL, T(yl))],
         "transport": [(CARD, WIN["on"]), (GL, T(wh))],
         "engraving": [(CARD, WIN["on"]), (CUT, CH)],
         "tile": [(CARD, CH), (GL, T(wh))],
@@ -197,19 +197,28 @@ for light, sheet in itertools.product((0, 1), (0, 1)):
         pair = []
         for m.wall in walls:
             pair.append(m.draw(paint(*layers), light, sheet)[:TOP, :, :3])
-        mask = (CUT if label == "engraving" else GL)[:TOP] > .99
+        mark = (CUT if label == "engraving" else GL)[:TOP]
+        mask = mark > .99
         if label == "graph": mask &= Y[:TOP] > 75
         delta = np.abs(pair[0] - pair[1]).mean(2)
-        if delta[mask].mean() < 5:
+        # An engraving is part of the glass. Allow one level of rounding in the blur.
+        if not sheet and label == "engraving":
+            if delta[mask].mean() > 1:
+                failed += 1
+                print(f"SHARP engraving light={light}")
+        elif delta[mask].mean() < 5:
             failed += 1
             print(f"OPAQUE {label} light={light} sheet={sheet}")
+        if not sheet and delta[mark == 0].mean() > 1:
+            failed += 1
+            print(f"SHARP island background {label} light={light}")
         if label == "transport":
             if max(frame[mask].mean() for frame in pair) > 65:
                 failed += 1
                 print(f"PALE transport ink light={light} sheet={sheet}")
             # Outside the round sign, well inside the control. Local frosting
             # would average the two stripe phases to the same gray here.
-            if delta[46, 54:61].mean() < 20:
+            if sheet and delta[46, 54:61].mean() < 20:
                 failed += 1
                 print(f"FROST around transport ink light={light} sheet={sheet}")
 m.wall = old_wall

@@ -130,9 +130,11 @@ three steps and no more: island, chip, type. Nothing is painted on.
   and what is opaque is a picture and stays as it is (`Theme.qml` has the values).
 - `Milk.cpp` holds the wallpaper, sharp and blurred, and takes it again only when a
   layer behind the windows has drawn. A pane is that blur; only where a window lies
-  behind it, what is really there is blurred instead. The last pass mixes a little
-  sharp wallpaper into panes and chips. Glyphs, graph strokes and labels sample
-  the wallpaper at their own screen coordinates before the contrast check.
+  behind it, what is really there is blurred instead. On the bar and its islands
+  the last pass keeps panes and chips blurred. Sharp detail follows the coverage
+  of the ink. Fullscreen sheets still mix a little sharp wallpaper into the pane.
+  Glyphs, graph strokes and labels sample the wallpaper at their own screen
+  coordinates before the contrast check.
   Light ink gets 20% detail and dark ink 14%. Lettering never changes the
   focus of the glass around it. Pictures such as album covers keep their colors.
 - Large figures (`Theme.figure`) hold a picture. Straight behind the bar is mostly an
@@ -158,8 +160,9 @@ three steps and no more: island, chip, type. Nothing is painted on.
   lets the milk come first and the content after it. Animating the opacity of the whole
   sheet instead would change every code on it. For the same reason a list that fades does
   it with `CodeFade`, which keeps the codes and thins out the coverage.
-- What is on, chosen or a value is clear glass: the wallpaper itself in its real place,
-  tinted (`Theme.window()`, and `Theme.says()` where the color means something). Its code
+- Active controls, selections and values show the tinted wallpaper in its real place,
+  blurred on islands and sharp on sheets (`Theme.window()`, and `Theme.says()`
+  where the color means something). Its code
   is a dye with a channel that is 0. How strong the tint is stands at the top of
   `milk.frag`; `Theme.windows = false` makes colored chips of all of them again.
 - What does something right away when it is clicked in the bar (the update button) has the
