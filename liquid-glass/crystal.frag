@@ -176,9 +176,17 @@ vec3 walled(vec2 at, float sigma, vec2 range, float span) {
     float x    = clamp((toLab(seen).x - range.x) / span, 0.0, 1.0);
     vec2  to   = light > 0.5 ? TONE_LIGHT : TONE_DARK;
     float tone = mix(to.x, to.y, x);
-    vec3  c    = toGamma(seen);
-    float y    = dot(c, vec3(0.2126, 0.7152, 0.0722));
-    return toLinear(fit(tone + (c - y) * (light > 0.5 ? 0.42 : min(1.15 * tone / max(y, 0.06), 1.45)), tone));
+    const vec3 LUMA = vec3(0.2126, 0.7152, 0.0722);
+    vec3  c    = toGamma(seen), all = toGamma(wall(0.5 * frame, 20.0));
+    float y    = dot(c, LUMA), ya = max(dot(all, LUMA), 0.02);
+    vec3  own  = c - y, lean = all - ya;
+    // Dimmed, a white cloud would turn to mud: on a picture that has a color, what has none of its own takes that
+    float much = (max(own.r, max(own.g, own.b)) - min(own.r, min(own.g, own.b))) / max(y, 0.05);
+    float has  = (max(lean.r, max(lean.g, lean.b)) - min(lean.r, min(lean.g, lean.b))) / ya;
+    own = mix(own, lean * y / ya, 0.75 * smoothstep(0.50, 0.10, much) * smoothstep(0.35, 0.80, has));
+    // A dark red is heavy long before a dark blue is
+    own *= 1.0 - 0.34 * smoothstep(0.35, 0.80, (c.r - max(c.g, c.b)) / max(c.r, 0.05));
+    return toLinear(fit(tone + own * (light > 0.5 ? 0.42 : min(1.15 * tone / max(y, 0.06), 1.45)), tone));
 }
 
 void main() {
