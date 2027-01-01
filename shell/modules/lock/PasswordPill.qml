@@ -1,9 +1,9 @@
 // =============================================================================
 // The lock screen's password pill, as minimal as it gets: a capsule in the
-// shell's surface look, no border, no text, no caret, no button - only the
+// material of the shell, no border, no text, no caret, no button - only the
 // dots.
 //   material   the same as the bar's pills (Theme.paneBg): light or dark base;
-//              blur = frosted and vibrant, solid / flat = opaque, glass = no
+//              glass = no
 //              capsule at all, only drops on a thread. hyprglass, which draws
 //              these materials on the desktop, does not reach a lock surface,
 //              so the pill draws them from the wallpaper itself

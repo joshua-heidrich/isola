@@ -94,7 +94,7 @@ IslandPanel {
         }
 
         // ---- Ambient backdrop: the album art, heavily blurred and veiled.
-        // Blur and designs only - solid and flat keep their clean opaque base, milk is its own.
+        // Only where something else shines through: an opaque base stays clean, milk is its own.
         ClippingRectangle {
             // Grows and shrinks together with the box around it
             width: parent.width

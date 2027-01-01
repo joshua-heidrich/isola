@@ -20,8 +20,7 @@ MODE=$(state_get color-scheme dark)
 # config load as well
 hl_eval "dofile('$HOME/.config/hypr/session.lua') colors_apply()"
 
-# Re-apply the surface look (glass/blur/solid/flat; survives relogin) and
-# with it the tint of the glass
+# Re-apply the glass (survives relogin) and with it its tint
 "$HOME/.config/isola/scripts/surface-set.sh" apply || true
 
 # Re-apply the display scale chosen in quick settings

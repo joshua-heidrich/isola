@@ -59,8 +59,8 @@ hl.config({
     -- top 0: the bar zone (Theme.barHeight) already includes the uniform
     -- 32px spacing below the pills
     gaps_out = { top = 0, right = 16, bottom = 16, left = 16 },
-    -- Frameless by default; the surface look (surfaces.lua, below) raises
-    -- this to 4 under solid
+    -- Frameless by default; a material that was added can raise it
+    -- (surfaces.lua, below)
     border_size = 0,
     col = {
       active_border = "rgba(7aa2f7ee)",   -- Tokyo Night; session.lua follows the wallpaper
@@ -87,7 +87,7 @@ hl.config({
       contrast = 0.75,
     },
     active_opacity = 1.0,
-    -- Per surface look (surfaces.lua): 0.9 under glass/blur, 1.0 opaque
+    -- surfaces.lua sets it again
     inactive_opacity = 0.90,
   },
 
@@ -174,7 +174,7 @@ if hl.plugin.hyprglass then
   hg.config({ default_theme = "dark" })
   -- Glass on the shell too: the quickshell bar/island layer renders a
   -- translucent base (Theme.qml) and hyprglass fills the drawn regions.
-  -- No preset here: the surface look picks the shell preset live
+  -- No preset here: surfaces.lua picks the shell preset live
   -- (layers.preset), and a preset named in the rule would always win.
   -- The threshold lies below the thin base under glass (Theme.bg, 0.14)
   hg.layer("qs-bar", { mask_threshold = 0.05, mask_feather = 0.09 })

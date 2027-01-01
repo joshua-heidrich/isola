@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# What some designs act out on the desk (Quick Settings > Appearance > Effects):
+# What a look that was added acts out on the desk (Quick Settings > Appearance > Effects):
 #   toggle-effects.sh [toggle]   flip
 #   toggle-effects.sh on|off     set
 # State: ~/.local/state/quickshell/effects. Quickshell watches it

@@ -89,11 +89,13 @@ pkgs.testers.runNixOSTest {
   testScript = ''
     import json
 
-    def user(cmd):
-        return machine.succeed(
+    def alice(cmd):
+        return (
             "su - alice -c 'export XDG_RUNTIME_DIR=/run/user/$(id -u);"
             " export WAYLAND_DISPLAY=$(cd $XDG_RUNTIME_DIR; ls -d wayland-? | tail -1);"
             " export HYPRLAND_INSTANCE_SIGNATURE=$(ls $XDG_RUNTIME_DIR/hypr | head -1); " + cmd + "'")
+    def user(cmd):
+        return machine.succeed(alice(cmd))
 
     machine.wait_until_succeeds("grep ready /run/user/$(id -u greeter)/greeter.state", timeout=60)
     machine.sleep(3)
@@ -104,6 +106,8 @@ pkgs.testers.runNixOSTest {
         machine.wait_until_succeeds("systemctl --user -M alice@ is-active quickshell.service", timeout=60)
         machine.wait_until_succeeds("journalctl _SYSTEMD_USER_UNIT=quickshell.service | grep 'Configuration Loaded'", timeout=60)
         machine.wait_until_succeeds("test -s /home/alice/.local/state/quickshell/colors.json", timeout=60)
+        # (without a graphics card the first picture of the glass takes the compositor a while)
+        machine.wait_until_succeeds(alice("timeout 1 hyprctl version"), timeout=120)
         machine.sleep(6)
         machine.screenshot("1-desktop")
 
