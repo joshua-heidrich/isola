@@ -24,7 +24,8 @@ Item {
     Image {
         anchors.fill: parent
         source: thumb.source !== "" ? "file://" + thumb.source : ""
-        sourceSize.width: thumb.width > 300 ? 1000 : 320
+        // (as many pixels as the screen has there, in steps: one that grows is not loaded at every frame)
+        sourceSize.width: 160 * Math.ceil(thumb.width * Screen.devicePixelRatio / 160)
         fillMode: Image.PreserveAspectCrop
         asynchronous: true
         smooth: true

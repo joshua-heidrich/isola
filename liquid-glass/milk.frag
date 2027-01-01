@@ -442,27 +442,43 @@ float beam(vec2 px) {
 }
 vec3 beamed(vec3 c, float g) { return mix(c, light > 0.5 ? vec3(1.0) : fit(c * 1.5 + 0.06), g * mix(0.18, 0.65, light)); }
 
+// A small texture enlarged without its grid: linear filtering shows its squares on a screen this fine
+vec4 even4(sampler2D tex, vec2 uv, float level) {
+    vec2 size = vec2(textureSize(tex, int(level))), p = uv * size - 0.5, f = fract(p), i = p - f;
+    vec2 w0 = (1.0 - f) * (1.0 - f) * (1.0 - f) / 6.0, w3 = f * f * f / 6.0;
+    vec2 w1 = 2.0 / 3.0 - 0.5 * f * f * (2.0 - f), b = 1.0 - w0 - w1;
+    vec2 at0 = (i - 0.5 + w1 / (w0 + w1)) / size, at1 = (i + 1.5 + w3 / b) / size;
+    return (1.0 - b.y) * ((1.0 - b.x) * textureLod(tex, at0, level) + b.x * textureLod(tex, vec2(at1.x, at0.y), level))
+         + b.y * ((1.0 - b.x) * textureLod(tex, vec2(at0.x, at1.y), level) + b.x * textureLod(tex, at1, level));
+}
+// The wallpaper this far out of focus. At 0 it is pixel for pixel what is on the screen
+vec3 focused(vec2 uv, float lod) {
+    float low = floor(lod), more = lod - low;
+    vec3  c = low < 1.0 ? textureLod(wallTex, uv, 0.0).rgb : even4(wallTex, uv, low).rgb;
+    if (more > 0.004) c = mix(c, even4(wallTex, uv, low + 1.0).rgb, more);
+    return min(decode(c), 1.0);
+}
+
 // The wallpaper through a window at its real place: returns how bright this is among all its tones, 0..1. `matt`: ground
 // glass. `rest`: what the tones come down to under type, so much and so much of their own. `type`: the field around, `slope`: its edge
 float seenThrough(vec2 at, float matt, vec2 rest, out vec3 seen, out float y, out vec4 type, out vec2 slope) {
     // it has a thickness: toward its edge it bends what is behind
     vec2  e = 14.0 * scale / sizePx;
-    type  = texture(farTex, v_texcoord);
+    type  = even4(farTex, v_texcoord, 0.0);
     slope = vec2(0.0);
+    // (evenly as well: from where it is bent comes what is seen, and a fine line would have steps)
     if (type.b < 0.999)
-        slope = vec2(texture(farTex, v_texcoord + vec2(e.x, 0.0)).b - texture(farTex, v_texcoord - vec2(e.x, 0.0)).b,
-                     texture(farTex, v_texcoord + vec2(0.0, e.y)).b - texture(farTex, v_texcoord - vec2(0.0, e.y)).b);
+        slope = vec2(even4(farTex, v_texcoord + vec2(e.x, 0.0), 0.0).b - even4(farTex, v_texcoord - vec2(e.x, 0.0), 0.0).b,
+                     even4(farTex, v_texcoord + vec2(0.0, e.y), 0.0).b - even4(farTex, v_texcoord - vec2(0.0, e.y), 0.0).b);
     vec2  to = abs(at + slope * BENDS * scale);
     to = frame - 1.0 - abs(frame - 1.0 - to);
     // Under type the picture goes out of focus, the closer the more: nothing there is as small as a letter
     // (a large sign needs none of it, and a halo is all it would do there)
     float frost = max(FROST * smoothstep(0.0, 0.13, type.r - type.a), matt);
-    float lod   = mix(0.8, 5.6, frost);
-    vec2  wide  = vec2(0.45, 0.2) * exp2(lod) / frame, uv = to / frame;
-    seen = lod < 1.0 ? min(decode(textureLod(wallTex, uv, lod).rgb), 1.0) : vec3(0.0);
-    if (lod >= 1.0)
-        for (int i = 0; i < 4; i++) seen += 0.25 * min(decode(textureLod(wallTex, uv + (i < 2 ? wide : wide.yx * vec2(-1.0, 1.0)) * ((i & 1) == 0 ? 1.0 : -1.0), lod).rgb), 1.0);
-    vec3  far   = min(decode(textureLod(wallTex, uv, lod + 3.5).rgb), 1.0);
+    float lod   = 5.2 * frost;
+    vec2  uv    = to / frame;
+    seen = focused(uv, lod);
+    vec3  far   = focused(uv, lod + 4.0);
     vec4  best  = texelFetch(lightTex, ivec2(2, 0), 0);
     y = dot(seen, LUMA);
     // All its tones, moved to where they can be written on
