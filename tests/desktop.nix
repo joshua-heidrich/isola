@@ -37,6 +37,7 @@ pkgs.testers.runNixOSTest {
         property Component stage: Component { Item {
           id: act
           property bool playing: false
+          property var place; property string wallpaper     // (Stage.qml sets them)
           Timer { id: end; interval: 3000; onTriggered: act.playing = false }
           function play() { playing = true; end.restart(); }
           function opened(rect, app) { play(); } function closed(rect) { play(); } function switched(way) { play(); }
