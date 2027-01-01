@@ -163,7 +163,8 @@ three steps and no more: island, chip, type. Nothing is painted on.
   `milk.frag`; `Theme.windows = false` makes colored chips of all of them again.
 - What does something right away when it is clicked in the bar (the update button) has the
   hover of all the others, but dyed in its own color, and icon and number are holes in it
-  through which the wallpaper is seen (`Hotspot.tone`, `Theme.dye()`).
+  through which the wallpaper is seen (`Hotspot.tone`, `Theme.dye()`). While progress fills
+  the pill it is the plain hover: a dye over a dye cannot be read apart.
 - What is not on is a window as well, on a sheet: a chip there shows the same wallpaper in
   the same place, dark (`dimmed()` in `milk.frag`; pale in the light scheme). On and off are
   two lights on one picture, and nothing has a bulge. On an island a chip stays milk.
@@ -235,6 +236,9 @@ All of this is guessing what kitty meant. A terminal that knows can say so: with
 `isola_material_v1` (`Crystal.cpp`, `crystal.frag`, protocol in `liquid-glass/`) a window hands
 over a buffer that holds, for every pixel, how much type covers it, its color, and what it
 stands on. The plugin draws from that, and `terminals` does not matter for such a window.
+The wall behind the type is the wallpaper in its real place and its own colors, softly out of
+focus and dark (pale in the light scheme); how far stands above `walled()` in `crystal.frag`.
+A gray ground is the same wall one step of light further.
 Isola's own terminal does it; `isola.terminal.program = "isola-terminal"` puts it behind
 SUPER + Return and the AI workspace.
 
@@ -739,7 +743,9 @@ at the lower edge (`EdgeFade.qml`).
 - Screenshots: `Print` (region), `Shift+Print` (screen), `Super+Shift+S`;
   screen recording toggle: `Super+R` / `Alt+Print`; the capture island in
   the bar offers full/region and compressed/lossless for both. All of it
-  runs through `capture.sh`.
+  runs through `capture.sh`. A screenshot is
+  the screen at the moment of the key: it is taken first, hyprpicker holds the picture
+  still, and the region is cut out of it. So hovers and menus can be captured.
 - System (health pill, SYSTEM row in the quick settings; `SoftwareUpdate.qml`):
   updates and security in one sheet. The ring shows a check mark when the
   system is up to date, otherwise how many packages and flatpak apps an
