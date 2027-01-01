@@ -149,9 +149,12 @@ ModalSheet {
                 id: stay
                 Group { text: sheet.front ? "CONNECTIONS" : "SETTINGS" }
                 CardGroup {
+                    id: connections
+                    seamless: true
                     bare: !sheet.front
                     Card {
                         readonly property var links: sheet.panel.links
+                        sharedFill: connections.sharedFill
                         leads: "net"
                         icon: links.netLines.length > 0 ? links.netLines[0].icon : "󰤮"
                         sign: links.netLines.length > 0 && links.netLines[0].label !== "Wired" ? "wifi" : "globe"
@@ -161,6 +164,7 @@ ModalSheet {
                     }
                     Card {
                         readonly property var links: sheet.panel.links
+                        sharedFill: connections.sharedFill
                         leads: "bt"
                         icon: links.btPowered ? "󰂯" : "󰂲"
                         sign: "bluetooth"

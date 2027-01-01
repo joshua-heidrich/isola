@@ -44,13 +44,15 @@ Plate {
     property bool listed: false
     readonly property bool signed: Theme.milk && sign !== "" && !listed
     readonly property bool open: signed && on
+    readonly property bool fullyOpen: open && opening.way === 1
+    property bool sharedFill: false
     property real signing: signed ? 1 : 0
     Behavior on signing { enabled: card.visible; Spring { kind: "smooth" } }
     readonly property int place: grouped && parent ? Array.from(parent.children).indexOf(card) : 0
     Opening {
         id: opening
         on: card.open
-        color: Theme.fill
+        color: card.sharedFill ? "transparent" : Theme.fill
         from: card.height / 2; across: 37 + 13 * card.signing
         above: card.grouped && card.place > 0
         below: card.grouped && card.place < card.parent.children.length - 1
