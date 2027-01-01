@@ -5,8 +5,8 @@ precision highp sampler2D;   // (else the driver takes half floats, in which 655
 
 // A terminal that hands over a material (isola-material-v1.xml): what every pixel is made of is
 // known, here it gets its light. The type is the wallpaper in its real place, lifted until it can
-// be read. The wall it stands in is the same picture at night (in light: in pale), so that both
-// go on in each other. Tones are moved in OKLab, where that leaves the hue alone, and contrast is
+// be read. The wall it stands in is the same picture, softly out of focus and dark (in light: pale),
+// in its own colors as the islands have them: blue stays blue. Tones are moved in OKLab, where that leaves the hue alone, and contrast is
 // not hoped for but made: per pixel, against the ground that is really there.
 //
 //   default type   the picture, lifted: its light and dark and its color, and the color drifts too
@@ -93,17 +93,10 @@ vec3 smoothWall(vec2 at, float level) {
     return 0.25 * (wall(at + vec2(r, 0.4 * r), level) + wall(at + vec2(-0.4 * r, r), level) + wall(at - vec2(r, 0.4 * r), level) + wall(at - vec2(-0.4 * r, r), level));
 }
 
-// Moonlight has no yellow: in the dark that would be brown and olive. So orange turns to red, a leaf
-// to sea green, as strong as they were
-vec2 moonlit(vec2 ab) {
-    vec2 to = vec2(ab.x, min(ab.y, 0.30 * abs(ab.x)));
-    return to * min(1.7, length(ab) / max(length(to), 1e-4));
-}
-
 #ifdef RANGE
 
-// Two texels. How dark and how bright the wallpaper is (OKLab L, without the outermost), and the hue of
-// its night: the one most of it has, not the mean, red and green would make olive. a and b per L
+// Two texels. How dark and how bright the wallpaper is (OKLab L, without the outermost), and its
+// hue, for ink where it has none: the one most of it has, not the mean, red and green would make olive. a and b per L
 const int W = 32, H = 18;
 vec3 spot(int i) {
     float level = log2(max(frame.x / float(W), 1.0));
@@ -150,13 +143,47 @@ uniform sampler2D rangeTex;
 
 #ifdef SMALL
 
-// An eighth of the screen, one of three. 0: the wall as thin as it gets, 1: the calm one, both in linear light.
+// An eighth of the screen, one of three. 0: the wall, 1: a calmer one (`thinness`), both in linear light.
 // 2: the light for the type, its tone 0 to 1, its hue as a and b per L, and the tone of all around
 uniform int which;
 
+// ---- the wall, the numbers to turn ----
+const float SOFT = 1.0 / 96.0, CALM = 1.0 / 24.0;              // how far out of focus: sigma, of the width of the screen
+const vec2  TONE_DARK = vec2(0.13, 0.225), TONE_LIGHT = vec2(0.83, 0.955); // from its dark to its bright parts, gamma
+
+// A true gauss: the squares of a mip level and a blur that is a box are both seen in an area this large
+vec3 soft(vec2 at, float sigma) {
+    vec3  sum = vec3(0.0);
+    float weight = 0.0, apart = 0.75 * sigma, level = log2(max(0.6 * apart, 1.0));
+    for (int i = 0; i < 49; i++) {
+        vec2  to = vec2(float(i % 7 - 3), float(i / 7 - 3));
+        float w  = exp(-0.28 * dot(to, to));
+        sum += w * wall(at + to * apart, level); weight += w;
+    }
+    return sum / weight;
+}
+
+// Back into the cube along its own gray, so that no color clips to another hue
+vec3 fit(vec3 c, float y) {
+    vec3  d = c - y;
+    float over = max(max(d.r, max(d.g, d.b)) / max(1.0 - y, 1e-3), -min(d.r, min(d.g, d.b)) / max(y, 1e-3));
+    return y + d / max(over, 1.0);
+}
+
+// The picture at another tone: every color keeps its hue, and is as strong as it was for its tone
+vec3 walled(vec2 at, float sigma, vec2 range, float span) {
+    vec3  seen = mix(soft(at, sigma), wall(0.5 * frame, 20.0), 0.08);
+    float x    = clamp((toLab(seen).x - range.x) / span, 0.0, 1.0);
+    vec2  to   = light > 0.5 ? TONE_LIGHT : TONE_DARK;
+    float tone = mix(to.x, to.y, x);
+    vec3  c    = toGamma(seen);
+    float y    = dot(c, vec3(0.2126, 0.7152, 0.0722));
+    return toLinear(fit(tone + (c - y) * (light > 0.5 ? 0.42 : min(1.15 * tone / max(y, 0.06), 1.45)), tone));
+}
+
 void main() {
     vec2  at    = v_texcoord * frame;
-    vec2  range = texelFetch(rangeTex, ivec2(0), 0).xy, night = texelFetch(rangeTex, ivec2(1, 0), 0).xy;
+    vec2  range = texelFetch(rangeTex, ivec2(0), 0).xy;
     float span  = max(range.y - range.x, 0.15);
     if (which == 2) {
         float wide = toLab(smoothWall(at, 7.5)).x, near = toLab(smoothWall(at, 3.6)).x;
@@ -169,30 +196,7 @@ void main() {
         fragColor  = vec4(x, hue, wide);
         return;
     }
-    vec3  far = toLab(smoothWall(at, 9.0)), near = toLab(smoothWall(at, 5.0));
-    float x = clamp((near.x - range.x) / span, 0.0, 1.0), xf = clamp((far.x - range.x) / span, 0.0, 1.0);
-    vec2  own = near.yz / max(near.x, 0.12), owf = far.yz / max(far.x, 0.12);
-    vec3  calm, thin;
-    if (light > 0.5) {
-        calm = vec3(0.935 + 0.02 * xf, capped(owf * 0.10, 0.02));
-        thin = vec3(mix(0.865, 0.985, x), capped(own * 0.42, 0.075));
-    } else {
-        // What has no color takes the hue of what is around it, else of the whole
-        own = moonlit(own);
-        vec2  around = moonlit(owf);
-        float c = length(own), ca = length(around);
-        // (between two hues that face each other lies olive: then only the one of the whole)
-        float same = smoothstep(-0.1, 0.5, dot(normalize(night + 1e-5), around / max(ca, 1e-4)));
-        around = mix(night * 0.8, around * (0.25 / max(ca, 1e-4)), same * smoothstep(0.05, 0.14, ca));
-        vec2  hue = mix(around, own * min(1.5, 0.42 / max(c, 1e-4)), 0.9 * smoothstep(0.05, 0.17, c));
-        // A dark red is heavy long before a dark blue is
-        float is = length(hue), red = smoothstep(0.45, 0.95, hue.x / max(is, 1e-4));
-        hue *= mix(1.0, min(1.0, 0.155 / max(is, 1e-4)), red);
-        calm    = vec3(0.225 + 0.03 * xf, around * mix(0.225, 0.13, red));
-        thin    = vec3(mix(0.165, 0.315, x), vec2(0.0));
-        thin.yz = hue * thin.x * mix(1.15, 0.85, x);
-    }
-    fragColor = vec4(shown(which == 0 ? thin : calm), 1.0);
+    fragColor = vec4(walled(at, (which == 0 ? SOFT : CALM) * frame.x, range, span), 1.0);
 }
 
 #else
@@ -218,13 +222,17 @@ float hash(vec2 p) {
     return fract((q.x + q.y) * q.z);
 }
 
-// The light of a ground in linear: a color, reverse video, the selection, a gray, the cursor, what was searched for
-vec3 lit(int ground, vec3 tint, float x, vec2 own) {
+// The light of a ground in linear, `pane` is the wall there: a color, reverse video, the selection, a gray, the cursor, what was searched for
+vec3 lit(int ground, vec3 tint, float x, vec2 own, vec3 pane) {
     float c  = max(length(tint.yz), 1e-4);
     vec2  h  = tint.yz / c;
     bool  up = light < 0.5;
     if (ground == 2) return shown(up ? vec3(mix(0.76, 0.985, x), capped(own * 1.2, 0.10)) : vec3(mix(0.26, 0.46, x), capped(own * 0.8, 0.09)));
-    if (ground == 4) return shown(up ? vec3(mix(0.29, 0.40, x), capped(own * 0.3, 0.05)) : vec3(mix(0.84, 0.91, x), capped(own * 0.2, 0.035)));
+    if (ground == 4) {
+        // A gray has nothing to say but that it is there: the same wall, one step of light further
+        vec3 l = toLab(pane);
+        return shown(up ? vec3(l.x + 0.085, l.yz * 1.25) : vec3(l.x - 0.065, l.yz * 1.3));
+    }
     if (ground == 5) return shown(vec3(up ? mix(0.76, 0.95, x) : mix(0.32, 0.50, x), h * min(c, 0.12)));
     if (ground == 7) return shown(up ? vec3(mix(0.76, 0.88, x), h * clamp(c, 0.11, 0.15)) : vec3(mix(0.72, 0.84, x), h * clamp(c, 0.12, 0.16)));
     if (ground == 3) return shown(up ? vec3(mix(0.36, 0.52, x), h * clamp(c * 0.8, 0.045, 0.095)) : vec3(mix(0.76, 0.88, x), h * clamp(c * 0.6, 0.045, 0.085)));
@@ -257,7 +265,7 @@ void main() {
     bool  up   = light < 0.5;       // type is brighter than the wall
     vec3  pane = plain ? toLinear(up ? vec3(0.09, 0.10, 0.11) : vec3(0.93)) : mix(texture(calmTex, uv).rgb, texture(thinTex, uv).rgb, thinness);
     // (white type stands 9 : 1 on it, a red one still 4.5 : 1)
-    if (plain) {} else if (up) pane *= min(1.0, 0.024 / max(lum(pane), 1e-4)) * (1.0 - 0.22 * quiet);
+    if (plain) {} else if (up) pane *= min(1.0, 0.037 / max(lum(pane), 1e-4)) * (1.0 - 0.22 * quiet);
     else    pane  = mix(pane, vec3(lum(pane)), 0.35 * quiet);
     vec3  col  = pane;
 
@@ -287,9 +295,9 @@ void main() {
             if (ground == 6) {
                 // The rounded end of a ground, over the bare pane
                 int over = made & 7;
-                col = toLinear(mix(toGamma(pane), toGamma(lit(over == 0 ? 7 : over, mine, x, look.yz)), t));
+                col = toLinear(mix(toGamma(pane), toGamma(lit(over == 0 ? 7 : over, mine, x, look.yz, pane)), t));
                 t   = 0.0;
-            } else if (ground != 0) col = lit(ground, toLab(toLinear(under)), ground == 2 ? sharp.x : x, ground == 2 ? sharp.yz : look.yz);
+            } else if (ground != 0) col = lit(ground, toLab(toLinear(under)), ground == 2 ? sharp.x : x, ground == 2 ? sharp.yz : look.yz, pane);
 
             if (t > 0.0) {
                 float on     = lum(col);
