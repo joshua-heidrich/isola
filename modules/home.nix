@@ -1,6 +1,6 @@
 # The user's half of the desktop: config files, session services and what a
 # fresh home needs to look right from the first login on.
-{ config, osConfig, lib, pkgs, isola, ... }:
+{ config, osConfig, lib, pkgs, sukashi, ... }:
 
 let
   # Desktop autostart as systemd user units. uwsm brings up
@@ -37,33 +37,33 @@ let
       Install.WantedBy = [ "graphical-session.target" ];
     };
 
-  # From the store, or from a working copy (isola.checkout)
+  # From the store, or from a working copy (sukashi.checkout)
   file = path:
-    if isola.checkout == null then ../. + "/${path}"
-    else config.lib.file.mkOutOfStoreSymlink "${isola.checkout}/${path}";
+    if sukashi.checkout == null then ../. + "/${path}"
+    else config.lib.file.mkOutOfStoreSymlink "${sukashi.checkout}/${path}";
 
-  apps = lib.filterAttrs (_: a: a.enable) isola.apps;
+  apps = lib.filterAttrs (_: a: a.enable) sukashi.apps;
   sorted = lib.sort (a: b: a.workspace < b.workspace) (lib.mapAttrsToList (id: a: a // { inherit id; }) apps);
   lines = lib.concatStringsSep "\n";
-  # The app behind isola.player (Settings.playerApp in the shell). The media
+  # The app behind sukashi.player (Settings.playerApp in the shell). The media
   # island starts it and gives it songs, so it opens on its workspace without
   # taking the focus there; its key and its icon in the bar still go to it
-  isPlayer = a: isola.player != "" && lib.hasInfix (lib.toLower isola.player) (lib.toLower a.command);
+  isPlayer = a: sukashi.player != "" && lib.hasInfix (lib.toLower sukashi.player) (lib.toLower a.command);
   # The binds in the shape the shortcut sheet reads (scripts/keybindings-list.py)
   bind = keys: label: action: "bind(${builtins.toJSON keys}, ${builtins.toJSON label}, ${action})";
 
   webBinds = lib.mapAttrsToList (id: a: bind a.shortcut a.label ''exec(app .. "webapp-${id}.desktop")'')
-    (lib.filterAttrs (_: a: a.shortcut != null) isola.webApps);
+    (lib.filterAttrs (_: a: a.shortcut != null) sukashi.webApps);
 
   hyprlandConfig = lib.replaceStrings
     [ "@kbLayout@" "@kbVariant@" "@monitorMode@" "@terminal@" "@appRules@" "@appBinds@" "@shellBinds@" "@extraConfig@" ]
     [
-      isola.keyboard.layout
-      isola.keyboard.variant
-      isola.monitorMode
-      isola.terminal.program
+      sukashi.keyboard.layout
+      sukashi.keyboard.variant
+      sukashi.monitorMode
+      sukashi.terminal.program
       (lines (
-        lib.optional isola.ai.enable
+        lib.optional sukashi.ai.enable
           ''hl.window_rule({ name = "ws-ai", match = { class = "^(org.ai.panel)$" }, workspace = "11 silent" })''
         ++ map (a: ''hl.window_rule({ name = "ws-${a.id}", match = { class = ${builtins.toJSON "^(${a.class})$"} }, workspace = "${toString a.workspace}${lib.optionalString (isPlayer a) " silent"}"${lib.optionalString (isPlayer a) ", focus_on_activate = false"} })'') sorted
       ))
@@ -74,13 +74,13 @@ let
         ++ webBinds
       ))
       (lines (
-        lib.optionals isola.ai.enable [
+        lib.optionals sukashi.ai.enable [
           (bind "SUPER + A" "New AI session" ''script("ai-panel.sh --new")'')
           (bind "SUPER + SHIFT + A" "Resume an AI session" ''script("ai-panel.sh --pick")'')
         ]
-        ++ lib.optional isola.chrome.enable (bind isola.chrome.passwordsKey "Passwords" ''exec("qs ipc call passwords toggle")'')
+        ++ lib.optional sukashi.chrome.enable (bind sukashi.chrome.passwordsKey "Passwords" ''exec("qs ipc call passwords toggle")'')
       ))
-      isola.hyprland.extraConfig
+      sukashi.hyprland.extraConfig
     ]
     (builtins.readFile ../config/hypr/hyprland.lua);
 in
@@ -94,6 +94,8 @@ in
   # ---------------------------------------------------------------------------
   xdg.configFile = {
     "quickshell".source = file "shell";
+    # Keep one directory for looks and hooks, including user-installed files.
+    "sukashi".source = config.lib.file.mkOutOfStoreSymlink "${config.xdg.configHome}/isola";
     "isola/scripts".source = file "scripts";
     "hypr/surfaces.lua".source = file "config/hypr/surfaces.lua";
     "hypr/session.lua".source = file "config/hypr/session.lua";
@@ -101,28 +103,35 @@ in
     "hypr/hypridle.conf".source = file "config/hypr/hypridle.conf";
     "hypr/hyprlock.conf".source = file "config/hypr/hyprlock.conf";
     "kitty/kitty.conf".source = file "config/kitty/kitty.conf";
+    "sukashi-terminal/config".source = file "config/isola-terminal/config";
     "isola-terminal/config".source = file "config/isola-terminal/config";
     # What the scripts start (terminal, scripts/lib.sh)
-    "isola/terminal".text = "${isola.terminal.program}\n";
+    "isola/terminal".text = "${sukashi.terminal.program}\n";
     "fastfetch/config.jsonc".source = file "config/fastfetch/config.jsonc";
+    "fastfetch/sukashi.txt".source = file "config/fastfetch/sukashi.txt";
     "matugen".source = file "config/matugen";
     "xdg-desktop-portal/hyprland-portals.conf".source = file "config/xdg-desktop-portal/hyprland-portals.conf";
   };
 
   # Only what is missing is written: the wallpapers are the user's to change,
   # and the theme scripts rewrite the color files
-  home.activation.isolaSeed = lib.hm.dag.entryAfter [ "linkGeneration" ] ''
+  home.activation.sukashiSeed = lib.hm.dag.entryAfter [ "linkGeneration" ] ''
     seed() { [ -e "$2" ] || run install -Dm644 "$1" "$2"; }
     if ! [ -e "$HOME/Pictures/wallpapers" ]; then
       for f in ${../wallpapers}/*; do
-        seed "$f" "$HOME/Pictures/wallpapers/''${f##*/}"
+        name="''${f##*/}"
+        seed "$f" "$HOME/Pictures/wallpapers/''${name/#isola/sukashi}"
       done
     fi
     # hyprlock does not start without the file it includes
     seed ${../config/hypr/hyprlock-colors.conf} "$HOME/.local/state/theme/hyprlock-colors.conf"
     if ! [ -e "$HOME/.local/state/quickshell/wallpaper" ]; then
       run mkdir -p "$HOME/.local/state/quickshell"
-      run sh -c 'echo "$HOME/Pictures/wallpapers/isola.jpg" > "$HOME/.local/state/quickshell/wallpaper"'
+      wall="$HOME/Pictures/wallpapers/sukashi.jpg"
+      if ! [ -e "$wall" ] && [ -e "$HOME/Pictures/wallpapers/isola.jpg" ]; then
+        wall="$HOME/Pictures/wallpapers/isola.jpg"
+      fi
+      run sh -c 'echo "$1" > "$HOME/.local/state/quickshell/wallpaper"' sh "$wall"
     fi
     run mkdir -p "$HOME/.local/state/theme/chrome-policies"
   '';
@@ -187,8 +196,8 @@ in
       description = "Quickshell";
       exec = "${pkgs.quickshell}/bin/qs";
       # It reads the settings once; a working copy reloads by itself
-      triggers = [ (builtins.hashString "sha256" (builtins.toJSON isola.settings)) ]
-        ++ lib.optional (isola.checkout == null) ../shell;
+      triggers = [ (builtins.hashString "sha256" (builtins.toJSON sukashi.settings)) ]
+        ++ lib.optional (sukashi.checkout == null) ../shell;
       after = [ "awww-daemon.service" ];
       service = {
         KillMode = "process";

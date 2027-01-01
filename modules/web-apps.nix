@@ -1,8 +1,8 @@
-# Web apps (isola.webApps) as Chrome app windows (`--app=<url>`: no tabs, no
+# Web apps (sukashi.webApps) as Chrome app windows (`--app=<url>`: no tabs, no
 # address bar), each with an entry in the launcher, webapp-<name>.desktop.
 # StartupWMClass ties the running window to its entry. The shortcuts are in
 # home.nix with the other binds.
-{ lib, isola, ... }:
+{ lib, sukashi, ... }:
 
 let
   isFile = icon: lib.hasPrefix "/" (toString icon);
@@ -19,8 +19,8 @@ in
     comment = "${a.label} as a Chrome app window";
     exec = "google-chrome-stable --app=${lib.replaceStrings [ "%" ] [ "%%" ] a.url}";
     settings.StartupWMClass = a.class;
-  }) isola.webApps;
+  }) sukashi.webApps;
 
   xdg.dataFile = lib.mapAttrs' (name: a: lib.nameValuePair (iconPath name a.icon) { source = a.icon; })
-    (lib.filterAttrs (_: a: isFile a.icon) isola.webApps);
+    (lib.filterAttrs (_: a: isFile a.icon) sukashi.webApps);
 }

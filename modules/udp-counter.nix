@@ -10,13 +10,13 @@
 # counts TCP alone.
 { config, lib, pkgs, ... }:
 
-lib.mkIf config.isola.enable {
+lib.mkIf config.sukashi.enable {
   systemd.sockets.isola-udp-counter = {
     description = "UDP traffic per process";
     wantedBy = [ "sockets.target" ];
     socketConfig = {
       ListenStream = "/run/isola-udp-counter.sock";
-      SocketUser = config.isola.user;
+      SocketUser = config.sukashi.user;
       SocketMode = "0600";
     };
   };

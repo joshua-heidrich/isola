@@ -54,7 +54,6 @@ const vec3  LUMA = vec3(0.2126, 0.7152, 0.0722);
 // ---- clear glass, the numbers to turn. What is made of it says Theme.qml ----
 const float TINT_ON = 0.50, TINT_SAYS = 0.90, TINT_SIGN = 0.80; // how far the picture takes the color of the glass
 const float SHRINK = 3.0;       // digits and signs show the best part of the wallpaper that much smaller
-const float FROST = 0.85;       // how calm the picture is under type
 const float BENDS = 9.0;        // how far glass bends it at its edge, logical px
 
 // ---- the panes on a sheet, the numbers to turn (their corners: Theme.qml, slab()) ----
@@ -451,39 +450,35 @@ vec4 even4(sampler2D tex, vec2 uv, float level) {
     return (1.0 - b.y) * ((1.0 - b.x) * textureLod(tex, at0, level) + b.x * textureLod(tex, vec2(at1.x, at0.y), level))
          + b.y * ((1.0 - b.x) * textureLod(tex, vec2(at0.x, at1.y), level) + b.x * textureLod(tex, at1, level));
 }
-// The wallpaper this far out of focus. At 0 it is pixel for pixel what is on the screen
-vec3 focused(vec2 uv, float lod) {
-    float low = floor(lod), more = lod - low;
-    vec3  c = low < 1.0 ? textureLod(wallTex, uv, 0.0).rgb : even4(wallTex, uv, low).rgb;
-    if (more > 0.004) c = mix(c, even4(wallTex, uv, low + 1.0).rgb, more);
-    return min(decode(c), 1.0);
+// Only the wallpaper contributes fine detail. Keep most of the original
+// ink, including its hue, even over a bright or strongly colored picture.
+vec3 wallpaper(vec2 uv) { return clamp(decode(textureLod(wallTex, uv, 0.0).rgb), 0.0, 1.0); }
+
+vec3 transmit(vec3 base, vec3 wall, float amount) {
+    return mix(base, mix(vec3(dot(wall, LUMA)), wall, 0.45), amount);
 }
 
-// The wallpaper through a window at its real place: returns how bright this is among all its tones, 0..1. `matt`: ground
-// glass. `rest`: what the tones come down to under type, so much and so much of their own. `type`: the field around, `slope`: its edge
-float seenThrough(vec2 at, float matt, vec2 rest, out vec3 seen, out float y, out vec4 type, out vec2 slope) {
+// Focus is independent of lettering, graph strokes and engraved signs.
+float seenThrough(vec2 at, out vec3 seen, out float y, out vec2 slope) {
     // it has a thickness: toward its edge it bends what is behind
     vec2  e = 14.0 * scale / sizePx;
-    type  = even4(farTex, v_texcoord, 0.0);
+    float inside = even4(farTex, v_texcoord, 0.0).b;
     slope = vec2(0.0);
     // (evenly as well: from where it is bent comes what is seen, and a fine line would have steps)
-    if (type.b < 0.999)
+    if (inside < 0.999)
         slope = vec2(even4(farTex, v_texcoord + vec2(e.x, 0.0), 0.0).b - even4(farTex, v_texcoord - vec2(e.x, 0.0), 0.0).b,
                      even4(farTex, v_texcoord + vec2(0.0, e.y), 0.0).b - even4(farTex, v_texcoord - vec2(0.0, e.y), 0.0).b);
     vec2  to = abs(at + slope * BENDS * scale);
     to = frame - 1.0 - abs(frame - 1.0 - to);
-    // Under type the picture goes out of focus, the closer the more: nothing there is as small as a letter
-    // (a large sign needs none of it, and a halo is all it would do there)
-    float frost = max(FROST * smoothstep(0.0, 0.13, type.r - type.a), matt);
-    float lod   = 5.2 * frost;
-    vec2  uv    = to / frame;
-    seen = focused(uv, lod);
-    vec3  far   = focused(uv, lod + 4.0);
+    vec2 uv = to / frame;
+    seen = wallpaper(uv);
+    // A broad luminance reference for contrast, never blended into the picture.
+    vec3 far = min(decode(even4(wallTex, uv, 4.0).rgb), 1.0);
     vec4  best  = texelFetch(lightTex, ivec2(2, 0), 0);
     y = dot(seen, LUMA);
     // All its tones, moved to where they can be written on
     float t = clamp(mix((y - best.z) / max(best.w - best.z, 0.12), 0.5, 0.25) + 1.5 * (y - dot(far, LUMA)), 0.0, 1.0);
-    return mix(t, rest.x + rest.y * t, frost);
+    return t;
 }
 
 // What is not on is a window too, with the light out: the same picture in the same place, in its own colors, as dark
@@ -491,9 +486,8 @@ float seenThrough(vec2 at, float matt, vec2 rest, out vec3 seen, out float y, ou
 const vec2 DIM = vec2(0.085, 0.37), DIM_LIGHT = vec2(0.67, 0.90);
 vec3 dimmed(vec2 at) {
     vec3  seen;
-    vec4  type;
     vec2  slope;
-    float y, t = seenThrough(at, 0.0, light > 0.5 ? vec2(0.30, 0.55) : vec2(0.06, 0.50), seen, y, type, slope);
+    float y, t = seenThrough(at, seen, y, slope);
     vec2  range = light > 0.5 ? DIM_LIGHT : DIM;
     float tone = mix(range.x, range.y, t);
     vec3  c = fit(tone + (seen - y) * clamp(tone / max(y, 0.08), 0.25, 1.6) * mix(1.0, 0.70, light));
@@ -528,7 +522,7 @@ bool bare(vec2 px, vec4 d, vec4 film) {
     if (sheet > 0.5 && plain && film.g > 0.985) {
         bool pane = film.b < chips && abs(d.a - PANE) < off, chip = film.b > 0.994 - chips && abs(d.a - CHIP) < off && texture(farTex, v_texcoord).b > 0.999 - chips;
         if (pane || chip) {
-            vec3 c = texture(paneTex, v_texcoord).rgb;
+            vec3 c = transmit(texture(paneTex, v_texcoord).rgb, wallpaper((px + origin) / frame), 0.045);
             if (chip) c = mix(beamed(dimmed(px + origin), beam(px)), c, leaving(px.y));
             show(c + (hash(gl_FragCoord.xy) - 0.5) / 255.0);
             return true;
@@ -555,19 +549,14 @@ float etched(vec4 d) {
     return m > 0.10 && m < 0.21 && least3(d.rgb) < 0.012 && dyeable(d) ? clamp((bareDye(m, 1.0 - d.a).y - 0.66) / 0.30, 0.0, 1.0) : 0.0;
 }
 
-vec3 through(vec3 q, float low, vec2 at, float above, float etch) {
+vec3 through(vec3 q, float low, vec2 at, float above) {
     float mid = q.r + q.g + q.b - 1.0 - low;
     bool  untinted = mid < 0.10;
     vec3  seen;
-    vec4  type;
     vec2  slope;
-    float y, t = seenThrough(at, 0.62 * etch, vec2(0.40, 0.45), seen, y, type, slope);     // (what is engraved is ground: matt)
-    // (in the light scheme the glass is bright, and stripes in it are as loud as the dark sign on them: around
-    // every sign the picture keeps its hue and loses its contrast. A small disc is calm as a whole)
-    float calmer = light * smoothstep(0.0, 0.13, type.r);
-    t = mix(t, 0.42 + 0.20 * t, calmer);
+    float y, t = seenThrough(at, seen, y, slope);
     vec2  range = light > 0.5 ? vec2(0.50, 0.88) : vec2(0.53, 0.95);
-    vec3  own   = (seen - y) * clamp(mix(range.x, range.y, t) / max(y, 0.12), 0.8, 1.9) * (1.0 - 0.45 * calmer);
+    vec3  own   = (seen - y) * clamp(mix(range.x, range.y, t) / max(y, 0.12), 0.8, 1.9);
     vec3  c     = untinted ? fit(mix(range.x, range.y, t) + own) : tinted(t, own, hueOf(q, low, mid), mid > 0.51 ? TINT_SAYS : TINT_ON, range);
     // the upper edge throws a breath of shade, the lower one catches the light
     c *= 1.0 - 0.08 * above;
@@ -807,8 +796,9 @@ void main() {
     if (solid > 0.0 || c.type > 0.0) {
         // ---- milk ----
         vec4  tone = texture(paneTex, v_texcoord);
-        vec3  milk = tone.rgb;
-        if (c.chip > 0.0) milk = mix(milk, sheet > 0.5 ? dimmed(at) : texture(chipTex, v_texcoord).rgb, c.chip);
+        vec3  wallPixel = wallpaper(uv);
+        vec3  milk = transmit(tone.rgb, wallPixel, 0.045);
+        if (c.chip > 0.0) milk = mix(milk, sheet > 0.5 ? dimmed(at) : transmit(texture(chipTex, v_texcoord).rgb, wallPixel, 0.10), c.chip);
         // Chips have a body: the light comes in at the upper edge and fades on the way down
         float above = 0.0;
         // (none far inside)
@@ -846,9 +836,10 @@ void main() {
             }
             vec3  q = stained / max(peak(stained), 1e-4);
             float low = min(q.r, min(q.g, q.b)), window = smoothstep(0.105, 0.060, low);
+            made = transmit(made, wallPixel, 0.12 * c.dyed);
             if (window > 0.0) {
                 float etch = etched(d);
-                vec3  seen = through(q, low, at, above, etch);
+                vec3  seen = through(q, low, at, above);
                 // It is cut into the glass: the upper edge throws its shade into it, the lower one catches the
                 // light, and so does the rim behind that. (From above, wherever the wallpaper is bright: lit from
                 // below it would stand out instead)
@@ -965,6 +956,9 @@ void main() {
             }
             // (dark on dyed glass)
             ink = mix(ink, fit(vec3(0.09) + (milk - dot(milk, LUMA)) * 0.16), inked);
+            // Paths, glyphs and labels share this pass. A black symbol on a
+            // bright control still reads as dark ink. Keep the contrast check below.
+            ink = transmit(ink, wallPixel, mix(0.20, 0.14, max(light, inked)));
             // Quiet type steps back toward the milk, and only as far as it can still be read. It stays on
             // the straight way from the one to the other: type that fades comes by here, and pulled
             // toward white instead a yellow sign would flash white half way
@@ -979,7 +973,7 @@ void main() {
             ink = mix(ground, ink, mix(max(dim, need), dim, inked));
             // (as it is, only never too bright to be read on the dye)
             if (hole > 0.0) {
-                vec3 seen = min(decode(textureLod(wallTex, uv, 1.8).rgb), 1.0) * 1.15;
+                vec3 seen = wallPixel * 1.15;
                 ink = mix(ink, mix(ground, calm(seen, 0.0, max((on + 0.05) / mix(2.4, 4.7, max(c.dyed * c.dyed, light)) - 0.05, 0.004)), dim), hole);
             }
             ground = mix(ground, ink, clamp(c.type / max(most, 0.02), 0.0, 1.0) * smoothstep(0.0, 0.30, most));

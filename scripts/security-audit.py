@@ -117,7 +117,7 @@ def c_secure_boot():
         return check("secureboot", "Boot", "Secure Boot", "ok", "Enabled, keys enrolled")
     return check("secureboot", "Boot", "Secure Boot", "warn",
                  "Disabled - the boot chain is not verified",
-                 ["Images are signed once lanzaboote is active (isola.secureBoot.enable); enroll the keys and enable it in the firmware - docs/secure-boot.md in Isola"])
+                 ["Images are signed once lanzaboote is active (sukashi.secureBoot.enable); enroll the keys and enable it in the firmware - docs/secure-boot.md in Sukashi"])
 
 
 def c_lockdown():

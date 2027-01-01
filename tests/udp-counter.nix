@@ -94,7 +94,7 @@ pkgs.testers.runNixOSTest {
 
   nodes.machine = { lib, ... }: {
     # The module alone, without the desktop
-    options.isola = {
+    options.sukashi = {
       enable = lib.mkOption { default = true; };
       user = lib.mkOption { default = "alice"; };
     };

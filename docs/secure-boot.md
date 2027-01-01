@@ -1,6 +1,6 @@
 # Secure Boot
 
-With `isola.secureBoot.enable`, [lanzaboote](https://github.com/nix-community/lanzaboote)
+With `sukashi.secureBoot.enable`, [lanzaboote](https://github.com/nix-community/lanzaboote)
 signs one image per generation (kernel, initrd and command line) plus
 systemd-boot with the machine's own keys in `/var/lib/sbctl`. The boot menu
 and the known-good pin work as before: pinned systems have the lowest
@@ -12,7 +12,7 @@ It needs UEFI and systemd-boot.
 
 1. `sudo nix run nixpkgs#sbctl -- create-keys`. The installer needs the keys,
    so this comes before the first rebuild with the option.
-2. Set `isola.secureBoot.enable = true;`, `sudo nixos-rebuild boot`, reboot
+2. Set `sukashi.secureBoot.enable = true;`, `sudo nixos-rebuild boot`, reboot
    with Secure Boot still off. Then `sudo sbctl verify`: every file under
    `/boot/EFI` must be signed.
 3. In the firmware setup, reset Secure Boot to *Setup Mode* or delete the

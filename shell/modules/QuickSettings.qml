@@ -7,7 +7,7 @@
 //               caffeine, do not disturb and the theme switch right here
 //     sound     output and input level, the arrow leads to the devices
 //     system    updates + security score, the update button
-//     AI        provider as a segmented control (isola.ai.enable)
+//     AI        provider as a segmented control (sukashi.ai.enable)
 //     look      the current look; leads to surface, theme, filter, contrast,
 //               scale, corners, HDR
 //     footer    Google account, lock / log out / suspend / restart / power off

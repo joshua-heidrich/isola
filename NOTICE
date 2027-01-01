@@ -1,4 +1,4 @@
-Isola contains work derived from other projects.
+Sukashi contains work derived from other projects.
 
 Omarchy (https://github.com/basecamp/omarchy)
   The speed test (scripts/network-speedtest.sh, shell/modules/SpeedTest.qml)
@@ -39,7 +39,7 @@ hyprglass (https://github.com/hyprnux/hyprglass)
 
 JetBrains Mono (https://github.com/JetBrains/JetBrainsMono), with the icons of
 Nerd Fonts (https://github.com/ryanoasis/nerd-fonts)
-  modules/glass-font.nix builds the typeface Isola Glass from it with
+  modules/glass-font.nix builds the typeface Sukashi Glass from it with
   liquid-glass/font.py: its letters, with signs of our own and another name.
   SIL Open Font License 1.1, and so is the result.
 

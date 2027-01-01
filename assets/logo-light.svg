@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="Sukashi">
+  <defs>
+    <linearGradient id="milk" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f4f2fb"/><stop offset="1" stop-color="#dcdaf0"/></linearGradient>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffd9a8"/><stop offset=".5" stop-color="#ff9d8a"/><stop offset="1" stop-color="#d77fb4"/></linearGradient>
+    <linearGradient id="sea" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9a7bff"/><stop offset="1" stop-color="#3b3fa8"/></linearGradient>
+  </defs>
+  <!-- half a moon and its reflection in the water, cut out of a pane: what stays between them is an S -->
+  <path fill="url(#milk)" fill-rule="evenodd" d="M40.0 256.0a216 216 0 1 0 432 0a216 216 0 1 0 -432 0zM198.4 239.0A13 13 0 0 1 185.5 224.5A125.39 125.39 0 0 1 434.5 224.5A13 13 0 0 1 421.6 239.0zM90.4 273.0A13 13 0 0 0 77.5 287.5A125.39 125.39 0 0 0 326.5 287.5A13 13 0 0 0 313.6 273.0z"/>
+  <path fill="url(#sky)" d="M198.4 239.0A13 13 0 0 1 185.5 224.5A125.39 125.39 0 0 1 434.5 224.5A13 13 0 0 1 421.6 239.0z"/>
+  <path fill="url(#sea)" d="M90.4 273.0A13 13 0 0 0 77.5 287.5A125.39 125.39 0 0 0 326.5 287.5A13 13 0 0 0 313.6 273.0z"/>
+</svg>

@@ -1,7 +1,7 @@
 { pkgs, ... }:
 
 {
-  networking.hostName = "isola";
+  networking.hostName = "sukashi";
   time.timeZone = "UTC";                        # "Europe/Rome", ...
   i18n.defaultLocale = "en_US.UTF-8";
   services.xserver.xkb.layout = "us";           # login screen and desktop
@@ -15,10 +15,10 @@
     isNormalUser = true;
     description = "Me";
     extraGroups = [ "wheel" "networkmanager" ];
-    initialPassword = "isola";                  # change it with passwd
+    initialPassword = "sukashi";                  # change it with passwd
   };
 
-  isola = {
+  sukashi = {
     enable = true;
     user = "me";
 

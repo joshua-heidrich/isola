@@ -27,13 +27,13 @@ Singleton {
     property bool lightPalette: false
     property bool night: false           // a look that only exists in the dark (Looks.qml)
     // What the shell is made of (surface-set.sh writes the state file): glass. Other materials
-    // are not part of Isola; one that was added (services/Looks.qml) says in its material.json
+    // are not part of Sukashi; one that was added (services/Looks.qml) says in its material.json
     //   translucent  something shines through   pane  how dense a pane is, 0 to 1
     //   framed       an accent frame around open islands   frosted  the lock blurs by itself
     property string surfaceMode: "glass"
     property var material: ({})
     readonly property bool translucent: surfaceMode === "glass" || material.translucent === true
-    // Isola is milk glass. Where the plugin does not reach, the lock and the login
+    // Sukashi is milk glass. Where the plugin does not reach, the lock and the login
     // screen, `plain` turns it off. A look (Looks.qml) brings panes of its own and
     // keeps them, in glass as well (surfaces.lua).
     //
@@ -43,7 +43,7 @@ Singleton {
     //   pane   Theme.bg, only ever over nothing
     //   chip   chip, card, veil(): a control on a pane
     //   window fill, says(): one that is on, chosen, a value: clear glass, tinted, and the
-    //          wallpaper behind it in its real place. dye(): a colored chip without a picture
+    //          wallpaper behind it in its real place. dye(): a colored chip with a trace of wallpaper
     //   type   text, accent, level(), glass(): white or a pure color, always light,
     //          in the light scheme too. figure for what is as large as a headline,
     //          trace() for tracks and lines
@@ -140,7 +140,7 @@ Singleton {
     readonly property bool lightScheme: colorScheme === "light"
     // CRT screen filter over everything (toggle-crt.sh state file)
     property bool crtFilter: false
-    // The look of the shell (bar-style.sh state file): "pills" is Isola, anything else one that was
+    // The look of the shell (bar-style.sh state file): "pills" is Sukashi, anything else one that was
     // added. services/Looks.qml loads it and hands its values in as `skin`; without one everything
     // below is as written here
     property string barStyle: "pills"
@@ -259,7 +259,9 @@ Singleton {
 
     // ---- Typography & metrics ----
     // Glass: the same letters, with signs of its own (liquid-glass/font.py)
-    readonly property string font: clearType ? "Isola Glass" : skin.font ?? "JetBrainsMono Nerd Font"
+    // A live checkout may be ahead of the installed font package.
+    readonly property string glassFont: Qt.fontFamilies().includes("Sukashi Glass") ? "Sukashi Glass" : "Isola Glass"
+    readonly property string font: clearType ? glassFont : skin.font ?? "JetBrainsMono Nerd Font"
     readonly property string headFont: clearType ? font : skin.headFont ?? font     // titles, large figures
     readonly property string eyebrowFont: clearType ? font : skin.eyebrowFont ?? headFont           // small labels
     readonly property int fontSize: skin.fontSize ?? 17

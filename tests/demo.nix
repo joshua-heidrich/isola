@@ -1,10 +1,10 @@
-# The machine behind `nix run .#demo`: Isola as it comes, in a VM.
+# The machine behind `nix run .#demo`: Sukashi as it comes, in a VM.
 { lib, modulesPath, ... }:
 
 {
   imports = [ "${modulesPath}/virtualisation/qemu-vm.nix" ];
 
-  networking.hostName = "isola";
+  networking.hostName = "sukashi";
   system.stateVersion = "27.05";
   users.users.demo = {
     isNormalUser = true;
@@ -13,7 +13,7 @@
     extraGroups = [ "wheel" "networkmanager" ];
   };
 
-  isola = { enable = true; user = "demo"; monitorMode = "preferred"; };
+  sukashi = { enable = true; user = "demo"; monitorMode = "preferred"; };
 
   virtualisation = {
     memorySize = 4096;

@@ -102,8 +102,8 @@ Item {
                 spacing: 6
                 Head {
                     title: "CHATS"
-                    note: Settings.ai ? "New chats go to the one selected here. Each tool signs in to its own vendor, Isola has no account in between."
-                        : "Off. isola.ai.enable adds the chats to the launcher and the bar."
+                    note: Settings.ai ? "New chats go to the one selected here. Each tool signs in to its own vendor, Sukashi has no account in between."
+                        : "Off. sukashi.ai.enable adds the chats to the launcher and the bar."
                 }
                 GridLayout {
                     Layout.fillWidth: true

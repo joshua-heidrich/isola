@@ -1,5 +1,5 @@
 # =============================================================================
-# Secure Boot (isola.secureBoot.enable) via lanzaboote. The boot manager stays
+# Secure Boot (sukashi.secureBoot.enable) via lanzaboote. The boot manager stays
 # systemd-boot; lanzaboote replaces the NixOS installer that copies UNSIGNED
 # kernels to the ESP: per generation it builds one image (kernel + initrd +
 # command line) and signs it, and systemd-boot itself, with the machine's own
@@ -74,17 +74,17 @@ let
   };
 in
 {
-  options.isola.secureBoot.enable = lib.mkEnableOption
+  options.sukashi.secureBoot.enable = lib.mkEnableOption
     "signed boot images for Secure Boot. Create the keys first, see docs/secure-boot.md";
 
-  config = lib.mkIf (config.isola.enable && config.isola.secureBoot.enable) {
+  config = lib.mkIf (config.sukashi.enable && config.sukashi.secureBoot.enable) {
     # lanzaboote installs systemd-boot itself. Its limit for the boot menu is
     # still boot.loader.systemd-boot.configurationLimit.
     boot.loader.systemd-boot.enable = lib.mkForce false;
     boot.lanzaboote = {
       enable = true;
       pkiBundle = lib.mkDefault "/var/lib/sbctl";
-      package = if config.isola.knownGood.enable then lzbtKnownGood else lzbt;
+      package = if config.sukashi.knownGood.enable then lzbtKnownGood else lzbt;
     };
     environment.systemPackages = [ pkgs.sbctl ]; # keys, `sbctl status`, `sbctl verify`
   };

@@ -1,20 +1,20 @@
 {
-  description = "My Isola system";
+  description = "My Sukashi system";
 
   inputs = {
     nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
     home-manager.url = "github:nix-community/home-manager";
     home-manager.inputs.nixpkgs.follows = "nixpkgs";
-    isola.url = "github:joshua-heidrich/isola";
-    isola.inputs.nixpkgs.follows = "nixpkgs";
-    isola.inputs.home-manager.follows = "home-manager";
+    sukashi.url = "github:joshua-heidrich/isola";
+    sukashi.inputs.nixpkgs.follows = "nixpkgs";
+    sukashi.inputs.home-manager.follows = "home-manager";
   };
 
-  outputs = { nixpkgs, isola, ... }: {
+  outputs = { nixpkgs, sukashi, ... }: {
     # The name has to be the host name (networking.hostName)
-    nixosConfigurations.isola = nixpkgs.lib.nixosSystem {
+    nixosConfigurations.sukashi = nixpkgs.lib.nixosSystem {
       modules = [
-        isola.nixosModules.default
+        sukashi.nixosModules.default
         ./hardware-configuration.nix
         ./configuration.nix
       ];

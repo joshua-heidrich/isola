@@ -1,5 +1,5 @@
 # =============================================================================
-# A fresh Isola system from boot to every island: logs in at the login screen
+# A fresh Sukashi system from boot to every island: logs in at the login screen
 # with an empty home, waits for the shell, and opens what the shell can open.
 # The screenshots end up in the result.
 # Three parts that can run side by side:
@@ -8,7 +8,7 @@
 #   looks    looks and materials that are added to the shell, and taken away again
 #   sheets   the fullscreen sheets, the wallpapers and the terminal
 # =============================================================================
-{ pkgs, isola, part }:
+{ pkgs, sukashi, part }:
 
 let
   targets = {
@@ -19,13 +19,13 @@ let
 in
 
 pkgs.testers.runNixOSTest {
-  name = "isola-desktop-${part}";
+  name = "sukashi-desktop-${part}";
   skipTypeCheck = true;
   # The module sets nixpkgs options of its own
   node.pkgsReadOnly = false;
 
   nodes.machine = {
-    imports = [ isola ];
+    imports = [ sukashi ];
     # Looks and a material to add (docs/desktop.md, "Looks"): one that paints the islands and
     # acts something out, one with a bar and a scene of its own, and one that is broken
     environment.etc."looks/plain/Look.qml".text = ''
@@ -66,14 +66,14 @@ pkgs.testers.runNixOSTest {
     environment.etc."looks/materials/paper/material.json".text = ''{ "label": "Paper", "framed": true }'';
     environment.etc."looks/materials/paper/material.lua".text = "return { frame = { border = 4, inactive_opacity = 1.0, dim = false } }";
     users.users.alice = { isNormalUser = true; description = "Alice"; password = "correct horse"; extraGroups = [ "wheel" ]; };
-    isola = {
+    sukashi = {
       enable = true;
       user = "alice";
       monitorMode = "preferred";
       weather = { city = "Reykjavik"; latitude = 64.15; longitude = -21.94; };
       # A stand-in for a music player
-      player = "isola-player";
-      apps.music = { workspace = 14; icon = "󰝚"; class = "isola-player"; command = "kitty --class isola-player"; key = "M"; };
+      player = "sukashi-player";
+      apps.music = { workspace = 14; icon = "󰝚"; class = "sukashi-player"; command = "kitty --class sukashi-player"; key = "M"; };
       hyprland.extraConfig = ''
         section("Mine")
         bind("SUPER + SHIFT + X", "Terminal again", exec(term))
@@ -127,18 +127,18 @@ pkgs.testers.runNixOSTest {
         assert "AI session" not in sheet
 
     with subtest("the player opens on its workspace and stays there"):
-        user("systemd-run --user --quiet uwsm app -- kitty --class isola-player")
-        machine.wait_until_succeeds("pgrep -u alice -f class.isola-player", timeout=20)
+        user("systemd-run --user --quiet uwsm app -- kitty --class sukashi-player")
+        machine.wait_until_succeeds("pgrep -u alice -f class.sukashi-player", timeout=20)
         machine.sleep(4)
         windows = json.loads(user("hyprctl clients -j"))
-        assert [w["workspace"]["id"] for w in windows if w["class"] == "isola-player"] == [14], windows
+        assert [w["workspace"]["id"] for w in windows if w["class"] == "sukashi-player"] == [14], windows
         assert json.loads(user("hyprctl activeworkspace -j"))["id"] != 14, "it took the focus"
         machine.send_key("meta_l-m")
         machine.sleep(2)
         assert json.loads(user("hyprctl activeworkspace -j"))["id"] == 14, "its key does not go there"
         machine.send_key("meta_l-m")
         machine.sleep(2)
-        machine.succeed("pkill -u alice -f class.isola-player")
+        machine.succeed("pkill -u alice -f class.sukashi-player")
 
     with subtest("all of them open"):
         for n, target in enumerate(${builtins.toJSON targets}):
@@ -180,7 +180,7 @@ pkgs.testers.runNixOSTest {
                     assert ("true" in user("qs ipc call shortcuts scene")) == (look == "staged"), f"{look}: wrong place for the sheet"
                 user(f"qs ipc call {target} toggle")
                 machine.sleep(1)
-        # A look that only exists in glass gives way to Isola when another material is chosen
+        # A look that only exists in glass gives way to Sukashi when another material is chosen
         user("~/.config/isola/scripts/surface-set.sh paper")
         machine.sleep(2)
         assert state("bar-style") == "pills" and state("surface-mode") == "paper" and border() == 4
@@ -218,7 +218,7 @@ pkgs.testers.runNixOSTest {
         machine.sleep(1)
         assert not playing(), "the effects are off, but something plays"
 
-    with subtest("taken away, it is Isola again"):
+    with subtest("taken away, it is Sukashi again"):
         user("rm -r ~/.config/isola/looks")
         restart()
         user("~/.config/isola/scripts/surface-set.sh apply")
@@ -227,7 +227,7 @@ pkgs.testers.runNixOSTest {
         assert "background_opacity 0.30" in user("cat ~/.local/state/theme/kitty-mode.conf"), "the terminal is not milk"
         user("qs ipc call shortcuts toggle")
         machine.sleep(3)
-        machine.screenshot("4-isola")
+        machine.screenshot("4-sukashi")
         assert "glass-sheet" in user("hyprctl layers"), "the sheet is not in milk"
         log = machine.succeed("journalctl _UID=$(id -u alice) --no-pager | grep -E '((Looks|SceneLoader|SheetStage|modules/Bar|modules/Stage|LookPage|LookTile)[^ ]*\\.qml.*(Error|Unable|Cannot|loop)|Look (plain|staged):)' || true")
         assert log == "", log
@@ -239,7 +239,7 @@ pkgs.testers.runNixOSTest {
         user("qs ipc call quicksettings toggle")
         machine.sleep(3)
         machine.screenshot("2-glass")
-        assert "Isola Glass" in user("fc-list : family"), "the typeface is missing"
+        assert "Sukashi Glass" in user("fc-list : family"), "the typeface is missing"
         assert "qs-bar" in user("hyprctl layers"), "the shell is gone"
         # In milk what covers the screen is a sheet, quick settings as well
         assert "glass-sheet" in user("hyprctl layers"), "quick settings are no sheet"
@@ -334,16 +334,16 @@ pkgs.testers.runNixOSTest {
     with subtest("a video becomes a live wallpaper"):
         machine.fail("systemctl --user -M alice@ is-active live-wallpaper.service")
         before = colors()
-        user(f"~/.config/isola/scripts/wallpaper-set.sh {walls}/isola-pixel.webm")
+        user(f"~/.config/isola/scripts/wallpaper-set.sh {walls}/sukashi-pixel.webm")
         machine.wait_until_succeeds("systemctl --user -M alice@ is-active live-wallpaper.service", timeout=20)
         machine.sleep(4)
-        assert live()["path"] == f"{walls}/isola-pixel.webm" and live()["playing"] == [True], live()
+        assert live()["path"] == f"{walls}/sukashi-pixel.webm" and live()["playing"] == [True], live()
         user("grim /tmp/a.png"); machine.sleep(1); user("grim /tmp/b.png")
         machine.fail("cmp /tmp/a.png /tmp/b.png")
         machine.screenshot("4-live")
         assert colors() != before, "the palette did not follow"
         still = machine.succeed("cat /home/alice/.local/state/quickshell/wallpaper").strip()
-        assert still.endswith("/stills/isola-pixel.webm.png"), still
+        assert still.endswith("/stills/sukashi-pixel.webm.png"), still
         machine.succeed(f"test -s {still}")
 
     with subtest("the terminal opens"):
@@ -377,10 +377,10 @@ pkgs.testers.runNixOSTest {
         assert live()["playing"] == [True], live()
 
     with subtest("a picture ends it, the player is gone"):
-        user(f"~/.config/isola/scripts/wallpaper-set.sh {walls}/isola-anime.jpg")
+        user(f"~/.config/isola/scripts/wallpaper-set.sh {walls}/sukashi-anime.jpg")
         machine.wait_until_fails("systemctl --user -M alice@ is-active live-wallpaper.service", timeout=10)
         machine.fail("systemctl --user -M alice@ is-failed live-wallpaper.service")
-        assert user("cat ~/.local/state/quickshell/wallpaper").strip() == f"{walls}/isola-anime.jpg"
+        assert user("cat ~/.local/state/quickshell/wallpaper").strip() == f"{walls}/sukashi-anime.jpg"
         machine.sleep(4)
         machine.screenshot("5-still")
 
@@ -388,15 +388,15 @@ pkgs.testers.runNixOSTest {
         def state():
             return [user(f"cat ~/.local/state/quickshell/{n}").strip() for n in ("wallpaper", "wallpaper-live")]
         script = "~/.config/isola/scripts/wallpaper-set.sh"
-        user(f"{script} {walls}/isola-print.jpg live")
+        user(f"{script} {walls}/sukashi-print.jpg live")
         machine.sleep(5)
-        assert state() == [f"{walls}/isola-print.jpg", f"{walls}/isola-print.mp4"], state()
+        assert state() == [f"{walls}/sukashi-print.jpg", f"{walls}/sukashi-print.mp4"], state()
         machine.succeed("systemctl --user -M alice@ is-active live-wallpaper.service")
         machine.screenshot("6-print-live")
         # Two quick choices: the last one wins
-        user(f"{script} {walls}/isola-print.mp4 & sleep 0.2; {script} {walls}/isola-print.jpg still; wait")
+        user(f"{script} {walls}/sukashi-print.mp4 & sleep 0.2; {script} {walls}/sukashi-print.jpg still; wait")
         machine.sleep(5)
-        assert state() == [f"{walls}/isola-print.jpg", ""], state()
+        assert state() == [f"{walls}/sukashi-print.jpg", ""], state()
         machine.wait_until_fails("systemctl --user -M alice@ is-active live-wallpaper.service", timeout=10)
 
   '' + ''

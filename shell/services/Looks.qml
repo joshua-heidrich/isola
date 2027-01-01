@@ -5,7 +5,7 @@ import Quickshell.Io
 import "../theme"
 
 // =============================================================================
-// Isola has one look and one material, milk glass. Others can be added: whatever
+// Sukashi has one look and one material, milk glass. Others can be added: whatever
 // lies in ~/.config/isola/looks is offered in Quick Settings > Appearance, and
 // without anything there the page does not speak of looks at all.
 //   <name>/Look.qml                  a look: its bar, its fonts and colors (Theme.skin),
@@ -38,7 +38,7 @@ Singleton {
         return loaded[look] = c.createObject(root);
     }
     // What it is called; "" for one that cannot be had
-    function label(look) { return look === "pills" ? "Isola" : load(look)?.label ?? ""; }
+    function label(look) { return look === "pills" ? "Sukashi" : load(look)?.label ?? ""; }
     // What is added is one to try out, until its Look.qml says `experimental: false`
     function experimental(look) { return look !== "pills" && (load(look)?.experimental ?? true); }
     // What it can be made of, the best first (bar-style.sh reads the same line of Look.qml)

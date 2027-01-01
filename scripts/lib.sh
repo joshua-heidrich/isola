@@ -4,15 +4,15 @@
 # Not executable on its own; every function is safe under `set -euo pipefail`.
 
 # Workspace of the AI terminal panel (ai-panel.sh). The window rule in
-# modules/home.nix uses the same number; the apps' numbers are isola.apps.
+# modules/home.nix uses the same number; the apps' numbers are sukashi.apps.
 AI_WS=11
 
 # Small state files shared with the shell (Theme.qml watches the same files):
 # surface-mode, color-scheme, contrast-mode, display-scale, ai-provider, ...
 QS_STATE="$HOME/.local/state/quickshell"
 
-# Isola is milk glass and nothing else. Looks and materials that were added lie here
-# (services/Looks.qml); one that is chosen and not there any more counts as Isola's own
+# Sukashi is milk glass and nothing else. Looks and materials that were added lie here
+# (services/Looks.qml); one that is chosen and not there any more counts as Sukashi's own
 LOOKS="$HOME/.config/isola/looks"
 look_now() { local look; look=$(state_get bar-style pills); [ -e "$LOOKS/$look/Look.qml" ] && echo "$look" || echo pills; }
 surface_now() { local mode; mode=$(state_get surface-mode glass); [ -e "$LOOKS/materials/$mode/material.json" ] && echo "$mode" || echo glass; }
@@ -60,7 +60,7 @@ sys.exit(0 if any(pat.fullmatch(c.get("class", "")) for c in json.load(sys.stdin
 ' "$1" 2>/dev/null
 }
 
-# The terminal of isola.terminal.program. Both understand the options and the remote
+# The terminal of sukashi.terminal.program. Both understand the options and the remote
 # control the scripts use, and either one can talk to the other.
 terminal() { cat "$HOME/.config/isola/terminal" 2>/dev/null || echo kitty; }
 
@@ -68,6 +68,7 @@ terminal() { cat "$HOME/.config/isola/terminal" 2>/dev/null || echo kitty; }
 # 15 chars and the Nix wrapper is named differently, so try both.
 reload_terminals() {
   pkill -USR1 -x kitty 2>/dev/null || pkill -USR1 -x ".kitty-wrapped" 2>/dev/null || true
+  pkill -USR1 -x sukashi-termina 2>/dev/null || true  # comm is limited to 15 bytes
   pkill -USR1 -x isola-terminal 2>/dev/null || true
 }
 

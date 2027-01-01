@@ -1,50 +1,31 @@
-// =============================================================================
-// The Isola logo for small sizes, in one color: sun, island and two of the
-// three pills of its reflection, heavier than in assets/logo-mono.svg. The
-// first one is no wider than the island: at this size a wider one turns the
-// whole into a bell on a tray. On a 24 x 24 grid. `raised` lets the sun rise a little (hover).
-// =============================================================================
+// Sukashi: the two windows in the disc show the wallpaper through the glass.
+// Use the wider bridge from assets/logo-mono-small.svg at bar size.
 import QtQuick
 import QtQuick.Shapes
 import "../theme"
 
-Item {
+Shape {
     id: mark
 
     property real size: 24
     property color color: Theme.accent
     property bool raised: false
-    readonly property real u: size / 24
 
     implicitWidth: size
     implicitHeight: size
+    preferredRendererType: Shape.CurveRenderer
+    scale: raised ? 1.09 : 1
+    Behavior on scale { Spring { kind: "press" } }
 
-    Rectangle {   // sun
-        width: 6 * mark.u; height: width; radius: width / 2
-        x: 9 * mark.u
-        y: (mark.raised ? -1 : 0.2) * mark.u
-        color: mark.color
-        Behavior on y { Spring { kind: "press" } }
-    }
-    Shape {       // island
-        anchors.fill: parent
-        preferredRendererType: Shape.CurveRenderer
-        ShapePath {
-            fillColor: mark.color
-            strokeWidth: -1
-            scale: Qt.size(mark.u, mark.u)
-            PathSvg { path: "M4.6 15.6a7.4 6.4 0 0 1 14.8 0a1 1 0 0 1-1 1H5.6a1 1 0 0 1-1-1z" }
-        }
-    }
-    Repeater {    // reflection
-        model: [{ y: 18.6, w: 14.8, o: 0.7 }, { y: 21.9, w: 8, o: 0.4 }]
-        Rectangle {
-            required property var modelData
-            width: modelData.w * mark.u; height: 2 * mark.u; radius: height / 2
-            x: (mark.size - width) / 2
-            y: modelData.y * mark.u
-            color: mark.color
-            opacity: modelData.o
+    ShapePath {
+        strokeWidth: -1
+        fillColor: mark.color
+        fillRule: ShapePath.OddEvenFill
+        scale: Qt.size(mark.size / 512, mark.size / 512)
+        PathSvg {
+            path: mark.size <= 32
+                ? "M40.0 256.0a216 216 0 1 0 432 0a216 216 0 1 0 -432 0zM207.8 235.0A13 13 0 0 1 194.9 220.4A116.06 116.06 0 0 1 425.1 220.4A13 13 0 0 1 412.2 235.0zM99.8 277.0A13 13 0 0 0 86.9 291.6A116.06 116.06 0 0 0 317.1 291.6A13 13 0 0 0 304.2 277.0z"
+                : "M40.0 256.0a216 216 0 1 0 432 0a216 216 0 1 0 -432 0zM198.4 239.0A13 13 0 0 1 185.5 224.5A125.39 125.39 0 0 1 434.5 224.5A13 13 0 0 1 421.6 239.0zM90.4 273.0A13 13 0 0 0 77.5 287.5A125.39 125.39 0 0 0 326.5 287.5A13 13 0 0 0 313.6 273.0z"
         }
     }
 }

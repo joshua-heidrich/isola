@@ -5,15 +5,15 @@ import Quickshell.Io
 
 // =============================================================================
 // What the system configuration says about the shell: the NixOS module writes
-// /etc/isola/settings.json from the isola.* options (modules/desktop.nix).
+// /etc/sukashi/settings.json from the sukashi.* options (modules/desktop.nix).
 // Every part here has a default, so the shell also runs without the file.
-// ISOLA_SETTINGS names another file, for development.
+// SUKASHI_SETTINGS names another file, for development.
 // =============================================================================
 Singleton {
     id: root
 
     readonly property var values: {
-        try { return JSON.parse(file.text()) ?? {}; } catch (e) { return {}; }
+        try { return JSON.parse(file.text() || legacy.text()) ?? {}; } catch (e) { return {}; }
     }
     // { city, latitude, longitude }; null hides the weather
     readonly property var weather: values.weather ?? null
@@ -31,7 +31,14 @@ Singleton {
 
     FileView {
         id: file
-        path: Quickshell.env("ISOLA_SETTINGS") || "/etc/isola/settings.json"
+        path: Quickshell.env("SUKASHI_SETTINGS") || Quickshell.env("ISOLA_SETTINGS") || "/etc/sukashi/settings.json"
+        blockLoading: true
+        printErrors: false
+    }
+    // A live checkout can run before the machine has rebuilt.
+    FileView {
+        id: legacy
+        path: file.path === "/etc/sukashi/settings.json" && !file.text() ? "/etc/isola/settings.json" : ""
         blockLoading: true
         printErrors: false
     }

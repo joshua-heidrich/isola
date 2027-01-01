@@ -3,7 +3,7 @@
 { config, lib, pkgs, ... }:
 
 let
-  cfg = config.isola;
+  cfg = config.sukashi;
   home = config.users.users.${cfg.user}.home;
 
   # What the shell and the scripts have to know (shell/services/Settings.qml)
@@ -19,6 +19,16 @@ let
 in
 {
   config = lib.mkIf cfg.enable {
+    system.nixos = {
+      distroName = lib.mkDefault "Sukashi";
+      distroId = lib.mkDefault "sukashi";
+      extraOSReleaseArgs = {
+        LOGO = lib.mkDefault "sukashi";
+        HOME_URL = lib.mkDefault "https://github.com/joshua-heidrich/isola";
+      };
+    };
+    environment.etc."sukashi/settings.json".text = builtins.toJSON settings;
+    # Older checkouts and scripts read this path.
     environment.etc."isola/settings.json".text = builtins.toJSON settings;
 
     # The button that updates the system works on a flake (scripts/system-update.py)
@@ -97,6 +107,10 @@ in
     fonts.packages = [ pkgs.nerd-fonts.jetbrains-mono (pkgs.callPackage ./glass-font.nix { }) ];
     programs.firefox.enable = lib.mkIf (cfg.apps.browser.enable && cfg.apps.browser.command == "firefox") true;
     environment.systemPackages = with pkgs; [
+      (runCommand "sukashi-icons" { } ''
+        install -Dm644 ${../assets/logo.svg} $out/share/icons/hicolor/scalable/apps/sukashi.svg
+        install -Dm644 ${../assets/logo-mono.svg} $out/share/icons/hicolor/scalable/apps/sukashi-symbolic.svg
+      '')
       quickshell               # the shell
       kitty
       nautilus
@@ -143,8 +157,8 @@ in
     home-manager = {
       useGlobalPkgs = lib.mkDefault true;
       useUserPackages = lib.mkDefault true;
-      backupFileExtension = lib.mkDefault "before-isola";
-      extraSpecialArgs.isola = cfg // {
+      backupFileExtension = lib.mkDefault "before-sukashi";
+      extraSpecialArgs.sukashi = cfg // {
         inherit settings;
         keyboard = { inherit (config.services.xserver.xkb) layout variant; };
       };

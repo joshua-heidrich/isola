@@ -1,5 +1,5 @@
-# Isola's own terminal (isola.terminal.program = "isola-terminal"): the settings that
-# are not its defaults. All of them: `isola-terminal --settings`.
+# Sukashi's own terminal (sukashi.terminal.program = "sukashi-terminal"): the settings that
+# are not its defaults. All of them: `sukashi-terminal --settings`.
 shell        fish
 font_family  JetBrainsMono Nerd Font
 font_size    11

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Toggle an app's own workspace: jump there and start the app if it has no
 # window yet; if that workspace is already focused, jump back to the previous
-# one. The apps are the isola.apps option (/etc/isola/settings.json).
+# one. The apps are the sukashi.apps option (/etc/isola/settings.json).
 # Usage: app-workspace.sh <key>
 set -euo pipefail
 . "$HOME/.config/isola/scripts/lib.sh"
@@ -11,7 +11,7 @@ import json, sys
 apps = json.load(open("/etc/isola/settings.json"))["apps"]
 app = next((a for a in apps if a["key"] == sys.argv[1]), None)
 if app is None:
-    sys.exit(f"app-workspace.sh: no isola.apps.{sys.argv[1]}")
+    sys.exit(f"app-workspace.sh: no sukashi.apps.{sys.argv[1]}")
 print(app["workspace"], app["class"], app["command"], sep="\n")
 PY
 )

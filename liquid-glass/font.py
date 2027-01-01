@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""The typeface of the glass look: "Isola Glass".
+"""The typeface of the glass look: "Sukashi Glass".
 
 Letters and digits are those of JetBrains Mono (SIL Open Font License 1.1, and
 so is the result): crisp, even shapes are what cut glass wants. The signs at the
@@ -295,10 +295,10 @@ def build(source, target, style, letters, w):
     font["head"].macStyle = int(style == "Bold")
     for record in font["name"].names:
         if record.nameID in (1, 2, 3, 4, 6, 16, 17):
-            record.string = {1: "Isola Glass" if style in ("Regular", "Bold") else f"Isola Glass {style}", 16: "Isola Glass",
-                             6: f"IsolaGlass-{style}",
-                             2: "Bold" if style == "Bold" else "Regular", 17: style}.get(record.nameID, f"Isola Glass {style}")
-    font.save(target / f"IsolaGlass-{style}.ttf")
+            record.string = {1: "Sukashi Glass" if style in ("Regular", "Bold") else f"Sukashi Glass {style}", 16: "Sukashi Glass",
+                             6: f"SukashiGlass-{style}",
+                             2: "Bold" if style == "Bold" else "Regular", 17: style}.get(record.nameID, f"Sukashi Glass {style}")
+    font.save(target / f"SukashiGlass-{style}.ttf")
 
 
 if __name__ == "__main__":

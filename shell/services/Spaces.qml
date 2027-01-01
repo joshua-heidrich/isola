@@ -5,7 +5,7 @@ import Quickshell.Hyprland
 
 // =============================================================================
 // Workspaces for the bar: which one is focused, which exist, and the ones that
-// belong to an app (the AI panel on 11, then isola.apps).
+// belong to an app (the AI panel on 11, then sukashi.apps).
 // =============================================================================
 Singleton {
     id: root

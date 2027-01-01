@@ -110,7 +110,7 @@ function surface_saved()
   return mode and added(mode) and mode or "glass"
 end
 
--- The look that was added and is in use, as the text of its Look.qml; nil for Isola's own
+-- The look that was added and is in use, as the text of its Look.qml; nil for Sukashi's own
 local function look_added()
   local f = io.open(LOOKS .. "/" .. (state_word(DESIGN) or "pills") .. "/Look.qml", "r")
   if not f then return nil end
@@ -181,7 +181,7 @@ function surface_apply(mode)
     -- A blur behind milk need not keep up with a video in full
     if look then look.layers.live_resample_fps = 30 end
     if not other then
-      -- Isola is milk. A look has panes of its own, or none: property string optics: "matter"
+      -- Sukashi is milk. A look has panes of its own, or none: property string optics: "matter"
       local design = look_added()
       look.milk, look.matter = not design, design ~= nil and design:find('optics: "matter"', 1, true) ~= nil
       -- Contour: every pill and island of a look is a pane of its own

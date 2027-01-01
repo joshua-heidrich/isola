@@ -7,7 +7,8 @@
 set -euo pipefail
 . "$HOME/.config/isola/scripts/lib.sh"
 
-FALLBACK="$HOME/Pictures/wallpapers/isola.jpg"
+FALLBACK="$HOME/Pictures/wallpapers/sukashi.jpg"
+[ -f "$FALLBACK" ] || FALLBACK="$HOME/Pictures/wallpapers/isola.jpg"
 
 WALL="$FALLBACK"
 if [[ -f "$(state_get wallpaper)" ]]; then

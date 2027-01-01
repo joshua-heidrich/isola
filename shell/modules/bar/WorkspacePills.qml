@@ -1,7 +1,7 @@
 // =============================================================================
 // Workspace pills at the bar's left: one pill for the regular workspaces
 // 1-9 (active one filled), one for the app workspaces from 11 on (the AI
-// panel, then isola.apps) whose segments launch or focus their app. The active workspace is an accent capsule that glides between
+// panel, then sukashi.apps) whose segments launch or focus their app. The active workspace is an accent capsule that glides between
 // the segments (GroupPill `glide`). Each pill fades away when none of its
 // workspaces exist.
 // =============================================================================

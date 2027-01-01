@@ -1,5 +1,5 @@
 # =============================================================================
-# Isola as a NixOS module: every option, and the parts behind them.
+# Sukashi as a NixOS module: every option, and the parts behind them.
 #   desktop.nix          Hyprland session, login screen, packages
 #   home.nix             the user's half: config files and session services
 #   greeter.nix          the login screen itself
@@ -15,7 +15,7 @@
 
 let
   inherit (lib) mkEnableOption mkOption types;
-  cfg = config.isola;
+  cfg = config.sukashi;
 
   app = types.submodule ({ name, ... }: {
     options = {
@@ -85,10 +85,19 @@ in
     ./security-fixes.nix
     ./udp-counter.nix
     ./known-good.nix
+  ] ++ map (name:
+    let path = lib.splitString "." name;
+    in lib.mkAliasOptionModule ([ "isola" ] ++ path) ([ "sukashi" ] ++ path)
+  ) [
+    # Old flakes can keep setting these, even across imports and mkIf.
+    "enable" "user" "apps" "webApps" "weather" "player" "monitorMode"
+    "ai.enable" "ai.packages" "chrome.enable" "chrome.flags" "chrome.passwordsKey"
+    "zen.enable" "zen.profile" "terminal.program" "terminal.package"
+    "hyprland.extraConfig" "gnomeSession" "checkout" "knownGood.enable" "secureBoot.enable"
   ];
 
-  options.isola = {
-    enable = mkEnableOption "the Isola desktop";
+  options.sukashi = {
+    enable = mkEnableOption "the Sukashi desktop";
 
     user = mkOption {
       type = types.str;
@@ -102,7 +111,7 @@ in
         Apps with a workspace of their own, an icon in the bar and a key.
         Pressing the key starts the app or jumps to it, pressing it again
         jumps back. The app itself still has to be installed. A web app of
-        the same name (isola.webApps) fills in label, class and command.
+        the same name (sukashi.webApps) fills in label, class and command.
       '';
     };
 
@@ -116,8 +125,8 @@ in
       '';
       description = ''
         Web pages as apps: a window without tabs and address bar, with an
-        entry in the launcher. They run in Chrome (isola.chrome.enable). For
-        a workspace of its own, give it an entry in isola.apps.
+        entry in the launcher. They run in Chrome (sukashi.chrome.enable). For
+        a workspace of its own, give it an entry in sukashi.apps.
       '';
     };
 
@@ -172,20 +181,20 @@ in
 
     terminal = {
       program = mkOption {
-        type = types.enum [ "kitty" "isola-terminal" ];
+        type = types.enum [ "kitty" "sukashi-terminal" "isola-terminal" ];
         default = "kitty";
         description = ''
-          The terminal behind SUPER + Return and the AI workspace. isola-terminal is
-          Isola's own, made for the glass; it needs `isola.terminal.package`. kitty
+          The terminal behind SUPER + Return and the AI workspace. sukashi-terminal is
+          Sukashi's own, made for the glass; it needs `sukashi.terminal.package`. kitty
           stays installed either way.
         '';
       };
       package = mkOption {
         type = types.nullOr types.package;
         default = null;
-        example = lib.literalExpression "inputs.isola-terminal.packages.x86_64-linux.default";
+        example = lib.literalExpression "inputs.sukashi-terminal.packages.x86_64-linux.default";
         description = ''
-          The package with `bin/isola-terminal`. It is not in nixpkgs and not an input of
+          The package with `bin/sukashi-terminal`. It is not in nixpkgs and not an input of
           this flake: whoever wants it hands it in from a flake or path of their own.
           Without it everything evaluates and builds, with kitty as the terminal.
         '';
@@ -222,17 +231,17 @@ in
     checkout = mkOption {
       type = types.nullOr types.str;
       default = null;
-      example = "/home/alice/isola";
+      example = "/home/alice/sukashi";
       description = ''
         Working copy of this repository. The shell, the scripts and the
         config files are then linked there instead of into the Nix store, so
-        a change is live without a rebuild. For working on Isola.
+        a change is live without a rebuild. For working on Sukashi.
       '';
     };
   };
 
-  config = lib.mkIf config.isola.enable {
-    isola.apps.browser = lib.mapAttrs (_: lib.mkDefault) {
+  config = lib.mkIf config.sukashi.enable {
+    sukashi.apps.browser = lib.mapAttrs (_: lib.mkDefault) {
       workspace = 15;
       icon = "󰈹";
       class = "firefox";
@@ -241,20 +250,20 @@ in
     };
     assertions = [
       {
-        assertion = config.users.users.${config.isola.user}.isNormalUser or false;
-        message = "isola.user: ${config.isola.user} is not a normal user of this system (users.users).";
+        assertion = config.users.users.${config.sukashi.user}.isNormalUser or false;
+        message = "sukashi.user: ${config.sukashi.user} is not a normal user of this system (users.users).";
       }
       {
-        assertion = let ws = lib.mapAttrsToList (_: a: a.workspace) config.isola.apps; in lib.allUnique ws;
-        message = "isola.apps: two apps share a workspace.";
+        assertion = let ws = lib.mapAttrsToList (_: a: a.workspace) config.sukashi.apps; in lib.allUnique ws;
+        message = "sukashi.apps: two apps share a workspace.";
       }
       {
         assertion = cfg.terminal.program == "kitty" || cfg.terminal.package != null;
-        message = "isola.terminal.program = \"isola-terminal\" needs isola.terminal.package.";
+        message = "sukashi.terminal.program needs sukashi.terminal.package.";
       }
       {
         assertion = cfg.webApps == { } || cfg.chrome.enable;
-        message = "isola.webApps run in Chrome: set isola.chrome.enable.";
+        message = "sukashi.webApps run in Chrome: set sukashi.chrome.enable.";
       }
     ];
   };

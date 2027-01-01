@@ -26,7 +26,7 @@ case "$arg" in
 esac
 state_set surface-mode "$mode"
 if [ "$arg" != apply ] && [ -z "${SURFACE_FOLLOWS:-}" ]; then
-  # Chosen by hand: nothing to go back to. A look that cannot be made of it gives way to Isola's own
+  # Chosen by hand: nothing to go back to. A look that cannot be made of it gives way to Sukashi's own
   state_set surface-before ""
   [[ " $(look_materials "$(look_now)") " == *" $mode "* ]] || state_set bar-style pills
 fi

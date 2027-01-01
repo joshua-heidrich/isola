@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Look of the shell. Isola has one, `pills`; others can be added, as folders in
+# Look of the shell. Sukashi has one, `pills`; others can be added, as folders in
 # ~/.config/isola/looks (docs/desktop.md, "Looks"). Quick Settings > Appearance offers them then.
 #   bar-style.sh <name>    pills, or the name of such a folder
 #   bar-style.sh [toggle]  the next one
@@ -40,7 +40,7 @@ state_set bar-style "$want"
 if [ "$mode" != "$have" ]; then
   SURFACE_FOLLOWS=1 exec "$HOME/.config/isola/scripts/surface-set.sh" "$mode"
 fi
-# In glass Isola is milk and a look keeps panes of its own, or has none: the optics
+# In glass Sukashi is milk and a look keeps panes of its own, or has none: the optics
 # follow (surfaces.lua), and with them the terminal
 if [ "$mode" = glass ]; then
   exec "$HOME/.config/isola/scripts/surface-set.sh" apply

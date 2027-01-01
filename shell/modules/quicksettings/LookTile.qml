@@ -1,7 +1,7 @@
 // A choice of the Appearance page, drawn: the wallpaper in small and on it the look, or a
 // window of the material. Its name stands below, that of the chosen one in
 // a filled capsule, as the active workspace is.
-//   a look       Isola a bar and an open island; the others draw themselves (Look.qml, `preview`)
+//   a look       Sukashi a bar and an open island; the others draw themselves (Look.qml, `preview`)
 //   a material   what shines through shows what is behind, a framed one has its frame
 import QtQuick
 import QtQuick.Layouts
@@ -45,7 +45,7 @@ Item {
             Rectangle { width: 27; height: 4; radius: 2; color: Qt.alpha(lt.ink, 0.50) }
         }
 
-        // Isola: the bar, and one of its islands open
+        // Sukashi: the bar, and one of its islands open
         Item {
             visible: lt.kind === "pills"
             anchors.fill: parent

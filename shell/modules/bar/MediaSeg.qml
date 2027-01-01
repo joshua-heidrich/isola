@@ -200,12 +200,11 @@ Rectangle {
                 readonly property real artistRoom: budget - titleText.width - 8
                 anchors.verticalCenter: parent.verticalCenter
                 readonly property real natural: titleText.width + (artistText.visible ? artistText.width + 8 : 0)
-                // The buttons need more room than the equalizer had (they reach
-                // on to the pill's edge); a very short line gives the pill a
-                // little width instead
+                // Reserve the minimum transport width once. Hover only clips
+                // the labels, so the center pill stays put even for a short title.
                 readonly property real wanted: controls.width - eq.width - 26
                 readonly property real taken: seg.control * wanted
-                width: natural + seg.control * Math.max(0, wanted + 50 - natural)
+                width: Math.max(natural, wanted)
                 height: titleText.implicitHeight
                 opacity: 1 - Math.abs(seg.roll)
                 layer.enabled: seg.control > 0
@@ -261,8 +260,8 @@ Rectangle {
                 id: eq
                 anchors.verticalCenter: parent.verticalCenter
                 opacity: 1 - seg.control
-                visible: opacity > 0
-                playing: seg.playing
+                // An invisible child drops out of a Row, including its spacing.
+                playing: seg.playing && opacity > 0
                 gap: 2.5
             }
         }
@@ -271,6 +270,7 @@ Rectangle {
     // ---- The controls, up to the pill's own edge ----
     Transport {
         id: controls
+        field: Math.max(36, Math.min(57, (lines.natural + eq.width + 26) / 3))
         anchors { right: parent.right; rightMargin: -seg.edge; top: parent.top; bottom: parent.bottom }
         playing: seg.playing
         opacity: seg.control

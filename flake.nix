@@ -1,11 +1,11 @@
 {
-  description = "Isola - a NixOS desktop of dynamic islands";
+  description = "Sukashi - a NixOS desktop of dynamic islands";
 
   inputs = {
     nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
     home-manager.url = "github:nix-community/home-manager";
     home-manager.inputs.nixpkgs.follows = "nixpkgs";
-    # Signs the boot images (isola.secureBoot.enable)
+    # Signs the boot images (sukashi.secureBoot.enable)
     lanzaboote.url = "github:nix-community/lanzaboote/v1.1.0";
     lanzaboote.inputs.nixpkgs.follows = "nixpkgs";
   };
@@ -14,7 +14,7 @@
   let
     system = "x86_64-linux";
     pkgs = nixpkgs.legacyPackages.${system};
-    desktop = part: import ./tests/desktop.nix { inherit pkgs part; isola = self.nixosModules.default; };
+    desktop = part: import ./tests/desktop.nix { inherit pkgs part; sukashi = self.nixosModules.default; };
     greeter = scenario: import ./tests/greeter.nix { inherit pkgs scenario; };
   in {
     # The desktop. Options: modules/default.nix
@@ -30,7 +30,7 @@
     # nix flake init -t github:joshua-heidrich/isola
     templates.default = {
       path = ./template;
-      description = "A NixOS system with the Isola desktop";
+      description = "A NixOS system with the Sukashi desktop";
     };
 
     # nix run .#demo: the desktop in a window, user and password "demo"
@@ -40,7 +40,7 @@
     };
     apps.${system}.demo = {
       type = "app";
-      program = "${self.nixosConfigurations.demo.config.system.build.vm}/bin/run-isola-vm";
+      program = "${self.nixosConfigurations.demo.config.system.build.vm}/bin/run-sukashi-vm";
     };
 
     checks.${system} = {
@@ -48,7 +48,7 @@
       desktop-looks = desktop "looks";
       desktop-sheets = desktop "sheets";
       # What the options turn into, without a VM
-      options = import ./tests/options.nix { inherit nixpkgs pkgs; isola = self.nixosModules.default; };
+      options = import ./tests/options.nix { inherit nixpkgs pkgs; sukashi = self.nixosModules.default; };
       # The rules by which vulnerabilities count, without network or VM
       security-audit = pkgs.runCommand "security-audit-test" { } ''
         HOME=$TMPDIR ${pkgs.python3}/bin/python3 ${./tests/security-audit.py} ${./scripts} && touch $out

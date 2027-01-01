@@ -1,7 +1,7 @@
 -- =============================================================================
 -- Hyprland configuration (Lua). Installed by modules/home.nix as
--- ~/.config/hypr/hyprland.lua, which fills in the @...@ marks from the isola.*
--- options and appends isola.hyprland.extraConfig. home-manager adds the
+-- ~/.config/hypr/hyprland.lua, which fills in the @...@ marks from the sukashi.*
+-- options and appends sukashi.hyprland.extraConfig. home-manager adds the
 -- loading of the hyprglass plugin.
 --
 -- Runtime changes from scripts go through `hyprctl eval '<lua>'`
@@ -218,7 +218,7 @@ hl.window_rule({ name = "no-blur", match = { class = "^(.*)$" }, no_blur = true 
 -- solid: compositor opacity fades the text along with the window (unlike
 -- kitty or Zen, whose own backgrounds are translucent while text stays crisp)
 hl.window_rule({ name = "chrome-solid", match = { class = "^(google-chrome|chrome-.*)$" }, opacity = "1.0 1.0" })
--- App workspaces "behind the 0": the AI panel on 11, then isola.apps
+-- App workspaces "behind the 0": the AI panel on 11, then sukashi.apps
 @appRules@
 
 ------------------------------------------------------------------ binds ----

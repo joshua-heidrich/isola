@@ -83,7 +83,7 @@ IslandPanel {
     readonly property int catHeaderH: 40
     readonly property bool gridApps: view === "grid" && mode === "apps" && !aiActive
     readonly property bool catApps: view === "cats" && mode === "apps" && !aiActive
-    // No app matches the query -> the AI view takes over (isola.ai.enable),
+    // No app matches the query -> the AI view takes over (sukashi.ai.enable),
     // Enter asks the active provider
     readonly property bool aiActive:
         Settings.ai && mode === "apps" && query.trim().length > 0

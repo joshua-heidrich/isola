@@ -48,7 +48,7 @@ PALETTE
   fi
 fi
 
-# ---- Chrome: managed policies (with isola.chrome.enable
+# ---- Chrome: managed policies (with sukashi.chrome.enable
 # /etc/opt/chrome/policies/managed is a symlink to this directory). BrowserThemeColor seeds
 # Chrome's generated UI palette, BrowserColorScheme follows the toggle;
 # Chrome watches the directory, so write atomically (tmp + mv).

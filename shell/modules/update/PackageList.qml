@@ -53,7 +53,7 @@ Item {
         ["linux", "Linux"], ["hyprland", "Hyprland"], ["quickshell", "Quickshell"], ["mesa", "Mesa"],
         ["systemd", "systemd"], ["nix", "Nix"], ["google-chrome", "Chrome"], ["zen-beta", "Zen"],
         ["claude-code", "Claude Code"], ["codex", "Codex"], ["antigravity-cli", "Antigravity"], ["steam", "Steam"], ["discord", "Discord"],
-        ["spotify", "Spotify"], ["vscode", "VS Code"], ["kitty", "kitty"], ["isola-terminal", "Terminal"], ["neovim", "Neovim"], ["pipewire", "PipeWire"]
+        ["spotify", "Spotify"], ["vscode", "VS Code"], ["kitty", "kitty"], ["sukashi-terminal", "Sukashi Terminal"], ["isola-terminal", "Sukashi Terminal"], ["neovim", "Neovim"], ["pipewire", "PipeWire"]
     ]
     readonly property var tiles: {
         const out = [];

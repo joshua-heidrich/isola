@@ -1,23 +1,23 @@
-# Zen Browser in the look of the desktop (isola.zen.enable): Zen's own Linux
+# Zen Browser in the look of the desktop (sukashi.zen.enable): Zen's own Linux
 # transparency plus config/zen/userChrome.css, which paints the browser's
 # interface with the palette of the wallpaper as translucent as the terminals.
 # hyprglass draws its glass behind it and text stays crisp, unlike with an
 # opacity rule of the compositor, which fades the text too. Web pages keep
 # their own backgrounds.
 #
-# Zen itself is not part of Isola: it comes from github:0xc000022070/
+# Zen itself is not part of Sukashi: it comes from github:0xc000022070/
 # zen-browser-flake, so that the system's own lock file decides how old the
 # browser is.
-{ config, lib, options, isola, ... }:
+{ config, lib, options, sukashi, ... }:
 
 let
   hasZen = options.programs ? zen-browser;
 in
 {
-  config = lib.mkIf isola.zen.enable ({
+  config = lib.mkIf sukashi.zen.enable ({
     assertions = [{
       assertion = hasZen;
-      message = "isola.zen.enable needs Zen's Home Manager module: import zen-browser.homeModules.beta from github:0xc000022070/zen-browser-flake.";
+      message = "sukashi.zen.enable needs Zen's Home Manager module: import zen-browser.homeModules.beta from github:0xc000022070/zen-browser-flake.";
     }];
 
     # Zen reads its colors only at start: this writes them after every change
@@ -27,7 +27,7 @@ in
   } // lib.optionalAttrs hasZen {
     programs.zen-browser = {
       enable = lib.mkDefault true;
-      profiles.${isola.zen.profile} = {
+      profiles.${sukashi.zen.profile} = {
         settings = lib.mapAttrs (_: lib.mkDefault) {
           "toolkit.legacyUserProfileCustomizations.stylesheets" = true;
           # The window background is transparent and the space gradient's

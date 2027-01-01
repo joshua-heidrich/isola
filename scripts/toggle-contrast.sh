@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Toggle high contrast for opaque materials (none of Isola's own). State lives in
+# Toggle high contrast for opaque materials (none of Sukashi's own). State lives in
 # ~/.local/state/quickshell/contrast-mode and survives relogin.
 #   high (default): solid backgrounds are pure black/white (terminals, pills,
 #                   islands - Theme.qml watches this file too)

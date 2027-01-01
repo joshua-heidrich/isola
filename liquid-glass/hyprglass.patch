@@ -1054,7 +1054,7 @@ diff --git a/src/PluginConfig.hpp b/src/PluginConfig.hpp
      // Derives a smaller blur pass count from the requested radius (GlassRenderer::
      // foldBlurPasses) instead of always running blur_iterations passes at full radius.
      Config::BOOL* const*    blurFold          = nullptr;
-+    Config::BOOL* const*    liquid            = nullptr; // Isola's own optics (liquid/Liquid.hpp)
++    Config::BOOL* const*    liquid            = nullptr; // Sukashi's own optics (liquid/Liquid.hpp)
 +    Config::BOOL* const*    matter            = nullptr; // layers without panes: what they draw is the glass (liquid/field.frag)
 +    Config::BOOL* const*    milk              = nullptr; // layers of milk glass, their type a window to the wallpaper (liquid/milk.frag)
 +    StringConfigPtr         terminals;                   // window classes which are drawn in milk as well: "kitty, foot" (liquid/terminal.frag)

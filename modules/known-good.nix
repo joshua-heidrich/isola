@@ -9,9 +9,9 @@
 { config, lib, pkgs, ... }:
 
 {
-  options.isola.knownGood.enable = lib.mkEnableOption "the known-good pin in the boot menu" // { default = true; };
+  options.sukashi.knownGood.enable = lib.mkEnableOption "the known-good pin in the boot menu" // { default = true; };
 
-  config = lib.mkIf (config.isola.enable && config.isola.knownGood.enable) {
+  config = lib.mkIf (config.sukashi.enable && config.sukashi.knownGood.enable) {
     systemd.services.known-good = {
       description = "Pin the running generation as known-good";
       path = [ config.nix.package pkgs.coreutils pkgs.systemd ];

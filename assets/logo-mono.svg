@@ -1,7 +1,1 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="96 80 320 364" role="img" aria-label="Isola" fill="currentColor">
-  <circle cx="256" cy="122" r="30"/>
-  <path d="M148 288a108 108 0 0 1 216 0a12 12 0 0 1-12 12H160a12 12 0 0 1-12-12z"/>
-  <rect x="128" y="324" width="256" height="24" rx="12" opacity=".85"/>
-  <rect x="166" y="366" width="180" height="24" rx="12" opacity=".55"/>
-  <rect x="208" y="408" width="96" height="24" rx="12" opacity=".3"/>
-</svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><path fill="#000" fill-rule="evenodd" d="M40.0 256.0a216 216 0 1 0 432 0a216 216 0 1 0 -432 0zM198.4 239.0A13 13 0 0 1 185.5 224.5A125.39 125.39 0 0 1 434.5 224.5A13 13 0 0 1 421.6 239.0zM90.4 273.0A13 13 0 0 0 77.5 287.5A125.39 125.39 0 0 0 326.5 287.5A13 13 0 0 0 313.6 273.0z"/></svg>

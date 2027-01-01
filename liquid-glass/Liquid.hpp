@@ -1,6 +1,6 @@
 #pragma once
 
-// Isola's own glass optics. hyprglass brings the compositor side (when to
+// Sukashi's own glass optics. hyprglass brings the compositor side (when to
 // sample, damage, caching, fades, layer masks); with `liquid = true` this
 // file replaces everything it draws: the blur, the lens, the tones, the light.
 //

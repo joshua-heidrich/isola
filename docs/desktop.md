@@ -32,8 +32,8 @@ the login screen leaves it out.
 
 - **Wallpapers** live in `~/Pictures/wallpapers`; `Super+Ctrl+Space` opens
   the picker. A video there (webm, mp4, mkv, mov, gif) is a live wallpaper and
-  loops without sound. A picture and a video of the same name (`isola.jpg`,
-  `isola.mp4`) are one wallpaper in two versions, and so is a video alone,
+  loops without sound. A picture and a video of the same name (`sukashi.jpg`,
+  `sukashi.mp4`) are one wallpaper in two versions, and so is a video alone,
   with its first frame as the still one: the tile has a switch, Still or Live
   (`L` on the keyboard; `wallpaper-set.sh <file> still|live`). The still
   version is the wallpaper for everything (awww, palette, lock and login
@@ -45,7 +45,7 @@ the login screen leaves it out.
   screen and on battery. Up to
   960 pixels of width count as pixel art and are enlarged with hard edges.
   State: `qs -p ~/.config/quickshell/wallpaper.qml ipc call livewallpaper state`.
-  How Isola's own were made: `assets/wallpapers/`. Every scene is a function
+  How Sukashi's own were made: `assets/wallpapers/`. Every scene is a function
   of the moment in its loop, the still version is moment 0, so switching
   between the two shows no seam. They need Python with numpy, pillow and
   moderngl (a GPU), ffmpeg, and Blender for the coast and the city.
@@ -57,7 +57,7 @@ the login screen leaves it out.
   `services.hypridle` and `hyprsunset` (night light, started on demand).
   Inspect/restart with the usual tools:
   `systemctl --user status quickshell`, `journalctl --user -u panel-watch -f`,
-  `~/.config/isola/scripts/qs-restart.sh` (= `systemctl --user restart quickshell`).
+  `~/.config/sukashi/scripts/qs-restart.sh` (= `systemctl --user restart quickshell`).
 - **Apps run as their own units**: binds and scripts launch with
   `uwsm app -- <cmd>` (the `app` prefix in `hyprland.lua`) and the launcher
   hands desktop entries to `uwsm app`. Apps land in `app-graphical.slice`
@@ -86,7 +86,7 @@ the login screen leaves it out.
 
 The config is `config/hypr/hyprland.lua`, installed by home-manager:
 `modules/home.nix` fills in the `@...@` marks from the options, appends
-`isola.hyprland.extraConfig` and loads the hyprglass plugin on start, and the plugin re-runs the config once it
+`sukashi.hyprland.extraConfig` and loads the hyprglass plugin on start, and the plugin re-runs the config once it
 is up - hence the `if hl.plugin.hyprglass` guard). The desktop test
 runs the finished file through Hyprland.
 
@@ -116,7 +116,7 @@ documentation still describes:
 
 `modules/hyprglass.nix` builds the plugin with `liquid-glass/`:
 
-Windows are panes, the shell is milk (`Theme.milk`). That is the one look of Isola;
+Windows are panes, the shell is milk (`Theme.milk`). That is the one look of Sukashi;
 how to add another is in "Looks" below.
 
 #### Milk
@@ -130,7 +130,11 @@ three steps and no more: island, chip, type. Nothing is painted on.
   and what is opaque is a picture and stays as it is (`Theme.qml` has the values).
 - `Milk.cpp` holds the wallpaper, sharp and blurred, and takes it again only when a
   layer behind the windows has drawn. A pane is that blur; only where a window lies
-  behind it, what is really there is blurred instead.
+  behind it, what is really there is blurred instead. The last pass mixes a little
+  sharp wallpaper into panes and chips. Glyphs, graph strokes and labels sample
+  the wallpaper at their own screen coordinates before the contrast check.
+  Light ink gets 20% detail and dark ink 14%. Lettering never changes the
+  focus of the glass around it. Pictures such as album covers keep their colors.
 - Large figures (`Theme.figure`) hold a picture. Straight behind the bar is mostly an
   empty sky, so they look at the best part of the wallpaper, where light, dark and
   color change most (`light.frag` finds it), and show it much smaller than it is.
@@ -167,7 +171,7 @@ three steps and no more: island, chip, type. Nothing is painted on.
   two lights on one picture, and nothing has a bulge. On an island a chip stays milk.
 - A card with a `sign` (`quicksettings/LineSign.qml`: Internet, Bluetooth) has it large on
   the left, on or off. Off it is written, on it is engraved in the glass: `Theme.etched`, a
-  whole chip on a window, which `milk.frag` gives a matt ground, a shade at the upper edge
+  whole chip on a window, which `milk.frag` gives a shade at the upper edge
   and a light behind the lower.
 - Clear glass moves instead of changing color: a switch opens from its sign
   (`quicksettings/Opening.qml`), a choice runs over (`SegmentedPill`), the
@@ -236,10 +240,10 @@ stands on. The plugin draws from that, and `terminals` does not matter for such 
 The wall behind the type is the wallpaper in its real place and its own colors, softly out of
 focus and dark (pale in the light scheme); how far stands above `walled()` in `crystal.frag`.
 A gray ground is the same wall one step of light further.
-Isola's own terminal does it; `isola.terminal.program = "isola-terminal"` puts it behind
+Sukashi's own terminal does it; `sukashi.terminal.program = "sukashi-terminal"` puts it behind
 SUPER + Return and the AI workspace.
 
-- It is a package of its own (`isola.terminal.package`). kitty stays installed, and its windows
+- It is a package of its own (`sukashi.terminal.package`). kitty stays installed, and its windows
   keep looking as described above.
 - It reads the same files as kitty (`kitty-colors.conf`, `kitty-mode.conf`). Its own config
   and all it includes are read again as soon as one of them changes, in every open window;
@@ -255,10 +259,10 @@ SUPER + Return and the AI workspace.
 
 #### How it is drawn
 
-- `font.py` makes the typeface, Isola Glass (`modules/glass-font.nix`): the
+- `font.py` makes the typeface, Sukashi Glass (`modules/glass-font.nix`): the
   letters of JetBrains Mono, and signs of its own that are as heavy as they are.
 - `matter.frag` and `field.frag` turn whatever is painted into a body of glass, for a look
-  without any panes (`optics: "matter"`, see "Looks"). Isola itself does not use them.
+  without any panes (`optics: "matter"`, see "Looks"). Sukashi itself does not use them.
 - `material.frag` is the look of the panes: body, rim, prism, light and shadow in one pass.
   Tones are pressed together by a curve that keeps hue and order, so white
   behind dark glass becomes a deep shade of the theme instead of gray. The rim
@@ -364,14 +368,14 @@ at the lower edge (`EdgeFade.qml`).
 
 ## Looks
 
-Isola has one look and one material. Everything else is an add-on: a folder
-`~/.config/isola/looks`, which does not exist unless somebody puts it there. What lies in
+Sukashi has one look and one material. Everything else is an add-on: a folder
+`~/.config/sukashi/looks`, which does not exist unless somebody puts it there. What lies in
 it shows up under Quick Settings › Appearance after a restart of the shell; without it the
 page only has the colors and the screen. A look or a material that is chosen and then
-taken away falls back to Isola.
+taken away falls back to Sukashi.
 
 ```
-~/.config/isola/looks/
+~/.config/sukashi/looks/
   <name>/Look.qml                  a look: bar, islands and sheets      bar-style.sh <name>
   materials/<name>/material.json   a material, for the shell            surface-set.sh <name>
   materials/<name>/material.lua    the same for windows and hyprglass
@@ -379,7 +383,7 @@ taken away falls back to Isola.
 
 They can use the parts of the shell: `import qs.theme`, `qs.services`, `qs.modules`,
 `qs.liquid`. `services/Looks.qml` loads them; an error is logged (`Look <name>: …`) and
-Isola stays. What a look leaves out stays as it is in Isola:
+Sukashi stays. What a look leaves out stays as it is in Sukashi:
 
 | Property | |
 |---|---|
@@ -465,7 +469,7 @@ is (0 to 1); `terminal`, the same for kitty; `framed` for an accent frame around
 - `Super+Space` — app launcher (Dynamic Island, also `ai <question>`). Nothing is
   marked until somebody types, presses an arrow key or points at an app, and the
   pointer's mark goes out when it leaves the island
-- `Super+A` (`isola.ai.enable`) — new AI session in its own window on the AI workspace,
+- `Super+A` (`sukashi.ai.enable`) — new AI session in its own window on the AI workspace,
   `Super+Shift+A` the same starting in the list of past sessions to resume
   (OpenCode: the last one). Provider-agnostic:
   Claude (claude-code), ChatGPT (codex), Gemini (antigravity-cli) or
@@ -475,23 +479,23 @@ is (0 to 1); `terminal`, the same for kitty; `framed` for an accent frame around
   in, the model, and what the security scan asked Claude;
   `ai <question>` in the launcher prompts the active one. The AI pill in the
   bar only jumps to the workspace and back.
-- Apps with a workspace of their own (`isola.apps`, `app-workspace.sh`; by
+- Apps with a workspace of their own (`sukashi.apps`, `app-workspace.sh`; by
   default the browser on `Super+B`): jump there and start the app if needed,
   press again to go back. Their windows always land there (window rule), also
   from the launcher or a link opened elsewhere. The AI panel has workspace 11.
-- Web apps (`isola.webApps`, `modules/web-apps.nix`) are Chrome windows
+- Web apps (`sukashi.webApps`, `modules/web-apps.nix`) are Chrome windows
   without tabs and address bar, each with a launcher entry
   `webapp-<name>.desktop` and, if set, a shortcut. Chrome derives the window
   class from the address (`chrome-<host>_<path>-Default`), and so does the
-  module. An entry of the same name in `isola.apps` gives one a workspace.
-- Chrome (`isola.chrome.enable`) follows the wallpaper palette live through
+  module. An entry of the same name in `sukashi.apps` gives one a workspace.
+- Chrome (`sukashi.chrome.enable`) follows the wallpaper palette live through
   its managed policy file (`BrowserThemeColor`, written by `theme-gtk.sh`). It
   stays solid, because a compositor opacity rule would fade the text too.
-- Zen Browser (`isola.zen.enable`) is as translucent as the terminals, in the
+- Zen Browser (`sukashi.zen.enable`) is as translucent as the terminals, in the
   palette of the wallpaper (`config/zen/userChrome.css`). It reads its colors
   only at start, so `theme-zen.sh` restarts a running Zen after a change of
   the palette; its windows come back on their workspaces.
-- Apps the theme does not cover: every executable in `~/.config/isola/theme.d`
+- Apps the theme does not cover: every executable in `~/.config/sukashi/theme.d`
   runs after a change of the palette, with `BG`, `SURFACE`, `TEXT`, `DIM`,
   `ACC`, `ONACC` (RRGGBB), `GLASS`, `TRANSLUCENT` (1 under glass and blur) and
   `MODE` (dark or light) in its environment.
@@ -542,12 +546,13 @@ is (0 to 1); `terminal`, the same for kitty; `framed` for an accent frame around
   12 hours.
 - When an open island on the right needs the room, the center pill gives way
   to the left together with the pills it pushes, and returns afterwards.
-- Media (in the center pill, `MediaSeg.qml`; `isola.player` picks the player):
+- Media (in the center pill, `MediaSeg.qml`; `sukashi.player` picks the player):
   while a player is open with a song, playing or paused, the pill shows the cover inside a progress ring,
   title, artist and a small equalizer; a new track rolls in, a pause dims the
   cover. Under the pointer previous, play and next take the equalizer's place
   as the end of the pill (`Transport.qml`): one accent field as tall as the
-  pill glides between them. A click on the rest opens the media island, where
+  pill glides between them. Only the text mask moves, even on a short title.
+  A click on the rest opens the media island, where
   the position in the song is a round bar to drag (`SeekBar.qml`). The app
   itself opens on its own workspace without taking the focus there.
 - With Spotify the media island has a lower half (`media/Browse.qml`), opened
@@ -772,7 +777,7 @@ is (0 to 1); `terminal`, the same for kitty; `framed` for an accent frame around
     browser engine of their own, Flatpaks, and packages whose name the
     database does not know (`cve-db`, a look into vulnix's database).
   - The rules are tested: `nix build .#checks.x86_64-linux.security-audit`.
-- Passwords island (`isola.chrome.enable`, `Super+Shift+P`, key in the bar's
+- Passwords island (`sukashi.chrome.enable`, `Super+Shift+P`, key in the bar's
   tools pill): the
   Google passwords, read from Chrome's local synced copy by
   `passwords.py` (keyring secret via `secret-tool`, read-only). Enter
@@ -791,7 +796,7 @@ is (0 to 1); `terminal`, the same for kitty; `framed` for an accent frame around
   GC, so a run of bad rebuilds cannot push out the last working system.
   `systemctl start known-good` pins by hand; `journalctl -u known-good`
   says why a boot was not pinned.
-- Secure Boot (`isola.secureBoot.enable`): signed boot images, with the
+- Secure Boot (`sukashi.secureBoot.enable`): signed boot images, with the
   known-good pin still in the menu. Setup: [`secure-boot.md`](secure-boot.md).
 - Update with the button in the quick settings (above), or by hand: `nix flake update`, then `sudo nixos-rebuild boot` and reboot
   instead of `switch`: updates on the rolling channel regularly

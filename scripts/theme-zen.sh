@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Zen Browser follows the wallpaper (isola.zen.enable). Linked into
+# Zen Browser follows the wallpaper (sukashi.zen.enable). Linked into
 # ~/.config/isola/theme.d, so theme-gtk.sh runs it after every change of the
 # palette, with its colors in the environment. Writes the variables userChrome.css reads, and restarts a running Zen when
 # they changed, because it reads its colors only at start.

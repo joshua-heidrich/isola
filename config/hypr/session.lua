@@ -31,7 +31,7 @@ end
 -- (gray), piecewise sRGB decoding (washed-out shadows). SDR now decodes as
 -- gamma 2.2 like the monitor shows it in SDR mode, black is black, and SDR
 -- white sits at 250 nits.
--- display_mode is set by whoever loads this file (isola.monitorMode).
+-- display_mode is set by whoever loads this file (sukashi.monitorMode).
 function display_apply()
   local scale = tonumber(read("display-scale"):match("[%d.]+") or "")
   if not scale or scale < 0.5 or scale > 4 then scale = "auto" end

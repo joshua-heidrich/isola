@@ -18,7 +18,7 @@
 { config, lib, pkgs, ... }:
 
 {
-  systemd.services.system-update = lib.mkIf config.isola.enable {
+  systemd.services.system-update = lib.mkIf config.sukashi.enable {
     description = "Build and install the updated system (quick settings)";
     path = [ config.nix.package pkgs.git pkgs.flatpak pkgs.coreutils pkgs.systemd ];
     # For the root-side tools (nix-env, flatpak); the build gets the owner's

@@ -18,7 +18,7 @@ PROVIDER=$(ai_provider get)
 need_tool() {
   local bin; bin=$(ai_provider bin)
   command -v "$bin" >/dev/null 2>&1 && return
-  notify-send "AI panel" "$bin is not installed (isola.ai.packages)"
+  notify-send "AI panel" "$bin is not installed (sukashi.ai.packages)"
   exit 1
 }
 
