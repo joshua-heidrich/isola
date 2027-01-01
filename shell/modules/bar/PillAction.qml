@@ -5,6 +5,7 @@
 // the pill starts (`first`, `leftPad` reaches the edge). It lies around the
 // content, so nothing moves. On milk that field is the light of the pill itself,
 // dyed in the color of the state, and icon and number are holes in it (Hotspot.tone).
+// Over the fill of work under way (`filled`) it is the plain light: a dye on a dye cannot be told apart.
 // =============================================================================
 import QtQuick
 import "../../theme"
@@ -19,6 +20,7 @@ Item {
     property color fg: Theme.text
     property bool hinted: false         // the pill around it is hovered
     property real pillHeight: 44
+    property bool filled: false         // the progress lies behind it
     property bool first: false          // nothing before it in the pill
     property real leftPad: 17
     property real rightPad: 17
@@ -74,7 +76,7 @@ Item {
         id: area
         anchors { fill: capsule; leftMargin: 0; rightMargin: 0 }
         lights: Theme.milk
-        tone: btn.fg
+        tone: btn.filled ? "transparent" : btn.fg
         enabled: btn.actionIcon !== ""      // else the pill below takes the click
         onClicked: btn.clicked()
     }

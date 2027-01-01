@@ -32,6 +32,7 @@ Rectangle {
     property color fg: Theme.text
     property bool busy: false
     property bool waiting: false
+    property bool filled: false       // the progress lies behind it, or still fades there
     // What the first icon turns into under the pointer; "" = not clickable now
     property string actionIcon: ""
     property real edge: 8     // room between this and the pill's outline (GroupPill)
@@ -173,6 +174,7 @@ Rectangle {
             actionIcon: seg.actionIcon
             fg: seg.fg
             hinted: seg.hovered
+            filled: seg.filled
             pillHeight: seg.height
             // First in the pill: up to the pill's own edge
             first: !act.visible && !dots.visible
@@ -192,9 +194,10 @@ Rectangle {
                 anchors.horizontalCenter: parent.horizontalCenter
                 width: 1
                 height: parent.height
-                opacity: button.hot ? 0 : 1      // the field ends here
+                // (where the light ends is a line of its own)
+                opacity: button.hot || second.containsMouse || main.containsMouse && !seg.acting ? 0 : 1
                 Behavior on opacity { NumberAnimation { duration: Theme.animFast; easing.type: Easing.OutCubic } }
-                color: Theme.veil(Theme.text, 0.25)
+                color: seg.filled ? Theme.trace(Theme.text, 0.28) : Theme.veil(Theme.text, 0.25)
             }
         }
         Text {
