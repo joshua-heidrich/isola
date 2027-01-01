@@ -68,18 +68,6 @@ Rectangle {
         GradientStop { position: 1; color: fill.shade(0.36 - 0.28 * fill.edge) }
     }
 
-    // Glass: a thread along the lower edge, full up to where the work is
-    Loader {
-        active: Theme.liquid && fill.visible
-        anchors { left: parent.left; right: parent.right; bottom: parent.bottom; leftMargin: 14; rightMargin: 14; bottomMargin: 5 }
-        sourceComponent: Rectangle {
-            implicitHeight: 5
-            color: "transparent"
-            Rectangle { anchors.verticalCenter: parent.verticalCenter; width: parent.width; height: 2; radius: 1; color: Theme.trace(Theme.text, 0.2) }
-            Rectangle { height: 5; radius: 2.5; width: Math.max(5, parent.width * Math.max(0, fill.shown)); color: fill.tone }
-        }
-    }
-
     // The light, cut off at the front
     Rectangle {
         id: light

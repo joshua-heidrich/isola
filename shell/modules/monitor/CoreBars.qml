@@ -95,7 +95,7 @@ ColumnLayout {
                                 Rectangle {
                                     // Glass: a hair of ice for the bar to grow along
                                     anchors { top: parent.top; bottom: parent.bottom; horizontalCenter: parent.horizontalCenter }
-                                    width: Theme.liquid ? 2 : parent.width
+                                    width: parent.width
                                     radius: width / 2
                                     color: Theme.milk ? Theme.chip : Theme.trace(Theme.text, 0.07)
                                 }

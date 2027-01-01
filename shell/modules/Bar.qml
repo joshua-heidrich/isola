@@ -16,7 +16,6 @@ import Quickshell.Wayland
 import "../theme"
 import "../services"
 import "../liquid"
-import "../scenes"
 import "./bar"
 
 Scope {
@@ -44,8 +43,8 @@ Scope {
     // because the island box IS the pill during the morph)
     property string hiddenPill: ""
     property string openPill: ""        // the same, but only until its island begins to close
-    // Glass: only what was clicked is gone, until its scene has closed
-    property var hiddenParts: []        // glass: what is flying through its scene
+    // For a bar without pills: only what was clicked is gone, until it has closed
+    property var hiddenParts: []
     // Bound by the shell: true while any island overlay is open. Drives the
     // window's layer, keyboard focus and input mask.
     property bool overlayOpen: false
@@ -57,8 +56,6 @@ Scope {
     property bool covered: false
     onCoveredBySheetChanged: { covered = false; settle.restart(); }
     Timer { id: settle; interval: 2 * Theme.animSheet; onTriggered: bar.covered = bar.coveredBySheet }
-    property real aside: Theme.liquid && sheetOpen ? 1 : 0
-    Behavior on aside { NumberAnimation { duration: Theme.animSheet; easing.type: Easing.OutCubic } }
     // Width of the open right island (quick settings / power menu), so the
     // pills left of it can slide out of its way
     property int rightIslandWidth: 0
@@ -82,7 +79,7 @@ Scope {
     // `part`: the tile the island belongs to, when the bar is made of tiles
     function pillRect(name, part) {
         const it = pillItems[name];
-        const at = it?.part && (part !== undefined || Theme.liquid) ? it.part(part ?? name) ?? it : it;
+        const at = it?.part && (part !== undefined || Looks.current?.bar) ? it.part(part ?? name) ?? it : it;
         if (!at) return Qt.rect(0, 0, 0, 0);
         // Signs as high as the bar: an island starts lower
         const inset = Looks.current?.inset ?? 0;
@@ -99,7 +96,7 @@ Scope {
     // is causing right now
     function pillHome(name, part) {
         const r = pillRect(name, part);
-        return winLoader.item && !Theme.liquid ? winLoader.item.home(name, r, part) : r;
+        return winLoader.item && !Looks.current?.bar ? winLoader.item.home(name, r, part) : r;
     }
 
     // One look gives way to the next while the strip is out of sight
@@ -169,7 +166,7 @@ Scope {
             property Component pill
             property string part            // its name in a Look.qml
             readonly property real restWidth: item?.restWidth ?? width
-            active: !Theme.liquid
+            active: !Looks.current?.bar
             sourceComponent: Looks.current?.[part] ?? pill
             onLoaded: if (name !== "") bar.registerPill(name, item)
             // Hidden while its island is open: that IS the pill then
@@ -254,34 +251,23 @@ Scope {
             Part { at: stats }
             Part { at: sysPill }
             Region {
-                readonly property rect r: focus.visible ? Qt.rect(0, 0, win.width, win.height) : islandHost.reach
+                readonly property rect r: own.item?.whole ? Qt.rect(0, 0, win.width, win.height) : islandHost.reach
                 x: Math.floor(r.x); y: Math.floor(r.y)
                 width: Math.ceil(r.width) + 1; height: Math.ceil(r.height) + 1
             }
         }
 
-        // Glass: what is open has no panel, the whole desk goes out of focus
-        Focus {
-            id: focus
-            readonly property real goal: islandHost.children.some(c => c.focused) ? 1 : 0
-            amount: goal
-            // (closing, what stood in front goes before the desk is back)
-            Behavior on amount { SequentialAnimation { PauseAnimation { duration: focus.goal === 0 ? 80 : 0 } NumberAnimation { duration: focus.goal === 0 ? 250 : 320; easing.type: focus.goal === 0 ? Easing.InOutQuad : Easing.OutCubic } } }
-        }
-
-        // Glass has a bar of its own, without any pills
+        // A look can bring a bar of its own, without any pills
         Loader {
+            id: own
             width: win.width
             height: Theme.barHeight
-            active: Theme.liquid
-            opacity: strip.opacity
-            enabled: opacity > 0.5
-            sourceComponent: Component { GlassBar { shell: bar } }
+            sourceComponent: Looks.current?.bar ?? null
         }
 
         Item {
             id: strip
-            visible: !Theme.liquid
+            visible: !Looks.current?.bar
             // Tiles need more room than pills: on a screen too narrow for
             // them the song gives way first, then the strip gets smaller
             readonly property real wanted: wsPills.width + centerPill.width + toolsPill.restWidth + stats.natural + sysPill.width
@@ -292,7 +278,7 @@ Scope {
             height: Theme.barHeight / fit
             scale: fit
             transformOrigin: Item.TopLeft
-            opacity: (1 - bar.veil) * (1 - bar.aside)
+            opacity: 1 - bar.veil
             transform: Translate { y: -14 * bar.veil }
 
             // The center pill sits in the screen center unless the right side

@@ -16,7 +16,6 @@ import Quickshell
 import Quickshell.Services.Mpris
 import Quickshell.Widgets
 import "../theme"
-import "../scenes"
 import "../liquid"
 import "../services"
 import "./media"
@@ -24,11 +23,10 @@ import "./media"
 IslandPanel {
     id: media
     sign: "media"
-    scene: Component { MediaScene { panel: media } }
 
     panelWidth: Theme.islandWide
     cascade: deck
-    readonly property int deckHeight: Theme.liquid ? 330 : Theme.milk ? 252 : 232
+    readonly property int deckHeight: Theme.milk ? 252 : 232
     readonly property int browseHeight: 420
     panelHeight: player === null ? 200 : deckHeight + (browsing ? browseHeight : 0)
     focusTarget: content
@@ -39,7 +37,7 @@ IslandPanel {
     // ---- The lower half ----
     readonly property bool canBrowse: player?.supportedUriSchemes?.includes("spotify") ?? false
     property bool wantBrowse: false
-    property Item stageBrowse: null      // the one of the glass scene
+    property Item stageBrowse: null      // the one of a scene (Looks.scene)
     readonly property bool browsing: wantBrowse && canBrowse
     function openBrowse(text) {
         if (!canBrowse) return;
@@ -190,24 +188,22 @@ IslandPanel {
             visible: media.player !== null
             anchors { left: parent.left; right: parent.right; top: parent.top; margins: 18 }
             height: media.deckHeight - 36
-            spacing: Theme.liquid ? 44 : Theme.milk ? 28 : 22
+            spacing: Theme.milk ? 28 : 22
 
             // Cover with crossfade on track change; it steps back a little
             // while the music rests, and comes forward again with it
             Item {
                 Layout.alignment: Qt.AlignVCenter
                 Layout.minimumWidth: implicitWidth
-                implicitWidth: Theme.liquid ? 276 : Theme.milk ? 216 : 196
+                implicitWidth: Theme.milk ? 216 : 196
                 implicitHeight: implicitWidth
                 scale: media.playing ? 1 : 0.88
                 Behavior on scale { Spring { kind: "sheet" } }
 
                 // Glass: not a square, a lens with the cover under it
-                Lens { radius: width / 2 }
                 ClippingRectangle {
                     anchors.fill: parent
-                    anchors.margins: Theme.liquid ? 11 : 0
-                    radius: Theme.liquid ? width / 2 : Theme.cardRadius
+                    radius: Theme.cardRadius
                     color: Theme.surface
 
                     Image {
@@ -255,14 +251,14 @@ IslandPanel {
                     Layout.fillWidth: true
                     text: media.player?.trackTitle || "Nothing playing"
                     color: Theme.headline
-                    font { family: Theme.headFont; pixelSize: Theme.liquid ? 62 : Theme.milk ? 42 : Theme.fontTitle; weight: Theme.milk ? Font.ExtraBold : Font.Bold }
+                    font { family: Theme.headFont; pixelSize: Theme.milk ? 42 : Theme.fontTitle; weight: Theme.milk ? Font.ExtraBold : Font.Bold }
                     elide: Text.ElideRight
                 }
                 Text {
                     Layout.fillWidth: true
                     text: media.player?.trackArtist ?? ""
                     color: Theme.textDim
-                    font { family: Theme.font; pixelSize: Theme.liquid ? 26 : Theme.islandFontSize - 1 }
+                    font { family: Theme.font; pixelSize: Theme.islandFontSize - 1 }
                     elide: Text.ElideRight
                 }
 
@@ -335,7 +331,7 @@ IslandPanel {
                             anchors.centerIn: parent
                             text: media.playing ? "󰏤" : "󰐊"
                             color: Theme.accentFg
-                            font { family: Theme.font; pixelSize: Theme.liquid ? 46 : 24 }
+                            font { family: Theme.font; pixelSize: 24 }
                         }
                         MouseArea {
                             id: playArea

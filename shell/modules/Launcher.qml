@@ -17,16 +17,14 @@ import Quickshell
 import Quickshell.Io
 import "../theme"
 import "../liquid"
-import "../scenes"
 import "../services"
 import "./launcher"
 
 IslandPanel {
     id: launcher
     sign: "launcher"
-    scene: Component { LauncherScene { panel: launcher } }
     readonly property alias results: filteredModel
-    property Item stageAi: null          // the AI view of the glass scene
+    property Item stageAi: null          // the AI view of a scene (Looks.scene)
 
     signal askAi(string prompt)
     signal resumeAi(string sessionId, string prompt)
@@ -35,7 +33,7 @@ IslandPanel {
     // other islands
     // The plain icon grid is the wide one (7 columns); the category grid
     // and the list keep the narrow panel
-    panelWidth: Theme.liquid ? (aiActive ? 1200 : gridApps || catApps ? 1500 : 900) : aiActive ? 1060 : gridApps ? 884 : 640
+    panelWidth: aiActive ? 1060 : gridApps ? 884 : 640
     panelHeight: {
         if (gridApps) {
             const rows = Math.ceil(Math.max(1, filteredModel.values.length) / gridCols);
@@ -53,7 +51,7 @@ IslandPanel {
             chrome + Math.max(1, filteredModel.values.length) * 50);
     }
     // Everything around the results: margins, search field, key hints
-    readonly property int chrome: Theme.liquid ? 206 : 142
+    readonly property int chrome: 142
     focusTarget: input
 
     property string mode: "apps"   // "apps" | "clipboard"
@@ -79,9 +77,9 @@ IslandPanel {
     property bool clipReady: false    // cliphist has answered
 
     // Glass has no panel to fit into: it takes the room of the desk
-    readonly property int gridCols: Theme.liquid ? 9 : 7   // plain icon grid
-    readonly property int catCols: Theme.liquid ? 9 : 5    // grid by category
-    readonly property int gridCellH: Theme.liquid ? 168 : 112
+    readonly property int gridCols: 7        // plain icon grid
+    readonly property int catCols: 5         // grid by category
+    readonly property int gridCellH: 112
     readonly property int catHeaderH: 40
     readonly property bool gridApps: view === "grid" && mode === "apps" && !aiActive
     readonly property bool catApps: view === "cats" && mode === "apps" && !aiActive
@@ -351,7 +349,7 @@ IslandPanel {
         // ---- Search field ----
         Plate {
             Layout.fillWidth: true
-            implicitHeight: Theme.liquid ? 92 : 52
+            implicitHeight: 52
             radius: Theme.pill
             // Milk: what is written stands on clear glass
             readonly property bool written: Theme.milk && input.text !== ""
@@ -370,7 +368,7 @@ IslandPanel {
                     : (launcher.aiActive ? "󰚩" : "󰍉")
                 color: field.written ? Theme.onDye : launcher.aiActive ? Theme.accent : Theme.textDim
                 Behavior on color { ColorAnimation { duration: Theme.animBase; easing.type: Easing.OutCubic } }
-                font.pixelSize: Theme.liquid ? 40 : 22
+                font.pixelSize: 22
                 font.family: Theme.font
             }
 
@@ -383,7 +381,7 @@ IslandPanel {
                     : Settings.ai ? "Search apps or ask AI…" : "Search apps…"
                 placeholderTextColor: Theme.textDim
                 color: field.written ? Theme.onDye : Theme.text
-                font.pixelSize: Theme.liquid ? 40 : 18
+                font.pixelSize: 18
                 font.family: Theme.font
                 focus: true
                 text: launcher.query
@@ -522,7 +520,6 @@ IslandPanel {
                             sourceSize.height: 64
                             fillMode: Image.PreserveAspectFit
                             asynchronous: true
-                            opacity: Theme.liquid ? Theme.objectA : 1
                             source: launcher.mode === "apps" && modelData.icon
                                 ? Quickshell.iconPath(modelData.icon, "application-x-executable")
                                 : ""

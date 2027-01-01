@@ -12,7 +12,6 @@ import QtQuick
 import QtQuick.Effects
 import QtQuick.Layouts
 import "../../theme"
-import "../../liquid"
 import ".."
 
 Plate {
@@ -40,7 +39,7 @@ Plate {
     function setFromX(x) {
         if (!lp.node?.audio) return;
         lp.node.audio.muted = false;
-        const at = Theme.liquid ? (x - thread.x - 27) / (thread.width - 26) : x / lp.width;
+        const at = x / lp.width;
         lp.node.audio.volume = Math.max(0, Math.min(1, at));
     }
 
@@ -58,42 +57,6 @@ Plate {
 
     // Lights the track
     HoverGlow { reach: 170; active: !lp.dragging }
-
-    // Glass: a thread with a bead between the icon and the number
-    RowLayout {
-        visible: Theme.liquid
-        anchors { fill: parent; leftMargin: 14; rightMargin: 14 }
-        spacing: 16
-        Morph {
-            text: lp.glyph
-            color: lp.muted ? Theme.textDim : Theme.text
-            font { family: Theme.font; pixelSize: 28 }
-            MouseArea {
-                anchors { fill: parent; margins: -8 }
-                onClicked: { if (lp.node?.audio) lp.node.audio.muted = !lp.node.audio.muted; }
-            }
-        }
-        Thread {
-            id: thread
-            Layout.fillWidth: true
-            value: Math.min(1, lp.vol)
-            frozen: lp.muted
-            held: slider.pressed
-        }
-        Text {
-            Layout.preferredWidth: 60
-            horizontalAlignment: Text.AlignRight
-            text: Math.round(lp.vol * 100) + "%"
-            color: lp.muted ? Theme.textDim : Theme.text
-            font { family: Theme.font; pixelSize: Theme.islandFontSize; bold: true }
-        }
-        Text {
-            visible: lp.expandable
-            text: "󰅂"
-            color: Theme.textDim
-            font { family: Theme.font; pixelSize: Theme.islandFontSize }
-        }
-    }
 
     // Level fill (radius clamps itself on small widths)
     Plate {
@@ -155,7 +118,6 @@ Plate {
             width: !Theme.milk ? lp.width : onFill ? lp.fillWidth : lp.width - lp.fillWidth
             height: lp.height
             clip: Theme.milk
-            visible: !Theme.liquid
             layer.enabled: !Theme.clearType
             layer.effect: MultiEffect {
                 maskEnabled: true
@@ -219,7 +181,7 @@ Plate {
         id: slider
         anchors.fill: parent
         anchors.leftMargin: 44
-        anchors.rightMargin: Theme.liquid ? parent.width - thread.x - thread.width - 24 : 0   // the mute icon stays clickable
+        anchors.rightMargin: 0   // the mute icon stays clickable
         property bool travelled: false      // it is dragged, not just clicked
         onPressed: ev => { travelled = false; lp.setFromX(44 + ev.x); }
         onPositionChanged: ev => { if (pressed) { travelled = true; lp.setFromX(44 + ev.x); } }

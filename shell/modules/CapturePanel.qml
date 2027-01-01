@@ -10,13 +10,11 @@ import QtQuick
 import QtQuick.Layouts
 import Quickshell
 import "../theme"
-import "../scenes"
 import "../services"
 
 IslandPanel {
     id: cap
     sign: "capture"
-    scene: Component { CaptureScene { panel: cap } }
 
     panelWidth: 520
     // Neighboring system pill sits to the right - grow left instead
@@ -62,7 +60,7 @@ IslandPanel {
             property bool on: false
             signal clicked()
             Layout.fillWidth: true
-            implicitHeight: Theme.liquid ? 112 : 96
+            implicitHeight: 96
             radius: Theme.cardRadius
             color: mt.on ? Theme.fill
                 : Theme.veil(Theme.textDim, 0.08)
@@ -84,7 +82,7 @@ IslandPanel {
                     text: mt.icon
                     color: mt.on ? Theme.accentFg : Theme.idle
                     Behavior on color { ColorAnimation { duration: Theme.animBase; easing.type: Easing.OutCubic } }
-                    font { family: Theme.font; pixelSize: Theme.liquid ? 52 : 28 }
+                    font { family: Theme.font; pixelSize: 28 }
                 }
                 Text {
                     Layout.alignment: Qt.AlignHCenter
@@ -242,7 +240,7 @@ IslandPanel {
                     color: "transparent"
                     border.width: 3
                     border.color: goArea.containsMouse ? Theme.text
-                        : Theme.liquid ? Theme.textDim : Theme.veil(Theme.textDim, 0.55)
+                        : Theme.veil(Theme.textDim, 0.55)
                     Behavior on border.color { ColorAnimation { duration: Theme.animBase; easing.type: Easing.OutCubic } }
                 }
                 Plate {   // the core morphs with the mode

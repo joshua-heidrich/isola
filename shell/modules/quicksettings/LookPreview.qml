@@ -23,7 +23,7 @@ WallThumb {
 
     // The window
     Pane {
-        visible: desk.kind !== "scenes"
+        visible: !desk.look?.bare
         x: 48; y: 104
         width: 300; height: 200
         radius: 14
@@ -51,15 +51,7 @@ WallThumb {
             Stroke { x: 20; y: 126; width: 104; opacity: 0.6 }
         }
     }
-    // Scenes: large, and without any pane
-    Item {
-        visible: desk.kind === "scenes"
-        anchors.fill: parent
-        Text { x: 56; y: 74; text: "30"; color: Qt.rgba(1, 1, 1, 0.80); font { family: Theme.font; pixelSize: 190; weight: Font.ExtraBold; letterSpacing: -12 } }
-        Text { x: 300; y: 128; text: "Wednesday"; color: Qt.rgba(1, 1, 1, 0.80); font { family: Theme.font; pixelSize: 44; bold: true } }
-        Text { x: 302; y: 186; text: "4 events"; color: Qt.rgba(1, 1, 1, 0.60); font { family: Theme.font; pixelSize: 24 } }
-    }
-    Rectangle { anchors.fill: parent; visible: desk.look !== null; color: Qt.rgba(0, 0, 0, 0.30) }
+    Rectangle { anchors.fill: parent; visible: desk.look !== null && !desk.look.bare; color: Qt.rgba(0, 0, 0, 0.30) }
     Loader {
         anchors.centerIn: parent
         scale: 3

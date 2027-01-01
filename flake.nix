@@ -45,7 +45,7 @@
 
     checks.${system} = {
       desktop-islands = desktop "islands";
-      desktop-designs = desktop "designs";
+      desktop-looks = desktop "looks";
       desktop-sheets = desktop "sheets";
       # What the options turn into, without a VM
       options = import ./tests/options.nix { inherit nixpkgs pkgs; isola = self.nixosModules.default; };

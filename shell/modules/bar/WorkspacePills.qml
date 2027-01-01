@@ -42,7 +42,7 @@ Row {
                 visible: isActive || workspace !== null
                 text: "" + (index + 1)
                 // The label inverts where the capsule covers it
-                fg: wsPill.ink(Theme.liquid ? Theme.text : workspace !== null ? Theme.accent : Theme.textDim, Theme.accentFg, wsPill.coverage(wsSeg))
+                fg: wsPill.ink(workspace !== null ? Theme.accent : Theme.textDim, Theme.accentFg, wsPill.coverage(wsSeg))
                 fgAnimated: false
                 segBg: isActive ? Theme.accent : "transparent"
                 paintFill: false
@@ -76,7 +76,7 @@ Row {
 
                 visible: isActive || workspace !== null
                 text: modelData.icon
-                fg: appPill.ink(Theme.liquid ? Theme.text : Theme.accent, Theme.accentFg, appPill.coverage(appSeg))
+                fg: appPill.ink(Theme.accent, Theme.accentFg, appPill.coverage(appSeg))
                 fgAnimated: false
                 segBg: isActive ? Theme.accent : "transparent"
                 paintFill: false

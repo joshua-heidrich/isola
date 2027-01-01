@@ -77,7 +77,7 @@ Item {
     }
 
     // ---- Material ----
-    readonly property bool material: Theme.surfaceMode === "blur" && backdrop !== null
+    readonly property bool material: Theme.material.frosted === true && backdrop !== null
 
     Rectangle {
         id: capsuleMask

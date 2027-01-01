@@ -26,6 +26,7 @@ import Quickshell
 import Quickshell.Io
 import Quickshell.Wayland
 import "../theme"
+import "../services"
 import "../liquid"
 import "./monitor"
 import "./quicksettings"
@@ -177,7 +178,7 @@ Scope {
 
     Linger { id: linger; on: mon.shown }
     LazyLoader {
-        active: linger.live && !Theme.liquid     // glass: scenes/MonitorScene.qml
+        active: linger.live && Looks.scene("monitor") === ""
 
         ModalSheet {
             id: win

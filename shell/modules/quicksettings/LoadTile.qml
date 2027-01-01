@@ -6,7 +6,6 @@ import QtQuick
 import QtQuick.Layouts
 import QtQuick.Shapes
 import "../../theme"
-import "../../liquid"
 import ".."
 
 Plate {
@@ -24,7 +23,7 @@ Plate {
 
     Layout.fillWidth: true
     Layout.preferredWidth: 1
-    implicitHeight: Theme.liquid ? 158 : 80
+    implicitHeight: 80
     radius: Theme.slab(20)
     color: Theme.card
     scale: area.pressed ? 0.96 : 1
@@ -40,36 +39,7 @@ Plate {
         Rectangle { height: 5; radius: 2.5; width: Math.max(5, parent.width * tile.shown); color: tile.tone; Behavior on color { ColorAnimation { duration: 400 } } }
     }
 
-    // Glass: no ring, the digits themselves are the gauge
-    Column {
-        visible: Theme.liquid
-        anchors.centerIn: parent
-        spacing: 2
-        Row {
-            anchors.horizontalCenter: parent.horizontalCenter
-            Vessel {
-                text: String(tile.load).padStart(2, "0")
-                value: tile.shown
-                tone: tile.tone
-                font.pixelSize: 84
-            }
-            Text {
-                anchors { bottom: parent.bottom; bottomMargin: 18 }
-                text: "%"
-                color: Theme.textDim
-                font { family: Theme.font; pixelSize: 22; bold: true }
-            }
-        }
-        Text {
-            anchors.horizontalCenter: parent.horizontalCenter
-            text: tile.label
-            color: Theme.text
-            font { family: Theme.font; pixelSize: Theme.fontCaption }
-        }
-    }
-
     RowLayout {
-        visible: !Theme.liquid
         anchors.fill: parent
         anchors.leftMargin: tile.glyphic ? 16 : 14
         anchors.bottomMargin: tile.glyphic ? 12 : 0

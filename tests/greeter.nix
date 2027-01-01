@@ -102,8 +102,8 @@ testPkgs.testers.runNixOSTest {
         print(machine.succeed("loginctl; tr '\\0' '\\n' < /proc/$(pgrep -u alice kitty | head -1)/environ | grep -E 'XDG|DESKTOP' | sort"))
 
     with subtest("a changed look reaches the login screen"):
-        machine.succeed("su alice -c 'echo solid > ~/.local/state/quickshell/surface-mode'")
-        machine.wait_until_succeeds("grep solid /var/lib/greeter-look/surface-mode", timeout=20)
+        machine.succeed("su alice -c 'echo light > ~/.local/state/quickshell/color-scheme'")
+        machine.wait_until_succeeds("grep light /var/lib/greeter-look/color-scheme", timeout=20)
 
     with subtest("logging out leads back"):
         machine.succeed("systemd-run --user -M alice@ /run/current-system/sw/bin/uwsm stop")

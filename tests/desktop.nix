@@ -3,9 +3,9 @@
 # with an empty home, waits for the shell, and opens what the shell can open.
 # The screenshots end up in the result.
 # Three parts that can run side by side:
-#   nix build .#checks.x86_64-linux.desktop-{islands,designs,sheets} -L
+#   nix build .#checks.x86_64-linux.desktop-{islands,looks,sheets} -L
 #   islands  what opens out of the bar
-#   designs  every design of the shell, and what they act out on the desk
+#   looks    looks and materials that are added to the shell, and taken away again
 #   sheets   the fullscreen sheets, the wallpapers and the terminal
 # =============================================================================
 { pkgs, isola, part }:
@@ -13,7 +13,7 @@
 let
   targets = {
     islands = [ "launcher" "calendar" "weather" "media" "notifications" "quicksettings" "capture" "power" ];
-    designs = [ ];
+    looks = [ ];
     sheets = [ "shortcuts" "activity" "update" "wallpaper" "speedtest" ];
   }.${part};
 in
@@ -26,15 +26,44 @@ pkgs.testers.runNixOSTest {
 
   nodes.machine = {
     imports = [ isola ];
-    # A design of the user's own (services/Looks.qml)
-    environment.etc."own-look.qml".text = ''
+    # Looks and a material to add (docs/desktop.md, "Looks"): one that paints the islands and
+    # acts something out, one with a bar and a scene of its own, and one that is broken
+    environment.etc."looks/plain/Look.qml".text = ''
       import QtQuick
       import qs.theme
       QtObject {
         property string label: "Plain"
         property var skin: ({ islandRadius: 6, accent: "#ff0000" })
+        property Component stage: Component { Item {
+          id: act
+          property bool playing: false
+          Timer { id: end; interval: 3000; onTriggered: act.playing = false }
+          function play() { playing = true; end.restart(); }
+          function opened(rect, app) { play(); } function closed(rect) { play(); } function switched(way) { play(); }
+          function noticed() { play(); } function passed() { play(); } function finished() { play(); }
+        } }
       }
     '';
+    environment.etc."looks/staged/Look.qml".text = ''
+      import QtQuick
+      import qs.theme
+      import qs.services
+      QtObject {
+        property string label: "Staged"
+        readonly property var materials: ["glass"]
+        readonly property string optics: "matter"
+        property var skin: ({ clearType: true })
+        property Component bar: Component { Text { text: "bar"; Component.onCompleted: for (const n of ["center", "capture", "right"]) Looks.bar.registerPill(n, this) } }
+        property var scenes: ({ shortcuts: Qt.resolvedUrl("Shown.qml"), confirm: Qt.resolvedUrl("Shown.qml") })
+      }
+    '';
+    environment.etc."looks/staged/Shown.qml".text = ''
+      import QtQuick
+      Text { required property var panel; text: "scene"; font.pixelSize: 200 }
+    '';
+    environment.etc."looks/broken/Look.qml".text = "import QtQuick\nNothing { }";
+    environment.etc."looks/materials/paper/material.json".text = ''{ "label": "Paper", "framed": true }'';
+    environment.etc."looks/materials/paper/material.lua".text = "return { frame = { border = 4, inactive_opacity = 1.0, dim = false } }";
     users.users.alice = { isNormalUser = true; description = "Alice"; password = "correct horse"; extraGroups = [ "wheel" ]; };
     isola = {
       enable = true;
@@ -115,76 +144,97 @@ pkgs.testers.runNixOSTest {
             machine.sleep(1)
 
   '' + pkgs.lib.optionalString (part == "designs") ''
-    with subtest("the designs, and one of the user's own"):
-        user("mkdir -p ~/.config/isola/looks/plain; cp /etc/own-look.qml ~/.config/isola/looks/plain/Look.qml")
+    def state(name):
+        return machine.succeed(f"cat /home/alice/.local/state/quickshell/{name}").strip()
+    def border():
+        return json.loads(user("hyprctl -j getoption general:border_size"))["int"]
+    def restart():
         user("systemctl --user restart quickshell")
         machine.sleep(6)
-        for look in ["plain", "tiles", "glyphs", "village", "galaxy", "circus"]:
+
+    with subtest("alone there is one look, and nothing to choose"):
+        machine.fail("su alice -c '~/.config/isola/scripts/bar-style.sh plain'")
+        machine.fail("su alice -c '~/.config/isola/scripts/surface-set.sh paper'")
+        user("qs ipc call quicksettings toggle; qs ipc call quicksettings page look")
+        machine.sleep(3)
+        machine.screenshot("2-alone")
+        user("qs ipc call quicksettings toggle")
+
+    with subtest("looks and materials can be added"):
+        user("mkdir -p ~/.config/isola; rm -rf ~/.config/isola/looks; cp -rL /etc/looks ~/.config/isola/looks; chmod -R u+w ~/.config/isola/looks")
+        restart()
+        for look in ["plain", "staged"]:
             user(f"~/.config/isola/scripts/bar-style.sh {look}")
             machine.sleep(3)
-            machine.screenshot(f"2-{look}")
-            for target in ["calendar", "quicksettings", "activity"]:
+            machine.screenshot(f"3-{look}")
+            for target in ["calendar", "quicksettings", "shortcuts"]:
                 user(f"qs ipc call {target} toggle")
                 machine.sleep(2)
-                machine.screenshot(f"2-{look}-{target}")
+                machine.screenshot(f"3-{look}-{target}")
+                if target == "shortcuts":
+                    assert ("true" in user("qs ipc call shortcuts scene")) == (look == "staged"), f"{look}: wrong place for the sheet"
                 user(f"qs ipc call {target} toggle")
                 machine.sleep(1)
+        # A look that only exists in glass gives way to Isola when another material is chosen
+        user("~/.config/isola/scripts/surface-set.sh paper")
+        machine.sleep(2)
+        assert state("bar-style") == "pills" and state("surface-mode") == "paper" and border() == 4
+        machine.screenshot("3-paper")
+        # And takes glass when it is chosen itself
+        user("~/.config/isola/scripts/bar-style.sh staged")
+        machine.sleep(2)
+        assert state("surface-mode") == "glass" and border() == 0
+        user("~/.config/isola/scripts/bar-style.sh plain")
+        assert state("surface-mode") == "paper", "the material of before did not come back"
+        errors = user("hyprctl configerrors")
+        assert errors.strip() in ("", "no errors"), errors
 
     import time
     def playing():
         return "isola-stage" in user("hyprctl layers")
-    def plays(what):
-        for _ in range(100):
-            if playing():
+    def waits(what, goal):
+        for _ in range(150):
+            if playing() == goal:
                 return
             time.sleep(0.1)
-        raise Exception(f"nothing plays for {what}")
-    def over():
-        for _ in range(120):
-            if not playing():
-                return
-            time.sleep(0.5)
-        raise Exception("the act does not end")
+        raise Exception(what)
 
-    with subtest("windows are built and torn down"):
-        for look in ["village", "galaxy", "circus"]:
-            user(f"~/.config/isola/scripts/bar-style.sh {look}")
-            machine.sleep(6)
-            over()
-            user("systemd-run --user --quiet --collect --unit=pane uwsm app -- kitty")
-            plays(f"a window that opens ({look})")
-            machine.sleep(1)
-            machine.screenshot(f"3-{look}-opens")
-            over()
-            machine.succeed("pkill -u alice kitty")
-            plays(f"a window that closes ({look})")
-            machine.screenshot(f"3-{look}-closes")
-            over()
-            for n, act in enumerate(["switched 1", "noticed", "finished"]):
-                user(f"qs ipc call stage {act}")
-                plays(act)
-                machine.sleep(1)
-                machine.screenshot(f"3-{look}-{n}")
-                over()
-        # Switched off, nothing plays
+    with subtest("a look acts something out"):
+        user("~/.config/isola/scripts/toggle-effects.sh on")
+        machine.sleep(6)
+        waits("it does not end", False)
+        for act in ["switched 1", "noticed", "finished"]:
+            user(f"qs ipc call stage {act}")
+            waits(f"nothing plays: {act}", True)
+            waits(f"it does not end: {act}", False)
         user("~/.config/isola/scripts/toggle-effects.sh off")
         machine.sleep(2)
-        user("systemd-run --user --quiet --collect --unit=pane uwsm app -- kitty")
-        machine.sleep(3)
+        user("qs ipc call stage finished")
+        machine.sleep(1)
         assert not playing(), "the effects are off, but something plays"
-        machine.succeed("pkill -u alice kitty")
-        log = machine.succeed("journalctl _UID=$(id -u alice) --no-pager | grep -E '((tiles|glyphs|village|galaxy|circus|stage|modules/Bar|modules/Stage|LookPage)[^ ]*\\.qml.*(Error|Unable|Cannot|loop)|Look [a-z]+:)' || true")
+
+    with subtest("taken away, it is Isola again"):
+        user("rm -r ~/.config/isola/looks")
+        restart()
+        user("~/.config/isola/scripts/surface-set.sh apply")
+        machine.sleep(2)
+        assert border() == 0, "the frame of the material stays"
+        assert "background_opacity 0.30" in user("cat ~/.local/state/theme/kitty-mode.conf"), "the terminal is not milk"
+        user("qs ipc call shortcuts toggle")
+        machine.sleep(3)
+        machine.screenshot("4-isola")
+        assert "glass-sheet" in user("hyprctl layers"), "the sheet is not in milk"
+        log = machine.succeed("journalctl _UID=$(id -u alice) --no-pager | grep -E '((Looks|SceneLoader|SheetStage|modules/Bar|modules/Stage|LookPage|LookTile)[^ ]*\\.qml.*(Error|Unable|Cannot|loop)|Look (plain|staged):)' || true")
         assert log == "", log
 
   '' + pkgs.lib.optionalString (part == "islands") ''
-    with subtest("the glass look"):
-        user("~/.config/isola/scripts/surface-set.sh glass")
+    with subtest("glass"):
         user("systemd-run --user --quiet --unit=pane uwsm app -- kitty")
         machine.sleep(6)
         user("qs ipc call quicksettings toggle")
         machine.sleep(3)
         machine.screenshot("2-glass")
-        assert "Isola Glass" in user("fc-list : family"), "the typeface of the glass look is missing"
+        assert "Isola Glass" in user("fc-list : family"), "the typeface is missing"
         assert "qs-bar" in user("hyprctl layers"), "the shell is gone"
         # In milk what covers the screen is a sheet, quick settings as well
         assert "glass-sheet" in user("hyprctl layers"), "quick settings are no sheet"
@@ -200,46 +250,24 @@ pkgs.testers.runNixOSTest {
             machine.send_key("esc")
             machine.sleep(2)
             assert "glass-sheet" not in user("hyprctl layers"), f"Escape does not close {target}"
-        assert "false" in user("qs ipc call shortcuts scene"), "a scene in the look of the islands"
+        assert "false" in user("qs ipc call shortcuts scene"), "a scene without a look that has one"
         # The terminal is handed over to the plugin
         mode = user("cat ~/.local/state/theme/kitty-mode.conf")
         assert "background_opacity 0.30" in mode and "transparent_background_colors" in mode, mode
         assert user("cat ~/.local/state/theme/terminal-dyes").startswith("#"), "no colors for the cells"
-        # Scenes: the sheets are on the layer of the bar, not windows of their own
-        user("~/.config/isola/scripts/bar-style.sh scenes")
-        machine.sleep(4)
-        user("qs ipc call shortcuts toggle")
-        machine.sleep(3)
-        machine.screenshot("2-scenes-sheet")
-        assert "true" in user("qs ipc call shortcuts scene"), "the sheet did not open as a scene"
-        layers = user("hyprctl layers")
-        assert "shortcuts" not in layers and "glass-sheet" not in layers, layers
-        assert "background_opacity 0.30" not in user("cat ~/.local/state/theme/kitty-mode.conf"), "the terminal is still in milk"
-        user("qs ipc call shortcuts toggle")
-        machine.sleep(1)
-        user("qs ipc call quicksettings toggle")
-        machine.sleep(2)
         errors = user("hyprctl configerrors")
         assert errors.strip() in ("", "no errors"), errors
         # Without a shader that compiles the plugin falls back to its own glass
         log = machine.succeed("cat /run/user/$(id -u alice)/hypr/*/hyprland.log; journalctl _UID=$(id -u alice) --no-pager")
         assert "liquid glass shader failed" not in log, "the glass shader does not compile"
-        broken = [l for l in log.splitlines() if ("scenes/" in l or "liquid/" in l)
+        broken = [l for l in log.splitlines() if ("modules/" in l or "liquid/" in l)
                   and any(w in l for w in ("Error", "Unable to assign", "Cannot", "Binding loop"))]
         assert not broken, "\n".join(broken)
-        user("qs ipc call quicksettings toggle")
-        user("~/.config/isola/scripts/bar-style.sh glyphs")
-        machine.sleep(3)
-        machine.screenshot("2-glass-glyphs")
-        # Scenes only exist in glass: on any other surface they are the plain islands
-        user("~/.config/isola/scripts/bar-style.sh scenes")
-        user("~/.config/isola/scripts/surface-set.sh blur")
-        assert user("cat ~/.local/state/quickshell/bar-style").strip() == "pills"
         machine.succeed("pkill -u alice kitty")
         machine.sleep(2)
 
     def asking():
-        return "auth-prompt" in user("hyprctl layers")
+        return "glass-sheet" in user("hyprctl layers")
     def ask(unit):
         user(f"systemd-run --user --quiet --unit={unit} --property=RemainAfterExit=yes"
              " pkexec --disable-internal-agent /run/current-system/sw/bin/true")

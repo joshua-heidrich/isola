@@ -16,12 +16,10 @@ import Quickshell
 import Quickshell.Io
 import "../theme"
 import "../services"
-import "../scenes"
 
 IslandPanel {
     id: cal
     sign: "calendar"
-    scene: Component { CalendarScene { panel: cal } }
 
     panelWidth: Theme.islandWide
     cascade: daySide
@@ -370,7 +368,7 @@ IslandPanel {
                                         : parent.isSelected ? Theme.accent
                                         : parent.weekend ? Theme.textDim : Theme.text
                                     Behavior on color { ColorAnimation { duration: Theme.animBase; easing.type: Easing.OutCubic } }
-                                    font { family: Theme.font; pixelSize: Theme.liquid && parent.isToday ? 32 : Theme.fontBody; bold: parent.isToday || parent.isSelected }
+                                    font { family: Theme.font; pixelSize: Theme.fontBody; bold: parent.isToday || parent.isSelected }
                                 }
 
                                 // Dots for days with events: one per event (max 3)
@@ -504,17 +502,6 @@ IslandPanel {
                             font { family: Theme.font; pixelSize: Theme.fontCaption }
                         }
                     }
-                }
-
-                // Glass: the day as a figure to look through. Another one melts into it
-                RollingText {
-                    visible: Theme.liquid
-                    Layout.leftMargin: -4
-                    Layout.topMargin: -34
-                    Layout.bottomMargin: -22
-                    text: String(Number(cal.selectedDate.slice(8))).padStart(2, "0")
-                    color: cal.selectedDate === cal.todayIso ? Theme.accent : Theme.text
-                    font { family: Theme.font; pixelSize: 190; bold: true }
                 }
 
                 // Nothing known: placeholders in the shape of the timed list

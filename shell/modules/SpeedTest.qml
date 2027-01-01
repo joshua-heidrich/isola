@@ -17,6 +17,7 @@ import QtQuick.Layouts
 import Quickshell
 import Quickshell.Wayland
 import "../theme"
+import "../services"
 import "../liquid"
 import "./monitor"
 import "./speedtest"
@@ -109,7 +110,7 @@ Scope {
 
     Linger { id: linger; on: st.shown }
     LazyLoader {
-        active: linger.live && !Theme.liquid     // glass: scenes/SpeedScene.qml
+        active: linger.live && Looks.scene("speed") === ""
 
         ModalSheet {
             id: win

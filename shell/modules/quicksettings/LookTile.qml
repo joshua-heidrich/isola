@@ -1,13 +1,12 @@
 // A choice of the Appearance page, drawn: the wallpaper in small and on it the look, or a
 // window of the material. Its name stands below, that of the chosen one in
 // a filled capsule, as the active workspace is.
-//   a look       a bar and an open island; Scenes a large figure; the others draw
-//                themselves (Look.qml, `preview`)
-//   a material   glass and blur show what is behind, solid has a frame, flat has none
+//   a look       Isola a bar and an open island; the others draw themselves (Look.qml, `preview`)
+//   a material   what shines through shows what is behind, a framed one has its frame
 import QtQuick
 import QtQuick.Layouts
 import "../../theme"
-import "../../liquid"
+import "../../services"
 import ".."
 
 Item {
@@ -59,15 +58,7 @@ Item {
                 Lines { x: 11; y: 14 }
             }
         }
-        // Scenes: no pane, one large figure on the open desk
-        Text {
-            visible: lt.kind === "scenes"
-            anchors.centerIn: parent
-            text: "30"
-            color: Qt.rgba(1, 1, 1, 0.82)
-            font { family: Theme.font; pixelSize: 58; weight: Font.ExtraBold; letterSpacing: -4 }
-        }
-        Rectangle { anchors.fill: parent; visible: lt.look !== null; color: Qt.rgba(0, 0, 0, 0.42) }
+        Rectangle { anchors.fill: parent; visible: lt.look !== null && !lt.look.bare; color: Qt.rgba(0, 0, 0, 0.42) }
         Loader {
             anchors.centerIn: parent
             scale: 0.8
@@ -77,7 +68,7 @@ Item {
 
         // Materials
         MaterialPane {
-            visible: ["glass", "blur", "solid", "flat"].includes(lt.kind)
+            visible: lt.kind === "glass" || lt.kind in Looks.ownMaterials
             wall: lt.wall
             material: lt.kind
             milky: lt.milky
@@ -98,7 +89,6 @@ Item {
         visible: opacity > 0
         Behavior on width { Spring { kind: "pop" } }
         Behavior on opacity { NumberAnimation { duration: Theme.animFast; easing.type: Easing.OutCubic } }
-        Underline { host: mark; tone: Theme.accent; reach: 0.34 * mark.width }
     }
     Text {
         id: name

@@ -20,22 +20,24 @@ Singleton {
     // ---- Colors (defaults) ----
     // bg is pinned to a pure base: black for dark palettes, white for light
     // ones - bar pills and islands never take the wallpaper-tinted bg
-    // (accents/surfaces still follow it). Under glass/blur the base turns
+    // (accents/surfaces still follow it). The base is
     // translucent so the hyprglass layer effect shines through (the qs-bar
-    // layer rule in hyprland.lua, the looks in hypr/surfaces.lua).
+    // layer rule in hyprland.lua, the optics in hypr/surfaces.lua).
     readonly property bool lightBase: lightPalette && !night
     property bool lightPalette: false
     property bool night: false           // a look that only exists in the dark (Looks.qml)
-    // Surface look (surface-set.sh writes the state file):
-    //   glass  clear liquid glass   blur  frosted glass
-    //   solid  opaque + accent frame   flat  opaque, frameless
-    property string surfaceMode: "blur"
-    readonly property bool translucent: surfaceMode === "glass" || surfaceMode === "blur"
-    // Glass comes in two looks. Where the plugin does not reach, the lock and the
-    // login screen, `plain` turns both off. Designs bring panes of their own and
-    // keep them, in glass as well (surfaces.lua).
+    // What the shell is made of (surface-set.sh writes the state file): glass. Other materials
+    // are not part of Isola; one that was added (services/Looks.qml) says in its material.json
+    //   translucent  something shines through   pane  how dense a pane is, 0 to 1
+    //   framed       an accent frame around open islands   frosted  the lock blurs by itself
+    property string surfaceMode: "glass"
+    property var material: ({})
+    readonly property bool translucent: surfaceMode === "glass" || material.translucent === true
+    // Isola is milk glass. Where the plugin does not reach, the lock and the login
+    // screen, `plain` turns it off. A look (Looks.qml) brings panes of its own and
+    // keeps them, in glass as well (surfaces.lua).
     //
-    // MILK, "pills": islands, pills and chips of milk glass, and all type a window
+    // MILK: islands, pills and chips of milk glass, and all type a window
     // through it to the wallpaper. What is painted here is a code that survives
     // blending, not a color; liquid-glass/milk.frag reads it. Three things exist:
     //   pane   Theme.bg, only ever over nothing
@@ -47,24 +49,14 @@ Singleton {
     //          trace() for tracks and lines
     // What keeps its own colors (covers, app icons) is painted opaque, and what lies
     // on such a picture takes the solid colors.
-    // SCENES: no panes, letters, digits and signs are cut from glass themselves
-    // (matter.frag draws whatever is painted at half alpha as a solid body of glass)
-    //   clear glass  on, or simply there    ice     off, waiting, secondary
-    //   object glass has its own colors     liquid  only while something moves
-    // Nothing lies behind it: the desk steps back instead (liquid/Focus.qml)
     property bool plain: false
-    readonly property bool milk: surfaceMode === "glass" && !plain && barStyle === "pills"
-    readonly property bool liquid: surfaceMode === "glass" && !plain && barStyle === "scenes"
-    // Either: letters are glass, colors are dyes
-    readonly property bool clearType: milk || liquid
-    readonly property real glassA: 0.5
-    // An object with colors of its own (an app icon): glass that stays what it is
-    readonly property real objectA: 0.6
-    readonly property real iceA: 0.34
-    function glass(c) { return milk ? type(c, 1) : liquid ? Qt.rgba(c.r, c.g, c.b, glassA) : c; }
-    function ice(c) { return milk ? type(c, quiet) : liquid ? Qt.rgba(c.r, c.g, c.b, iceA) : c; }
-    // The ground of a card, a chip, a field: in scenes there is none
-    function veil(c, a) { return milk ? Qt.alpha(chip, chip.a * Math.min(1, 5 * a)) : liquid ? Qt.rgba(c.r, c.g, c.b, 0) : Qt.rgba(c.r, c.g, c.b, a); }
+    readonly property bool milk: surfaceMode === "glass" && !plain && !drawn
+    // Letters are glass, colors are dyes: in milk, and in a look that cuts its type from glass itself
+    readonly property bool clearType: milk || skin.clearType === true
+    function glass(c) { return milk ? type(c, 1) : skin.glass ? skin.glass(c) : c; }
+    function ice(c) { return milk ? type(c, quiet) : skin.ice ? skin.ice(c) : c; }
+    // The ground of a card, a chip, a field
+    function veil(c, a) { return milk ? Qt.alpha(chip, chip.a * Math.min(1, 5 * a)) : skin.veil ? skin.veil(c, a) : Qt.rgba(c.r, c.g, c.b, a); }
     // Milk: every step of a value on a sheet draws the whole sheet. Values glide while somebody is
     // at it, and step when nobody has moved the pointer for a while (ModalSheet.qml)
     property bool attended: true
@@ -131,15 +123,15 @@ Singleton {
     readonly property color warm: "#ffcb45"
 
     // A track, a grid line: something thin that has to stay
-    function trace(c, a) { return milk ? type(c, Math.min(0.62, 1.5 * a)) : liquid ? Qt.rgba(c.r, c.g, c.b, 0.06 + 0.44 * Math.min(0.6, 1.9 * a)) : Qt.rgba(c.r, c.g, c.b, a); }
+    function trace(c, a) { return milk ? type(c, Math.min(0.62, 1.5 * a)) : skin.trace ? skin.trace(c, a) : Qt.rgba(c.r, c.g, c.b, a); }
     // A color that only glows on the desk: `a` is 0..1
     function fog(c, a) { return milk ? Qt.rgba(0, 0, 0, 0) : Qt.rgba(c.r, c.g, c.b, 0.06 * Math.min(1, a)); }
     // From one color to another, alpha included
     function blend(a, b, t) { return Qt.rgba(a.r + (b.r - a.r) * t, a.g + (b.g - a.g) * t, a.b + (b.b - a.b) * t, a.a + (b.a - a.a) * t); }
 
     // Accent frame around open islands (and active windows in Hyprland)
-    readonly property bool framed: surfaceMode === "solid"
-    // High contrast (solid/flat only): pure base instead of the wallpaper
+    readonly property bool framed: material.framed === true
+    // High contrast (opaque materials only): pure base instead of the wallpaper
     // theme bg - toggle-contrast.sh writes the state file
     property bool highContrast: true
     // The user's chosen color scheme (toggle-theme.sh state file). lightBase
@@ -148,11 +140,11 @@ Singleton {
     readonly property bool lightScheme: colorScheme === "light"
     // CRT screen filter over everything (toggle-crt.sh state file)
     property bool crtFilter: false
-    // The look of the shell (bar-style.sh state file): pills, scenes, tiles, glyphs,
-    // village, galaxy, circus or one of the user's own. Scenes only exist in glass,
-    // on any other surface they are the pills. services/Looks.qml loads it and hands its values
-    // in as `skin`; without one everything below is as written here
+    // The look of the shell (bar-style.sh state file): "pills" is Isola, anything else one that was
+    // added. services/Looks.qml loads it and hands its values in as `skin`; without one everything
+    // below is as written here
     property string barStyle: "pills"
+    property bool drawn: false           // is there one?
     property var skin: ({})
     // What a look acts out on the desk (toggle-effects.sh state file, Stage.qml)
     property bool effects: true
@@ -164,21 +156,20 @@ Singleton {
     readonly property color base: lightBase ? "#ffffff" : "#000000"
     readonly property color bg: {
         if (milk) return pane;
-        if (liquid) return Qt.rgba(base.r, base.g, base.b, 0);
         if (skin.bg) return skin.bg;
-        // A design in glass: only a breath of the base, the plugin's material
-        // (tones, tint, lens) does the rest; frosted blur carries a dense veil
+        // A look in glass: only a breath of the base, the plugin's material
+        // (tones, tint, lens) does the rest
         if (surfaceMode === "glass") return Qt.rgba(base.r, base.g, base.b, 0.14);
         return paneBg;
     }
     // The same where the plugin draws nothing behind it (lock and login screen)
     readonly property color paneBg: {
         if (surfaceMode === "glass") return Qt.rgba(base.r, base.g, base.b, 0.26);
-        if (surfaceMode === "blur") return Qt.rgba(base.r, base.g, base.b, 0.55);
+        if (material.pane !== undefined) return Qt.rgba(base.r, base.g, base.b, material.pane);
         return highContrast ? base : themeBg;
     }
     // Sheet background of the fullscreen modals (shortcuts, activity)
-    readonly property color sheetBg: milk ? pane : liquid ? Qt.rgba(base.r, base.g, base.b, 0) : skin.sheetBg ?? Qt.rgba(base.r, base.g, base.b, lightBase ? 0.96 : 0.93)
+    readonly property color sheetBg: milk ? pane : skin.sheetBg ?? Qt.rgba(base.r, base.g, base.b, lightBase ? 0.96 : 0.93)
     // The wallpaper's colors; a look can bring its own
     readonly property QtObject palette: QtObject {
         property color surface: "#251d21"
@@ -214,15 +205,14 @@ Singleton {
     readonly property color textDim: clearType ? ice(clear) : solidTextDim
     readonly property color accent: glass(milk ? ownAccent : solidAccent)
     readonly property color danger: clearType ? level(1) : solidDanger
-    // What is on, chosen or to be pressed: filled, with ink on top. In glass
-    // scenes there is no filled ground, the sign or word itself takes the color.
-    readonly property color fill: milk ? window(ownAccent) : liquid ? veil(solidAccent, 0) : solidAccent
-    readonly property color dangerFill: milk ? says(levelStops[3][1]) : liquid ? veil(solidDanger, 0) : solidDanger
+    // What is on, chosen or to be pressed: filled, with ink on top
+    readonly property color fill: milk ? window(ownAccent) : skin.fill ?? solidAccent
+    readonly property color dangerFill: milk ? says(levelStops[3][1]) : skin.dangerFill ?? solidDanger
     readonly property color idle: clearType ? textDim : solidText       // a switch that is off
     // A sign engraved in clear glass: milk.frag gives it its depth
     readonly property color etched: milk ? chip : Qt.rgba(0, 0, 0, 0)
-    readonly property color accentFg: milk ? onDye : liquid ? accent : solidAccentFg
-    readonly property color dangerFg: milk ? onDye : liquid ? danger : solidDangerFg
+    readonly property color accentFg: milk ? onDye : clearType ? accent : solidAccentFg
+    readonly property color dangerFg: milk ? onDye : clearType ? danger : solidDangerFg
 
     // Status scale of the bar pills, independent of the wallpaper: 0 = green
     // (all well), over yellow and orange to 1 = red. Blends in between.
@@ -256,10 +246,10 @@ Singleton {
     // shade of the accent, laid on thinly. A light gray (textDim) over the
     // dark base turns the hue of the theme into gray.
     readonly property color cardInk: Qt.hsla(Math.max(0, accent.hslHue), 0.8 * accent.hslSaturation, lightBase ? 0.45 : 0.64, 1)
-    readonly property color card: milk ? chip : liquid ? veil(cardInk, 0) : skin.card ?? veil(cardInk, 0.19)
-    readonly property color cardTrack: milk ? chip : liquid ? veil(cardInk, 0) : skin.cardTrack ?? veil(cardInk, 0.27)   // sliders
+    readonly property color card: milk ? chip : skin.card ?? veil(cardInk, 0.19)
+    readonly property color cardTrack: milk ? chip : skin.cardTrack ?? veil(cardInk, 0.27)   // sliders
 
-    readonly property color hoverBg: milk ? chip : liquid ? fog(accent, 0.9) : Qt.rgba(accent.r, accent.g, accent.b, 0.16)
+    readonly property color hoverBg: milk ? chip : skin.hoverBg ?? Qt.rgba(accent.r, accent.g, accent.b, 0.16)
 
     // Fullscreen modal scrim and the fixed light-on-dark ink used on it
     // (independent of the color scheme)
@@ -272,7 +262,7 @@ Singleton {
     readonly property string font: clearType ? "Isola Glass" : skin.font ?? "JetBrainsMono Nerd Font"
     readonly property string headFont: clearType ? font : skin.headFont ?? font     // titles, large figures
     readonly property string eyebrowFont: clearType ? font : skin.eyebrowFont ?? headFont           // small labels
-    readonly property int fontSize: liquid ? 21 : 17
+    readonly property int fontSize: skin.fontSize ?? 17
     // Islands render larger type than the bar
     readonly property int islandFontSize: 20
     // Type scale for island/modal content
@@ -376,9 +366,21 @@ Singleton {
         onFileChanged: reload()
         onLoaded: {
             const mode = text().trim();
-            root.surfaceMode = ["glass", "blur", "solid", "flat"].includes(mode) ? mode : "blur";
+            added.mode = /^[a-z0-9-]+$/.test(mode) && mode !== "glass" ? mode : "";
+            if (added.mode === "") { root.material = {}; root.surfaceMode = "glass"; }
         }
         onLoadFailed: {}
+    }
+
+    // A material that was added. One that is not there any more is glass
+    FileView {
+        id: added
+        property string mode: ""
+        path: mode === "" ? "" : Quickshell.env("HOME") + "/.config/isola/looks/materials/" + mode + "/material.json"
+        printErrors: false
+        function put(m, name) { root.material = m; root.surfaceMode = name; }
+        onLoaded: if (mode !== "") { try { put(JSON.parse(text()), mode); } catch (e) { console.warn("Material " + mode + ": " + e); put({}, "glass"); } }
+        onLoadFailed: put({}, "glass")
     }
 
     // High-contrast mode (toggle-contrast.sh)
@@ -406,8 +408,7 @@ Singleton {
         onFileChanged: reload()
         onLoaded: {
             const look = text().trim();
-            // An earlier design became the glyphs
-            root.barStyle = look === "runes" ? "glyphs" : /^[a-z0-9-]+$/.test(look) ? look : "pills";
+            root.barStyle = /^[a-z0-9-]+$/.test(look) ? look : "pills";
         }
         onLoadFailed: {}
     }

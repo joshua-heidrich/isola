@@ -15,6 +15,7 @@ import Quickshell
 import Quickshell.Io
 import Quickshell.Wayland
 import "../theme"
+import "../services"
 import "../liquid"
 import "shortcuts"
 
@@ -96,7 +97,7 @@ Scope {
 
     Linger { id: linger; on: sc.shown }
     LazyLoader {
-        active: linger.live && !Theme.liquid     // glass: scenes/ShortcutScene.qml
+        active: linger.live && Looks.scene("shortcuts") === ""
 
         ModalSheet {
             id: win
@@ -223,7 +224,7 @@ Scope {
                     opacity: body.contentY > 4 ? 1 : 0
                     Behavior on opacity { NumberAnimation { duration: Theme.animFast; easing.type: Easing.OutCubic } }
                     gradient: Gradient {
-                        GradientStop { position: 0.0; color: Theme.liquid ? Qt.rgba(0, 0, 0, 0) : Theme.skin.ground ?? Qt.rgba(Theme.base.r, Theme.base.g, Theme.base.b, 0.9) }
+                        GradientStop { position: 0.0; color: Theme.skin.ground ?? Qt.rgba(Theme.base.r, Theme.base.g, Theme.base.b, 0.9) }
                         GradientStop { position: 1.0; color: "transparent" }
                     }
                 }

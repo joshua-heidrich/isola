@@ -182,7 +182,6 @@ Plate {
                             }
                             Text {
                                 anchors.centerIn: parent
-                                visible: !Theme.liquid
                                 text: stepRow.active ? "󰏤" : "󰄬"
                                 color: Theme.accentFg
                                 opacity: stepRow.done || stepRow.active && !rail.backend.busy ? 1 : 0

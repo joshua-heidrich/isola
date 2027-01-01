@@ -71,8 +71,6 @@ PanelWindow {
             if (ev.key === Qt.Key_Escape) { modal.dismissed(); ev.accepted = true; }
         }
 
-        Focus { amount: 1 }
-
         // Scrim; a click outside the sheet dismisses. Milk: the whole screen is the pane
         Rectangle {
             anchors.fill: parent

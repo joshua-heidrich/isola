@@ -1,7 +1,5 @@
 // =============================================================================
-// A text or sign that gives way to its successor: the old one sinks back into
-// the glass and clears, the new one rises out of it. In the other looks the two
-// just fade over.
+// A text or sign that gives way to its successor: the two fade over.
 // =============================================================================
 import QtQuick
 import "../theme"
@@ -13,7 +11,6 @@ Item {
     property color color: Theme.text
     property font font
     property int ms: 560
-    property int way: 1                 // -1: the new one comes from above
     property string _old: ""
     property string _shown: ""           // empty until it stands there: nothing to give way yet
     property real t: 1
@@ -21,7 +18,6 @@ Item {
     readonly property real leave: Math.min(1, t / 0.45)
     readonly property real come: Math.max(0, (t - 0.18) / 0.82)
     readonly property real eased: 1 - Math.pow(1 - come, 3)
-    readonly property real step: Theme.liquid ? 0.20 * font.pixelSize * way : 0
     readonly property int fine: font.pixelSize >= 60 ? Text.VeryHighRenderTypeQuality : Text.DefaultRenderTypeQuality
 
     implicitWidth: now.implicitWidth
@@ -33,7 +29,6 @@ Item {
         visible: morph.moving
         text: morph._old
         opacity: (1 - morph.leave) * (1 - morph.leave)
-        y: -morph.step * 0.7 * morph.leave
         scale: 1 - 0.10 * morph.leave
     }
     Text {
@@ -42,7 +37,6 @@ Item {
         renderTypeQuality: morph.fine
         text: morph.text
         opacity: morph.eased
-        y: morph.step * (1 - morph.eased)
         scale: 0.90 + 0.10 * morph.eased
     }
     onTextChanged: {

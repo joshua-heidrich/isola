@@ -23,28 +23,11 @@ Item {
     Behavior on opacity { NumberAnimation { duration: field.shown ? Theme.animBase : 2 * Theme.animSheet; easing.type: Easing.OutCubic } }
     HoverSense { id: sense; watch: field.parent }
 
-    // Glass: no field. A short stroke comes out of nothing, in front of a row
-    // and under anything else, and the pointer brings its own light
-    readonly property bool row: width > 3 * height
-    Rectangle {
-        visible: Theme.liquid
-        readonly property real reach: field.shown ? 1 : 0
-        property real grown: reach
-        Behavior on grown { Spring { kind: "pop" } }
-        width: field.row ? 4 : 26 * grown
-        height: field.row ? 0.52 * field.height * grown : 4
-        radius: 2
-        color: Theme.accent
-        x: field.row ? 0 : (field.width - width) / 2
-        y: field.row ? (field.height - height) / 2 : field.height - height
-    }
-
     // Long lists have one of these per row: built only while it shows
     Loader {
         anchors.fill: parent
         active: field.shown || field.opacity > 0
         sourceComponent: Rectangle {
-            visible: !Theme.liquid
             radius: field.radius
             color: Theme.veil(Theme.textDim, 0.14)
             HoverCard {

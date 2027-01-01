@@ -12,13 +12,11 @@ import QtQuick.Layouts
 import Quickshell
 import Quickshell.Io
 import "../theme"
-import "../scenes"
 import "../services"
 
 IslandPanel {
     id: weather
     sign: "weather"
-    scene: Component { WeatherScene { panel: weather } }
 
     panelWidth: Theme.islandWide
     cascade: weatherContent
@@ -248,18 +246,18 @@ IslandPanel {
                     visible: !Theme.milk
                     text: weather.current ? SystemState.weatherIcon(weather.current.code) : ""
                     color: Theme.accent
-                    font { family: Theme.headFont; pixelSize: Theme.liquid ? 130 : 84 }
+                    font { family: Theme.headFont; pixelSize: 84 }
                 }
                 ColumnLayout {
                     visible: !Theme.milk
                     Layout.fillWidth: true
                     spacing: 0
                     Text {
-                        Layout.topMargin: Theme.liquid ? -26 : 0
-                        Layout.bottomMargin: Theme.liquid ? -14 : 0
+                        Layout.topMargin: 0
+                        Layout.bottomMargin: 0
                         text: weather.current ? weather.current.temp + "°" : ""
                         color: Theme.text
-                        font { family: Theme.headFont; pixelSize: Theme.liquid ? 150 : 64; bold: true }
+                        font { family: Theme.headFont; pixelSize: 64; bold: true }
                     }
                     Text {
                         Layout.fillWidth: true
@@ -373,7 +371,7 @@ IslandPanel {
                                 visible: width > 4
                                 width: Theme.milk ? bar.x - 5 : parent.width
                                 anchors.verticalCenter: parent.verticalCenter
-                                height: Theme.liquid ? 2 : parent.height
+                                height: parent.height
                                 radius: 999
                                 color: Theme.trace(Theme.textDim, Theme.milk ? 0.10 : 0.16)
                             }

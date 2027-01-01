@@ -19,7 +19,7 @@ Plate {
 
     Layout.fillWidth: true
     Layout.preferredWidth: 1
-    implicitHeight: Theme.liquid ? 88 : Theme.milk ? 84 : 74
+    implicitHeight: Theme.milk ? 84 : 74
     radius: Theme.slab(20)
     color: on && !Theme.milk ? tone : Theme.card
     Opening { id: opening; on: tile.on; color: tile.tone; from: 0.40 * tile.height }
@@ -38,7 +38,7 @@ Plate {
     Column {
         anchors.horizontalCenter: parent.horizontalCenter
         y: tile.glyphic ? parent.height - height - 9 : (parent.height - height) / 2
-        spacing: Theme.liquid ? 0 : 3
+        spacing: 3
         Text {
             id: glyph
             anchors.horizontalCenter: parent.horizontalCenter
@@ -56,7 +56,7 @@ Plate {
             }
             color: tile.inked ? Theme.accentFg : Theme.idle
             Behavior on color { ColorAnimation { duration: Theme.animBase; easing.type: Easing.OutCubic } }
-            font { family: Theme.font; pixelSize: Theme.liquid ? 46 : Theme.milk ? 28 : 24 }
+            font { family: Theme.font; pixelSize: Theme.milk ? 28 : 24 }
             SequentialAnimation {
                 id: kick
                 NumberAnimation { target: glyph; property: "scale"; to: 0.78; duration: 60; easing.type: Easing.OutCubic }

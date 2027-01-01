@@ -11,14 +11,23 @@ AI_WS=11
 # surface-mode, color-scheme, contrast-mode, display-scale, ai-provider, ...
 QS_STATE="$HOME/.local/state/quickshell"
 
-# True when the surface look lets the wallpaper through (glass, blur);
-# solid and flat are opaque (surface-set.sh)
-surface_translucent() {
-  case "$(cat "$QS_STATE/surface-mode" 2>/dev/null || echo blur)" in
-    glass|blur) return 0 ;;
-  esac
-  return 1
+# Isola is milk glass and nothing else. Looks and materials that were added lie here
+# (services/Looks.qml); one that is chosen and not there any more counts as Isola's own
+LOOKS="$HOME/.config/isola/looks"
+look_now() { local look; look=$(state_get bar-style pills); [ -e "$LOOKS/$look/Look.qml" ] && echo "$look" || echo pills; }
+surface_now() { local mode; mode=$(state_get surface-mode glass); [ -e "$LOOKS/materials/$mode/material.json" ] && echo "$mode" || echo glass; }
+# What a look can be made of: all there is, or what its Look.qml says, as far as it is there
+look_materials() {
+  local m f all="glass" said="" out=""
+  for f in "$LOOKS"/materials/*/material.json; do [ -e "$f" ] && all="$all $(basename "$(dirname "$f")")"; done
+  said=$(sed -n 's/.*property var materials: *\[\(.*\)\].*/\1/p' "$LOOKS/$1/Look.qml" 2>/dev/null | tr -d '",' | head -1)
+  for m in ${said:-$all}; do [[ " $all " == *" $m "* ]] && out="$out $m"; done
+  echo ${out:-glass}
 }
+# What an added material says about itself: a number or a word behind "key"
+material_says() { sed -n 's/.*"'"$2"'" *: *"\{0,1\}\([^",}]*\).*/\1/p' "$LOOKS/materials/$1/material.json" 2>/dev/null | head -1; }
+# True when the surface lets the wallpaper through
+surface_translucent() { local mode; mode=$(surface_now); [ "$mode" = glass ] || [ "$(material_says "$mode" translucent)" = true ]; }
 
 # Hyprland runs a Lua config: runtime changes are Lua through `hyprctl
 # eval` (hl.config / hl.monitor / hl.bind ...), actions are dispatcher
@@ -107,13 +116,13 @@ state_get() { cat "$QS_STATE/$1" 2>/dev/null || echo "${2:-}"; }
 state_set() { mkdir -p "$QS_STATE"; echo "$2" > "$QS_STATE/$1"; }
 
 # Pure base of the color scheme (hex without "#"): what translucent window
-# backgrounds sit on under glass/blur, like the shell (Theme.bg). The
+# backgrounds sit on, like the shell (Theme.bg). The
 # palette bg there laid a gray-tinted veil over black wallpapers; the theme
 # color still comes in through the hyprglass tint.
 scheme_base() { [ "$(state_get color-scheme dark)" = "light" ] && echo ffffff || echo 000000; }
 
-# The shell is milk glass (Theme.milk): glass, and none of the other designs
-surface_milk() { [ "$(state_get surface-mode blur)" = glass ] && [ "$(state_get bar-style pills)" = pills ]; }
+# The shell is milk glass (Theme.milk): glass, and no look that was added
+surface_milk() { [ "$(surface_now)" = glass ] && [ "$(look_now)" = pills ]; }
 # The default color of terminal type in milk. The material knows it by this very number
 # (liquid-glass/Terminal.cpp) and makes it clear glass, so it is no other neutral one
 terminal_ink() { [ "$(state_get color-scheme dark)" = "light" ] && echo 10120f || echo f1f3f0; }

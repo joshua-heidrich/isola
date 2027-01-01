@@ -23,7 +23,7 @@ Plate {
         id: row
         anchors { left: parent.left; right: parent.right; verticalCenter: parent.verticalCenter; leftMargin: 18; rightMargin: 14 }
         spacing: 14
-        Text { text: card.icon; color: card.warn; font { family: Theme.font; pixelSize: Theme.liquid ? 40 : 26 } }
+        Text { text: card.icon; color: card.warn; font { family: Theme.font; pixelSize: 26 } }
         ColumnLayout {
             Layout.fillWidth: true
             spacing: 2

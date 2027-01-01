@@ -7,7 +7,6 @@
 // =============================================================================
 import QtQuick
 import "../theme"
-import "../liquid"
 
 Item {
     id: bar
@@ -44,22 +43,7 @@ Item {
     readonly property bool hot: area.containsMouse || area.pressed
     implicitHeight: 20 * mag
 
-    // Glass: a thread with a bead that only comes up to be taken
-    Thread {
-        visible: Theme.liquid
-        anchors { left: parent.left; right: parent.right; verticalCenter: parent.verticalCenter }
-        value: bar.dragging ? bar.held : bar.flow
-        lively: bar.dragging
-        held: bar.dragging
-        height: 34 * bar.mag
-        thick: (bar.dragging ? 4 : 3) * bar.mag
-        r: (bar.dragging ? 12 : bar.hot && bar.able ? 10 : 6) * bar.mag
-        opacity: bar.playing || bar.hot ? 1 : 0.7
-        Behavior on opacity { NumberAnimation { duration: 2 * Theme.animSheet; easing.type: Easing.OutCubic } }
-    }
-
     Rectangle {
-        visible: !Theme.liquid
         anchors.verticalCenter: parent.verticalCenter
         width: parent.width
         height: bar.hot && bar.able ? 18 : 10

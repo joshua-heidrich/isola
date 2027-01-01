@@ -43,7 +43,7 @@ Rectangle {
     radius: parent?.radius ?? 0
     // (milk: one more chip on whatever is there, a dyed one as well: milk.frag reads every step of it)
     opacity: !lit ? 0 : sense.pressed || Theme.milk && !onPicture ? 1 : 0.8
-    visible: opacity > 0 && !Theme.liquid      // glass: the pointer lights the glass itself
+    visible: opacity > 0
     Behavior on opacity { NumberAnimation { duration: glow.lit || !glow.active ? Theme.animFast
         : sense.hovered && !glow.aimed ? Theme.animBase : 2 * Theme.animSheet; easing.type: Easing.OutCubic } }
 

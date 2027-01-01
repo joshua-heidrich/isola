@@ -8,7 +8,6 @@
 import QtQuick
 import QtQuick.Effects
 import "../theme"
-import "../liquid"
 
 Plate {
     kind: "sunk"
@@ -56,7 +55,6 @@ Plate {
         // (milk: that of the whole pill lies below it already, and type on two of them is not read)
         HoverGlow { watch: seg; onAccent: !seg.quiet; reach: 150; active: !Theme.milk }
         // Glass: no capsule, a stroke of glass under the choice
-        Underline { host: thumb; tone: seg.quiet ? Theme.text : Theme.accent; reach: 0.34 * thumb.width }
     }
 
     Row {

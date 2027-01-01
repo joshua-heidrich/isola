@@ -318,12 +318,42 @@ ModalSheet {
                 width: parent.width
                 spacing: sheet.gap
                 Group { text: "APPEARANCE" }
+                readonly property var all: Looks.names.length > 1 ? Looks.names.filter(n => Looks.label(n) !== "").slice(0, 9) : []
+                // What can be switched right here (dark and night light are above), and the way to all of it
                 RowLayout {
+                    visible: looks.all.length < 2
+                    Layout.fillWidth: true
+                    spacing: sheet.gutter
+                    RowLayout {
+                        Layout.fillWidth: false
+                        Layout.preferredWidth: 2 * sheet.col + sheet.gutter
+                        spacing: sheet.gap
+                        uniformCellSizes: true
+                        ToggleTile {
+                            icon: "󰃠"; label: "HDR"; on: sheet.panel.look.hdr
+                            onClicked: { const l = sheet.panel.look; l.hdr = !l.hdr; l.run("toggle-hdr.sh", l.hdr ? "on" : "off"); }      // (optimistic)
+                        }
+                        ToggleTile { icon: "󰘇"; label: "Corners"; on: Theme.screenCorners; onClicked: sheet.panel.look.run("toggle-corners.sh", Theme.screenCorners ? "off" : "on") }
+                        ToggleTile { icon: "󰍹"; label: "CRT"; on: Theme.crtFilter; onClicked: sheet.panel.look.run("toggle-crt.sh", Theme.crtFilter ? "off" : "on") }
+                    }
+                    NavCard {
+                        Layout.fillWidth: false
+                        Layout.preferredWidth: sheet.col
+                        implicitHeight: 84
+                        icon: "󰏘"
+                        title: "More"
+                        subtitle: sheet.panel.look.summary
+                        onClicked: sheet.panel.page = "look"
+                    }
+                }
+                // Looks that were added (services/Looks.qml) come in its place
+                RowLayout {
+                    visible: looks.all.length > 1
                     Layout.fillWidth: true
                     spacing: 16
                     uniformCellSizes: true
                     Repeater {
-                        model: Looks.names.filter(n => Looks.label(n) !== "").slice(0, 9)
+                        model: looks.all.length > 1 ? looks.all : []
                         LookTile {
                             required property string modelData
                             kind: modelData
@@ -421,7 +451,7 @@ ModalSheet {
             }
             Text {
                 anchors { top: name.bottom; topMargin: 4; left: name.left }
-                text: look.materialName(big.material, big.kind) + "  ·  " + (Theme.lightScheme ? "Light" : "Dark")
+                text: Looks.materialName(big.material, big.kind) + "  ·  " + (Theme.lightScheme ? "Light" : "Dark")
                 color: Theme.textDim
                 font { family: Theme.font; pixelSize: Theme.fontCaption }
             }

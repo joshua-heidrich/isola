@@ -67,7 +67,7 @@ Plate {
             Layout.topMargin: 2
             implicitWidth: 44
             implicitHeight: 44
-            radius: Theme.liquid ? 22 : Theme.corner(12)
+            radius: Theme.corner(12)
             color: card.pic ? "transparent" : Theme.veil(Theme.accent, 0.18)
 
             Image {
@@ -84,7 +84,7 @@ Plate {
                 visible: card.pic === ""
                 text: card.appLabel.charAt(0)
                 color: Theme.accent
-                font { family: Theme.font; pixelSize: Theme.liquid ? 44 : Theme.islandFontSize; bold: true }
+                font { family: Theme.font; pixelSize: Theme.islandFontSize; bold: true }
             }
         }
 

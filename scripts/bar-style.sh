@@ -1,18 +1,18 @@
 #!/usr/bin/env bash
-# Look of the shell (Quick Settings > Appearance > Design):
-#   bar-style.sh <name>    pills, scenes, tiles, glyphs, village, galaxy, circus,
-#                          or the name of a look of your own: a folder in ~/.config/isola/looks
+# Look of the shell. Isola has one, `pills`; others can be added, as folders in
+# ~/.config/isola/looks (docs/desktop.md, "Looks"). Quick Settings > Appearance offers them then.
+#   bar-style.sh <name>    pills, or the name of such a folder
 #   bar-style.sh [toggle]  the next one
 # State: ~/.local/state/quickshell/bar-style. Quickshell watches it
 # (Theme.barStyle) and swaps bar, islands and sheets itself (Looks.qml).
 set -euo pipefail
 . "$HOME/.config/isola/scripts/lib.sh"
 
-looks=(pills scenes tiles glyphs village galaxy circus)
-for f in "$HOME"/.config/isola/looks/*/Look.qml; do
+looks=(pills)
+for f in "$LOOKS"/*/Look.qml; do
   [ -e "$f" ] && looks+=("$(basename "$(dirname "$f")")")
 done
-state=$(state_get bar-style pills)
+state=$(look_now)
 want=${1:-toggle}
 if [ "$want" = toggle ]; then
   want=pills
@@ -23,20 +23,12 @@ elif [[ " ${looks[*]} " != *" $want "* ]]; then
   echo "usage: bar-style.sh [toggle|$(IFS='|'; echo "${looks[*]}")]" >&2; exit 2
 fi
 
-# What the look can be made of (Looks.qml, materials()): all four, or what its Look.qml says in
+# What the look can be made of (Looks.qml, materials()): all there are, or what its Look.qml says in
 #   readonly property var materials: ["glass"]
 # One that cannot have the present surface takes its first one, and the next that can have the old
 # one gets it back (surface-before; choosing a surface by hand forgets it)
-materials_of() {
-  [ "$1" = scenes ] && { echo glass; return; }
-  local f said=""
-  for f in "$HOME/.config/isola/looks/$1/Look.qml"; do
-    [ -e "$f" ] && said=$(sed -n 's/.*property var materials: *\[\(.*\)\].*/\1/p' "$f" | tr -d '",' | head -1)
-  done
-  echo "${said:-glass blur solid flat}"
-}
-can=" $(materials_of "$want") "
-have=$(state_get surface-mode blur)
+can=" $(look_materials "$want") "
+have=$(surface_now)
 before=$(state_get surface-before)
 mode=$have
 if [ -n "$before" ] && [[ "$can" == *" $before "* ]]; then
@@ -48,8 +40,8 @@ state_set bar-style "$want"
 if [ "$mode" != "$have" ]; then
   SURFACE_FOLLOWS=1 exec "$HOME/.config/isola/scripts/surface-set.sh" "$mode"
 fi
-# In glass the pills are milk, scenes are cut from it letter by letter, the designs keep panes:
-# the optics follow (surfaces.lua), and with them the terminal
-if [ "$(state_get surface-mode blur)" = glass ]; then
+# In glass Isola is milk and a look keeps panes of its own, or has none: the optics
+# follow (surfaces.lua), and with them the terminal
+if [ "$mode" = glass ]; then
   exec "$HOME/.config/isola/scripts/surface-set.sh" apply
 fi

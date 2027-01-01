@@ -20,13 +20,11 @@ import QtQuick.Layouts
 import Quickshell
 import "../theme"
 import "../liquid"
-import "../scenes"
 import "./notifications"
 
 IslandPanel {
     id: nc
     sign: "notifications"
-    scene: Component { NotificationScene { panel: nc } }
 
     // Data backend (NotificationStore), wired up by the shell
     property var store: null

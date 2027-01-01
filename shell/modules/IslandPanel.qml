@@ -31,12 +31,12 @@ Scope {
     // What the island is about, for a look that draws it: launcher calendar
     // weather media notifications capture passwords net bt settings power
     property string sign: ""
-    // Glass look: a scene as large as the desk instead of a box (liquid/Scene.qml).
+    // What a look shows instead of the box, by name (Looks.scene): a scene as large as the desk.
     // It shows the same data; everything below about boxes does not concern it
-    property Component scene: null
+    property string scene: sign
     // It has a window of its own and only keeps `shown` and the like here
     property bool sheet: false
-    readonly property bool staged: Theme.liquid && scene !== null
+    readonly property bool staged: Looks.scene(scene) !== ""
     // Fullscreen layer inside the bar window that hosts all islands
     property Item host: null
     default property alias contentData: slot.data
@@ -194,10 +194,10 @@ Scope {
         // Invisible scrim: clicking outside the panel closes it. It starts
         // below the bar strip so the other trigger pills stay clickable and
         // switch islands directly (the box swallows its own clicks).
-        Loader {
+        SceneLoader {
             anchors.fill: parent
             active: island.staged && island.shown
-            sourceComponent: island.scene
+            name: island.scene; panel: island
         }
         MouseArea {
             visible: !island.staged
@@ -241,7 +241,7 @@ Scope {
             // Only the solid surface has frames; glass, blur and flat don't.
             border.width: island.expanded && Theme.framed ? 4 : 0
             border.color: Theme.accent
-            clip: !Theme.liquid
+            clip: true
             Behavior on border.width { NumberAnimation { duration: Theme.animBase; easing.type: Easing.OutCubic } }
 
             // One spring for all of the geometry, so the box moves as one shape

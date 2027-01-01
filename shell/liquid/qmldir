@@ -1,24 +1,6 @@
 singleton Scenes 1.0 Scenes.qml
-Focus 1.0 Focus.qml
-Lens 1.0 Lens.qml
 Cut 1.0 Cut.qml
 Morph 1.0 Morph.qml
-Thread 1.0 Thread.qml
-Underline 1.0 Underline.qml
-Vessel 1.0 Vessel.qml
-Word 1.0 Word.qml
-Touch 1.0 Touch.qml
-Sign 1.0 Sign.qml
-Clockwork 1.0 Clockwork.qml
-Scene 1.0 Scene.qml
-Rise 1.0 Rise.qml
-Flight 1.0 Flight.qml
-Ask 1.0 Ask.qml
-Wheel 1.0 Wheel.qml
-Ring 1.0 Ring.qml
 Linger 1.0 Linger.qml
-Beads 1.0 Beads.qml
-Hoop 1.0 Hoop.qml
-Mask 1.0 Mask.qml
 Arrival 1.0 Arrival.qml
 CodeFade 1.0 CodeFade.qml

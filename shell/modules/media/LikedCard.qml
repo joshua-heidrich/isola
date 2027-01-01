@@ -36,7 +36,7 @@ ClippingRectangle {
         anchors { right: parent.right; rightMargin: 96; verticalCenter: parent.verticalCenter; verticalCenterOffset: 14 }
         text: "󰋑"
         color: Theme.accent
-        opacity: Theme.liquid ? 0.68 : 0.55      // ice
+        opacity: 0.55
         rotation: -14
         font { family: Theme.headFont; pixelSize: 150 }
         SequentialAnimation {
@@ -52,7 +52,6 @@ ClippingRectangle {
         spacing: 18
         Text {
             anchors.verticalCenter: parent.verticalCenter
-            visible: !Theme.liquid
             text: "󰋑"
             color: Theme.accentFg
             font { family: Theme.headFont; pixelSize: 34 }
@@ -78,7 +77,7 @@ ClippingRectangle {
         width: 46
         height: 46
         radius: Theme.pill
-        color: Theme.liquid ? Theme.fill : Theme.accentFg
+        color: Theme.accentFg
         scale: card.on ? 1.08 : 1
         Behavior on scale { Spring { kind: "pop" } }
         Text {

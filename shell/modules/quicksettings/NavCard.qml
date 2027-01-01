@@ -22,7 +22,7 @@ Plate {
     signal switched()
 
     Layout.fillWidth: true
-    implicitHeight: Theme.liquid ? 88 : grouped ? 82 : Theme.milk ? 76 : 74
+    implicitHeight: grouped ? 82 : Theme.milk ? 76 : 74
     radius: Theme.slab(20)
     color: grouped ? Qt.rgba(0, 0, 0, 0) : chosen && !Theme.milk ? Theme.fill : Theme.card
     // Milk: the chosen one of a list lies on a pane, the others on the sheet
@@ -110,7 +110,7 @@ Plate {
 
     RowLayout {
         anchors.fill: parent
-        anchors.leftMargin: (Theme.liquid ? 4 : card.glyphic ? 28 : 14) + 24 * card.signing
+        anchors.leftMargin: (card.glyphic ? 28 : 14) + 24 * card.signing
         anchors.rightMargin: 14
         spacing: 12
 

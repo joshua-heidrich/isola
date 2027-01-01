@@ -17,7 +17,7 @@ the login screen leaves it out.
   (Hyprland, GNOME) at the bottom left and suspend / restart / power off at
   the bottom right; the last user and session are remembered. It runs as the
   `greeter` user in a bare Hyprland, from the Nix store, so a change needs a
-  rebuild. Wallpaper, palette, surface look, display scale and HDR come from a
+  rebuild. Wallpaper, palette, display scale and HDR come from a
   copy in `/var/lib/greeter-look` (`greeter-look.service` at boot,
   `greeter-look-refresh.path` when they change). Screen off after 8 minutes,
   suspend after 15, like the session.
@@ -102,13 +102,12 @@ documentation still describes:
   `focus_ws`, `focus_window` in `lib.sh`). The bar's workspace pills do
   the same through Quickshell's Hyprland IPC.
 - hyprglass is configured through `hl.plugin.hyprglass.config({ ... })`,
-  also at runtime (theme tint, surface look). Global values apply live to
+  also at runtime (theme tint). Global values apply live to
   windows and layers; presets and layer rules (`hg.preset`, `hg.layer`)
-  only commit on a config reload. That is why the surface looks are full
-  sets of global values in `config/hypr/surfaces.lua`: `hyprland.lua`
-  loads it and applies the saved mode on start and on every reload, and
-  `surface-set.sh` loads it through `hyprctl eval` to switch live. The
-  shell's own preset (`shell_glass`; blur uses the windows' values) is
+  only commit on a config reload. That is why the glass is a full
+  set of global values in `config/hypr/surfaces.lua`: `hyprland.lua`
+  applies it on start and on every reload, and `surface-set.sh` loads it
+  through `hyprctl eval` to do so live. The shell's own preset (`shell_glass`) is
   registered while the config loads and picked live through the global
   `layers.preset`;
   the `qs-bar` layer rule names no preset, since that one would win.
@@ -117,12 +116,10 @@ documentation still describes:
 
 `modules/hyprglass.nix` builds the plugin with `liquid-glass/`:
 
-Windows are panes. For the shell, glass comes in two looks, both under Quick
-Settings › Appearance › Design: *Isola* (`bar-style` = `pills`, `Theme.milk`) and
-*Scenes* (`scenes`, `Theme.liquid`), which only exists in glass and is the plain
-Isola under the other surfaces.
+Windows are panes, the shell is milk (`Theme.milk`). That is the one look of Isola;
+how to add another is in "Looks" below.
 
-#### Isola: milk
+#### Milk
 
 Islands, chips and sheets are milk glass, and the type on them is clear glass:
 **it shows the wallpaper and nothing else**, no window, pane or shadow. There are
@@ -147,7 +144,7 @@ three steps and no more: island, chip, type. Nothing is painted on.
   own, type on them is misread. A third chip on a lit one is one too many.
 - What covers the screen is a sheet (`ModalSheet`): its tone is the wallpaper's hue
   with one soft glow, no window shows through. It fades as one layer. Quick settings
-  are such a sheet here (`ControlSheet`), and keep their panel on every other surface.
+  are such a sheet here (`ControlSheet`), and keep their panel in a look that was added.
 - A large draw comes in two passes: `BARE` draws what is only pane, chip or picture
   and marks it in the stencil, the full shader does the rest. Whatever keeps a pixel
   from being recognized as bare makes a sheet three times as expensive.
@@ -203,7 +200,7 @@ three steps and no more: island, chip, type. Nothing is painted on.
 
 A terminal is a pane too, and its type is clear glass (`Terminal.cpp`,
 `terminal.frag`). Which windows, says `terminals` in `surfaces.lua`: classes separated
-by commas. Every other window stays as it is, and so do all looks but Isola in glass.
+by commas. Every other window stays as it is, and so does every one under a look that was added.
 
 - The plugin takes the place of the element that draws the window: the same buffer in the
   same frame, no copy. It reads coverage and color of every pixel off the alpha, so the
@@ -256,62 +253,12 @@ SUPER + Return and the AI workspace.
 - Without the plugin, or in a look without milk, the plugin says that it does not draw. The
   terminal then paints an ordinary translucent window.
 
-#### Scenes
+#### How it is drawn
 
-The shell has no panes: its letters, digits, signs,
-threads and pictures are the glass, and room takes the place of cards and pills.
-(Designs keep their panes, see `surface_apply` in `surfaces.lua`.) **Nothing lies
-behind them, no plate and no patch of fog either**, and there are no islands: a
-click in the bar opens a scene as large as the desk (`shell/scenes/`).
-
-- **What was clicked becomes the scene.** The clock, the cover or the gear
-  leaves its place in the bar, grows on the way and lands as the main figure
-  (`liquid/Flight.qml`); closing takes it back. Everything else rises in the
-  order the light from there reaches it (`liquid/Rise.qml`), and waits for the
-  main figure to pass. From one scene to the next the desk stays out of focus.
-- **The desk steps back.** Everything behind a scene goes out of focus until only
-  its light is left, calmed towards its own mean (`liquid/Focus.qml`).
-- **The glass is the lens.** Only in it the desk is still a picture. A small
-  stroke is a single soft dome; whatever is as large as a word holds the whole
-  picture, seen smaller than it is and centered on its light.
-- **Nothing is painted on.** No highlight, window or stripe: what light lies on
-  an edge comes from the brightest place of the wallpaper and has its color. Red
-  and blue part by a breath, and only in large figures.
-- **The glass answers to its place**: bright on a dark part of the desk, dark on
-  a bright one, decided over the width of a word, never for a single letter.
-- What appears is clear glass first and takes its color then; it never fades
-  like paper. What the pointer is on comes closer, and a press sends a ring of
-  light through the glass.
-
-Before a box goes into the glass look, question the element that seems to need it.
-
-- `matter.frag` and `field.frag` draw that. What the shell paints becomes a
-  body: `field.frag` relaxes the drawing into a height field, like a drop held at
-  its outline, and `matter.frag` refracts the desktop through its surface.
-  How stout the glass around a pixel is decides how it is lit, so that a letter
-  is one body and its corners and joints are not. **The alpha a thing is drawn with says
-  what it is made of** (`Theme.qml`):
-
-  | Alpha | | |
-  |---|---|---|
-  | up to 0.06 | light: its color glows on the desk | `Theme.fog()` |
-  | 0.34 | ice, milky and matt: off, waiting, secondary | `Theme.ice()`, `textDim` |
-  | 0.5 | clear or colored glass: on, or simply there | `Theme.glass()`, `text`, `accent` |
-  | 0.6 | an object with colors of its own, that never turns dark or bright: app icons, covers, pictures | `Theme.objectA` |
-  | from 0.78 | ink, not glass. On it use `Theme.solidAccent` and the like | |
-
-  `Theme.veil()` is the ground of a card, which glass leaves out, `Theme.trace()`
-  a thin line that has to stay.
-- `shell/liquid/` has the parts that move: at rest everything is cut sharp, only
-  motion is liquid. `Morph` turns a text into the next one, `Wheel` is a list
-  without rows, `Thread` is a slider whose bead pulls a neck, `Underline` marks
-  a choice, `Vessel` fills digits up to their value.
-  `Hoop` and `Mask` are circles without corners: a `Rectangle` with a large radius
-  is a polygon, and glass shows it. `Cut` is the same optics for
-  the lock and the login screen, where no plugin reaches (`Theme.plain`). After a
-  change to a shader there: `shell/liquid/build.sh`.
 - `font.py` makes the typeface, Isola Glass (`modules/glass-font.nix`): the
   letters of JetBrains Mono, and signs of its own that are as heavy as they are.
+- `matter.frag` and `field.frag` turn whatever is painted into a body of glass, for a look
+  without any panes (`optics: "matter"`, see "Looks"). Isola itself does not use them.
 - `material.frag` is the look of the panes: body, rim, prism, light and shadow in one pass.
   Tones are pressed together by a curve that keeps hue and order, so white
   behind dark glass becomes a deep shade of the theme instead of gray. The rim
@@ -328,7 +275,7 @@ Before a box goes into the glass look, question the element that seems to need i
   equalizer used to redraw everything. `Bar.qml` now names the parts it draws in
   as its blur region, and damage, sampling and shape tracing stay inside. **What
   the bar's window draws outside the strip and the open islands does not show
-  up** under glass and blur. Windows also no longer blur again for changes in
+  up**. Windows also no longer blur again for changes in
   layers above them.
 
 Glass costs only when something is drawn, and Qt commits the whole window for every
@@ -389,90 +336,6 @@ The cards of the quick settings are `Theme.card` (sliders `Theme.cardTrack`),
 a deeper shade of the accent laid on thinly, so they carry the hue of the
 theme instead of turning gray.
 
-The shell has six designs: pills (shown as *Isola*), tiles, glyphs, village, galaxy and circus,
-and in glass *Scenes* as well
-(`bar-style.sh`, Quick Settings › Appearance › Design, `Theme.barStyle`). A design covers the bar, the
-islands and the sheets. Pills are the shell itself; every other design is experimental, says so in the settings, and is a
-folder with a `Look.qml` that `services/Looks.qml` loads:
-
-| Property | |
-|---|---|
-| `label`, `preview` | name and picture in the settings; the picture is told `on` |
-| `spaces`, `tools`, `health`, `load`, `system`, `center` | the groups of the bar, each a `Component`. A `Slot` in `Bar.qml` shows it in place of the pill; it answers to the same names (`pillRect`, `pillHome`) |
-| `spacing`, `inset`, `collapsed` | gaps in the strip, where islands start below its top, the radius an island grows from |
-| `panel` | the ground of an island or a sheet. Gets `sign` (what it shows: `calendar`, `weather` …), `open`, `sheet`, `full` (its final size) and `radius` (`Backing.qml`) |
-| `ground` | a surface of its own behind the bar, if it needs one |
-| `skin` | overrides for `Theme`: any color, `font`, `headFont` (titles), `eyebrowFont` (small labels), `islandRadius`, `corner` (the largest radius of a card), `pill`, `ground` (what lists fade into) |
-| `skin.shade`, `skin.trim` | how a surface in an island is filled, `(color, plate) => [top, bottom]`, and what is drawn on it. All cards, buttons and tracks are a `Plate.qml` |
-| `skin.tile` | how `tiles/Tile.qml` is dressed in a design of your own: `radius`, `margin`, `font`, `hue`, `dark` (stays dark in the light theme), and the components `back`, `front` (below and above the scene), `disc` (the record of the song), `box` (the parcel of the updates). They get the `tile` |
-| `skin.beam` | a component behind a group of tiles |
-| `skin.glyphic` | `true`: cards and buttons carry their icon large and cut by the edge instead of small beside the text. They pass it on as `Plate.emblem` (`emblemAt`, `emblemLit`), the trim draws it |
-| `stage` | a `stage/Scene.qml` with what the design acts out on the desk |
-| `night` | `true` keeps the shell dark in the light theme |
-| `experimental` | `false` takes away the tag *Experimental* below its name; without it every design has one, your own too |
-
-What a design leaves out stays as in the pills. Designs of your own go to
-`~/.config/isola/looks/<name>/Look.qml` and show up in the settings after a
-restart of the shell. They can use its parts: `import qs.theme`, `qs.services`,
-`qs.tiles`. An error in one is logged (`Look <name>: …`) and the pills stay.
-
-A tile is a drawing of what it stands for,
-with the value printed on it: an open parcel for updates, a fan for the GPU, a
-record in its sleeve for the song. All of them share a few parts:
-
-- `Tones.js` makes one ladder of shades out of one color, in OKLCH, so every
-  hue has the same steps of lightness (yellow bends to amber in the dark).
-  Light and dark themes have a ladder each.
-- `Tile.qml` is the window onto the drawing: light from above, a hairline rim,
-  a soft shadow, a reflection that follows the pointer. `Layer.qml` shifts
-  parts of the drawing by their depth, `Vec.qml` is one piece of it (an SVG
-  path with a gradient or a stroke), `Num.qml` the number with rolling digits.
-- Nothing moves at rest, except the record of a song that plays, the gears
-  while the system works and the parcel while it updates. The pointer wakes a
-  tile (`live`, 0 to 1).
-- Clock and weather show the real sky: `Sun.js` works out where the sun or the
-  moon stands from the date and `isola.weather`.
-- `TilePanel.qml` is the ground of an island: the material of a tile, and its
-  drawing large in the upper corner (`Tile.bare`: the scene without the frame).
-  `TileTrim.qml` puts the light on the surfaces: buttons stand out, tracks and
-  text fields are carved in.
-- An island grows out of the tile that was clicked and takes the place of the
-  whole group (`IslandPanel.anchorRect`). On a screen too narrow for all tiles
-  the song gets shorter, then the strip smaller.
-
-Glyphs set the icon large behind the value instead of small beside it.
-
-- `Glyphs.js` holds the drawings, plain geometry on a field of 60 by 60. A
-  sign that measures something is its own gauge: it is filled as far as the
-  value goes.
-- `Glyph.qml` shows one, denser at the top and gone towards the foot, where the
-  figure stands (`Figure.qml`). Under the pointer a light runs over it.
-  `Sign.qml` is a place in the bar.
-- `Veil.qml` is a surface of its own below the windows: a shade from the top
-  edge that keeps the signs legible on any picture, and one shine that glides to
-  the sign under the pointer (`services/BarLight.qml`).
-- `GlyphPanel.qml` is the ground of an island, its glyph large behind the
-  content, `GlyphTrim.qml` draws the emblems of the cards.
-- `font.py` makes Isola Grotesk: Geist with figures of one width.
-
-Village, galaxy and circus dress `tiles/Tile.qml` and bring drawings, fonts and
-panels of their own. `Mat.js` holds the materials of each. They also have a
-stage:
-
-- `modules/Stage.qml` is a window over everything that takes no input and is only
-  there while something plays. Hyprland's events say when a window opens or
-  closes and when the workspace changes; a notification, a finished update and a
-  timer of a few minutes are the other cues. Behind a fullscreen window nothing
-  plays.
-- `stage/Scene.qml` is what a design fills in: `opened(rect, app)`,
-  `closed(rect)`, `switched(way)`, `noticed()`, `passed()`, `finished()`. Each
-  plays an `Act.qml`, a drawing that is a function of its time `t` (0 to 1).
-- A window that opens is on the screen at once and can be used. The act lays
-  pieces of the wallpaper over it (`Wall.qml`) and takes them away again.
-- `qs ipc call stage finished` (or `opened 200 200 900 600` …) plays one for a
-  look. *Effects* next to the designs turns all of it off
-  (`toggle-effects.sh`, `Theme.effects`).
-
 When an island opens, its content stands still on the screen while the box
 uncovers it, and the parts rise into place one after the other within about
 0.3 s (`Cascade.qml`, `cascade: <layout>` on the `IslandPanel`). One choice out
@@ -499,6 +362,50 @@ at the lower edge (`EdgeFade.qml`).
 - Screenshot and colour-picker overlays (`selection`, `hyprpicker`) have
   no layer animation, so a fading overlay never lands in a screenshot.
 
+## Looks
+
+Isola has one look and one material. Everything else is an add-on: a folder
+`~/.config/isola/looks`, which does not exist unless somebody puts it there. What lies in
+it shows up under Quick Settings › Appearance after a restart of the shell; without it the
+page only has the colors and the screen. A look or a material that is chosen and then
+taken away falls back to Isola.
+
+```
+~/.config/isola/looks/
+  <name>/Look.qml                  a look: bar, islands and sheets      bar-style.sh <name>
+  materials/<name>/material.json   a material, for the shell            surface-set.sh <name>
+  materials/<name>/material.lua    the same for windows and hyprglass
+```
+
+They can use the parts of the shell: `import qs.theme`, `qs.services`, `qs.modules`,
+`qs.liquid`. `services/Looks.qml` loads them; an error is logged (`Look <name>: …`) and
+Isola stays. What a look leaves out stays as it is in Isola:
+
+| Property | |
+|---|---|
+| `label`, `preview` | name and picture in the settings; the picture is told `on` |
+| `spaces`, `tools`, `health`, `load`, `system`, `center` | the groups of the bar, each a `Component`. A `Slot` in `Bar.qml` shows it in place of the pill; it answers to the same names (`pillRect`, `pillHome`) |
+| `spacing`, `inset`, `collapsed` | gaps in the strip, where islands start below its top, the radius an island grows from |
+| `panel` | the ground of an island or a sheet. Gets `sign` (what it shows: `calendar`, `weather` …), `open`, `sheet`, `full` (its final size) and `radius` (`Backing.qml`) |
+| `ground` | a surface of its own behind the bar, if it needs one |
+| `skin` | overrides for `Theme`: any color, `font`, `headFont` (titles), `eyebrowFont` (small labels), `islandRadius`, `corner` (the largest radius of a card), `pill`, `ground` (what lists fade into) |
+| `skin.shade`, `skin.trim` | how a surface in an island is filled, `(color, plate) => [top, bottom]`, and what is drawn on it. All cards, buttons and tracks are a `Plate.qml` |
+| `skin.glyphic` | `true`: cards and buttons carry their icon large and cut by the edge instead of small beside the text. They pass it on as `Plate.emblem` (`emblemAt`, `emblemLit`), the trim draws it |
+| `skin.clearType` | `true`: type is cut from glass and takes its color itself. `skin.glass`, `ice`, `veil`, `trace` are then the functions that say how (`Theme.qml`) |
+| `bar` | a bar of its own in place of the strip. Registers itself for `center`, `capture` and `right` (`Bar.registerPill`); `whole: true` while it draws outside the strip |
+| `scenes` | files shown in place of an island or a sheet, by name: launcher, calendar, weather, media, notifications, capture, passwords, settings, power, monitor, system, shortcuts, speed, wallpaper, confirm, auth. Each gets the `panel` it stands for (`SceneLoader.qml`) |
+| `stage` | what the look acts out on the desk: `opened(rect, app)`, `closed(rect)`, `switched(way)`, `noticed()`, `passed()`, `finished()` (`modules/Stage.qml`, a window over everything that takes no input and is only there while something plays; *Effects* turns it off) |
+| `night` | `true` keeps the shell dark in the light theme |
+| `materials` | `["glass"]`: the only ones it can be made of, the best first. In one line, the scripts read it too |
+| `optics` | `"matter"`: the plugin turns whatever the look paints into solid glass (`matter.frag`). Without it every pill and island is a pane |
+| `experimental` | `false` takes away the tag *Experimental* below its name |
+
+`material.json`: `label`; `translucent` when something shines through; `pane`, how dense a pane
+is (0 to 1); `terminal`, the same for kitty; `framed` for an accent frame around open islands;
+`frosted` when the lock has to blur by itself. An opaque one gets the switch *Pure / Tinted*
+(`toggle-contrast.sh`). `material.lua` returns `{ glass = …, frame = … }`, see
+`config/hypr/surfaces.lua`.
+
 ## Parts and shortcuts
 
 - `Super+L` — lock screen, Quickshell's own (`shell/lock.qml`,
@@ -508,10 +415,9 @@ at the lower edge (`EdgeFade.qml`).
   wallpaper frosts like macOS). The pill is as bare as it gets - no text,
   caret or button, only dots that fade and grow in per character while
   the row re-centers in one glide; Enter submits, Caps Lock shows as a
-  glyph, a wrong password shakes it. Its material is the surface look of
-  the bar's pills (light/dark base; blur frosted, solid/flat opaque), drawn from the
-  wallpaper by the pill itself since hyprglass doesn't reach lock
-  surfaces. In glass there is no pill: a clock as large as the screen can take
+  glyph, a wrong password shakes it. hyprglass
+  does not reach lock surfaces, so it draws its glass from the wallpaper itself.
+  There is no pill: a clock as large as the screen can take
   is the lens of the wallpaper, the date and the dots are glass as well
   (`shell/liquid/Cut.qml`). Locking crossfades in over the desktop, unlocking fades out
   with a slight zoom (`misc.session_lock_xray`). Calm ease-outs, nothing
@@ -526,7 +432,7 @@ at the lower edge (`EdgeFade.qml`).
     via `$XDG_RUNTIME_DIR/qs-lock.state`.
   - Design work without locking: `qs -p ~/.config/quickshell/lock-preview.qml`
     (Enter with "wrong" fails, anything else closes; IPC target
-    `lockpreview`, `surface <look>` / `light <bool>` try the looks),
+    `lockpreview`, `light <bool>` tries the schemes),
     screenshots work there.
 - `Ctrl+Shift+Esc` / `Super+Ctrl+T` — Activity, a system monitor modal in
   three columns: the vitals (CPU, memory, GPU, disk, network, each with a
@@ -665,44 +571,19 @@ at the lower edge (`EdgeFade.qml`).
   lights up under the pointer) on the main page, a control center: CPU, memory and GPU as rings (a click opens the Activity sheet on
   that value), then Internet and Bluetooth, tiles for night
   light, caffeine, do not disturb and the theme, volume and microphone, the
-  SYSTEM row, the AI provider, the current look, and a footer with the Google
+  SYSTEM row, the AI provider, HDR, corners and CRT (or the looks that were added), and a footer with the Google
   account and the power actions. Whatever needs more room is a detail page
   that slides in over the main one while the island springs to its height
   (`qs ipc call quicksettings page net|bt|sound|look`); Escape or Backspace
   goes back. The accent only marks what is on.
   The Appearance page holds the look-and-feel settings (all persisted in
   `~/.local/state/quickshell/` and re-applied on login):
-  - **Surface** — four looks for terminals, translucent apps and the
-    shell (`surface-set.sh`, values in `config/hypr/surfaces.lua`).
-    Under glass and blur, translucent windows (kitty, GTK) sit on the
-    pure base like the shell, black in dark and white in light (`scheme_base`
-    in `lib.sh`), so a black wallpaper stays black behind them; the theme
-    color comes in through the hyprglass tint:
-    - *Glass*: liquid glass, drawn by our own optics (`liquid-glass/`,
-      see "The glass" above). Windows: a calm body that keeps the hues behind
-      it, a thick rounded rim that bends them and splits them into a spectrum,
-      one lamp from the top left, a soft shadow. It turns milky where other
-      windows stack behind. The shell is milk glass with clear type, or in
-      *Scenes* has no panes at all.
-    - *Blur*: frosted material in the spirit of Apple's: a deep, even
-      blur with the backdrop saturated (colors instead of gray mush), a
-      fine grain against banding and rainbow fringes along the
-      edges (chromatic aberration 4.5 on refraction 0.6, in an edge zone
-      of 8 % of the surface, so the bar pills only get a hairline); no
-      light - no edge glow, specular shine or lens dome. The shell uses
-      the same values as the windows (`layers.preset = "default"`).
-    - *Solid*: opaque, 4px accent frame on the active window and open
-      islands.
-    - *Flat*: opaque and frameless; inactive windows dim slightly instead.
-  - **Design** — of bar, islands and sheets: pills, tiles, glyphs, village,
-    galaxy, circus or one of your own (`bar-style.sh`). *Effects* switches what
-    the last three act out on the desk (`toggle-effects.sh`)
-  - **Contrast** — for solid and flat: pure black/white surfaces vs. the
-    wallpaper color (`toggle-contrast.sh`)
   - **Dark / light** — regenerates the matugen palette for the other
-    scheme and flips GTK, hyprglass and the shell (`toggle-theme.sh`)
+    scheme and flips GTK, hyprglass and the shell (`toggle-theme.sh`). Translucent
+    windows (kitty, GTK) sit on the pure base like the shell, black in dark and white
+    in light (`scheme_base` in `lib.sh`), so a black wallpaper stays black behind them
   - **CRT filter** — `toggle-crt.sh`: a CRT pass over the whole screen on
-    top of whatever theme and surface are picked, keeping their colors
+    top of everything, keeping its colors
     (after vdawg-git/space_dots "Golden Era"). `config/hypr/crt.frag`
     runs as Hyprland's screen shader: thresholded phosphor glow that only
     spills into dark surroundings (bright pages stay readable), scanlines,
@@ -713,7 +594,7 @@ at the lower edge (`EdgeFade.qml`).
     redraw on every refresh. With tracking 1 any change redraws the whole
     monitor, so the glow stays correct, and nothing is drawn while idle.
     `crt_apply()` in `surfaces.lua` switches shader and tracking (start,
-    reload, every surface apply). Screenshots and screen sharing never
+    reload, every `surface-set.sh`). Screenshots and screen sharing never
     show the shader pass (Hyprland blocks it for screencopy).
   - **Display scale** — GNOME-style whole-desktop scaling via the monitor
     scale (`display-scale.sh`)

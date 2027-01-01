@@ -15,7 +15,7 @@ Plate {
     readonly property bool lit: clickable && area.containsMouse
     signal clicked()
 
-    implicitWidth: Theme.liquid ? 54 : 46
+    implicitWidth: 46
     implicitHeight: 46
     radius: Theme.pill
     // (milk: a third chip on a lit one would be one too many to tell apart)
@@ -38,7 +38,7 @@ Plate {
             NumberAnimation { duration: disc.on ? 220 : 50 }
         } }
         color: Theme.blend(ink, Theme.figure, clear)
-        font { family: Theme.font; pixelSize: Theme.liquid ? 46 : Theme.milk ? 24 : 22; bold: Theme.milk }
+        font { family: Theme.font; pixelSize: Theme.milk ? 24 : 22; bold: Theme.milk }
     }
     MouseArea {
         id: area

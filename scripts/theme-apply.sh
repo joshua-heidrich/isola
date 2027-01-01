@@ -61,9 +61,9 @@ reload_terminals
 # Colors and the wallpaper.
 WALL=$(state_get wallpaper)
 [[ -n "$WALL" && -f "$WALL" ]] || WALL=screenshot
-# Password pill per mode: the scheme's pure base, translucent under
-# glass/blur (like the bar - the palette surface read gray over dark
-# wallpapers), opaque under solid/flat (pure in high contrast)
+# Password pill per mode: the scheme's pure base, translucent like
+# the bar (the palette surface read gray over dark wallpapers), opaque
+# under an opaque material (pure in high contrast)
 if surface_translucent; then
   FIELD="rgba($(scheme_base)8c)"
 elif [[ "$(state_get contrast-mode high)" == "high" ]]; then

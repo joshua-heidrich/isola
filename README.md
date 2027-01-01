@@ -66,29 +66,21 @@ Isola is opinionated. These are the choices, and the reasons for them.
   a response of 0.18 s and a damping of 0.92.
 - **The wallpaper sets the palette.** matugen derives it for the shell, GTK
   apps, kitty and the login screen.
-- **Four surfaces**: glass, blur, solid and flat, for windows and shell at once,
-  in dark and light. Glass and blur come from the
-  [hyprglass](modules/hyprglass.nix) plugin; the glass itself is drawn by
-  [optics of our own](liquid-glass) that refract by Snell's law and split light
-  into a spectrum. In glass the islands are milk glass and the type on them
-  is clear: it shows the wallpaper, whatever window lies behind. Or pick
-  *Scenes*, which has no boxes: what you click leaves the bar and becomes a
-  scene as large as the desk, and every large figure is a lens.
-- **Six designs** for bar, islands and sheets. *Isola* is the plain one; the
-  others, *Scenes* included, are experimental. *Tiles*
-  has a drawing for each value: the sun where it stands now, a record that turns
-  while music plays. *Glyphs* sets the icon large behind the number, where it
-  doubles as a gauge. *Village*, *Galaxy* and *Circus* are jokes taken seriously:
-  villagers build a new window stone by stone, drones weld it together, or it is
-  shot out of a cannon. A switch turns those acts off. A folder with a
-  [`Look.qml`](docs/desktop.md) adds another design.
+- **Milk glass.** The islands are milk glass and the type on them is clear: it
+  shows the wallpaper, whatever window lies behind. Windows are panes that refract
+  by Snell's law and split light into a spectrum. All of it is drawn by
+  [optics of our own](liquid-glass), inside the
+  [hyprglass](modules/hyprglass.nix) plugin, in dark and light, in SDR and HDR.
+- **One look.** What you can set is what matters every day: dark or light, scale,
+  HDR, rounded corners, night light. Another look or material is a folder you
+  [add yourself](docs/desktop.md#looks).
 - **Seven wallpapers**, each still or live, drawn by the programs in
   [`assets/wallpapers`](assets/wallpapers). A live one rests behind fullscreen
   windows, on battery and on the lock screen.
 - **CRT filter**: a fragment shader over the whole screen. Screenshots and
   screen sharing do not show it.
 
-![The glass surface: milk glass, clear type, and a terminal of the same glass](assets/screenshots/glass.jpg)
+![Milk glass, clear type, and a terminal of the same glass](assets/screenshots/glass.jpg)
 
 ### Updates and security
 

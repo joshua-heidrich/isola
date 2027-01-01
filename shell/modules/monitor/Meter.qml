@@ -13,7 +13,7 @@ Item {
     Plate {
         kind: "sunk"
         anchors { left: parent.left; right: parent.right; verticalCenter: parent.verticalCenter }
-        height: Theme.liquid ? 2 : parent.height
+        height: parent.height
         radius: 4
         color: Theme.milk ? Theme.chip : Theme.trace(Theme.text, 0.10)
     }

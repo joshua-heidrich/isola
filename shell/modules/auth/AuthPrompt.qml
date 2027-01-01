@@ -18,10 +18,10 @@ import Quickshell.Io
 import Quickshell.Wayland
 import Quickshell.Services.Polkit
 import "../../theme"
+import "../../services"
 import ".."
 import "../monitor"
 import "../../liquid"
-import "../../scenes"
 
 Scope {
     id: auth
@@ -138,10 +138,10 @@ Scope {
         }
     }
 
-    // ---- Own sheet: in glass a scene, otherwise a window with a box ----
+    // ---- Own sheet: a window with a box, or the scene of a look ----
     Linger { id: linger; on: auth.active && !auth.inSheet }
     LazyLoader {
-        active: linger.live && Theme.liquid
+        active: linger.live && Looks.scene("auth") !== ""
         PanelWindow {
             id: win
             anchors { top: true; bottom: true; left: true; right: true }
@@ -156,14 +156,13 @@ Scope {
                 property bool started: false
                 readonly property bool expanded: started && linger.on
                 readonly property rect originRect: Qt.rect(win.width / 2 - 20, win.height / 2 - 20, 40, 40)
-                function close() { scene.takeFocus(); }     // a stray click refuses nothing, Esc does (Beads)
+                function close() { scene.item?.takeFocus(); }     // a stray click refuses nothing, Esc does
             }
-            Focus { amount: place.expanded ? 1 : 0; Behavior on amount { NumberAnimation { duration: 260; easing.type: Easing.OutCubic } } }
-            AuthScene { id: scene; panel: place; Component.onCompleted: Qt.callLater(() => { place.started = true; takeFocus(); }) }
+            SceneLoader { id: scene; anchors.fill: parent; focus: true; name: "auth"; panel: place; onLoaded: Qt.callLater(() => { place.started = true; item.takeFocus(); }) }
         }
     }
     LazyLoader {
-        active: linger.live && !Theme.liquid
+        active: linger.live && Looks.scene("auth") === ""
 
         ModalSheet {
             open: linger.on
@@ -199,7 +198,7 @@ Scope {
                         anchors.centerIn: parent
                         text: auth.phase === "unlocking" ? "󰌿" : auth.forUpdate ? "󰏔" : "󰌾"
                         color: Theme.accent
-                        font { family: Theme.headFont; pixelSize: Theme.liquid ? 84 : 44 }
+                        font { family: Theme.headFont; pixelSize: 44 }
                     }
                 }
                 Text {

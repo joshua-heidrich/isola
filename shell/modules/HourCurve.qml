@@ -60,8 +60,8 @@ Item {
             LinearGradient {
                 id: fade
                 x1: 0; y1: strip.lineTop; x2: 0; y2: strip.floor
-                GradientStop { position: 0; color: Theme.liquid ? Theme.fog(Theme.solidAccent, 1) : Theme.trace(Theme.accent, 0.26) }
-                GradientStop { position: 1; color: Theme.liquid ? Theme.fog(Theme.solidAccent, 0) : Theme.trace(Theme.accent, 0) }
+                GradientStop { position: 0; color: Theme.trace(Theme.accent, 0.26) }
+                GradientStop { position: 1; color: Theme.trace(Theme.accent, 0) }
             }
             ShapePath {
                 strokeColor: "transparent"
@@ -80,7 +80,7 @@ Item {
             preferredRendererType: Shape.CurveRenderer
             ShapePath {
                 strokeColor: Theme.milk ? Qt.alpha(Theme.accent, 1) : Theme.accent
-                strokeWidth: Theme.liquid ? 6 : 3
+                strokeWidth: 3
                 fillColor: "transparent"
                 capStyle: ShapePath.RoundCap
                 PathSvg { path: strip.line }
@@ -128,7 +128,7 @@ Item {
                 height: 13
                 radius: 999
                 color: Theme.text
-                border.width: Theme.liquid ? 0 : 3
+                border.width: 3
                 border.color: Theme.accent
             }
             Text {

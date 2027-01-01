@@ -17,7 +17,6 @@
 // =============================================================================
 import QtQuick
 import "../theme"
-import "../liquid"
 
 Rectangle {
     id: grp
@@ -209,7 +208,6 @@ Rectangle {
             onAccent: true
             aimed: grp.onThumb
         }
-        Underline { host: thumb }
         Timer {
             id: glideEnd
             interval: Theme.springs.snappy.ms

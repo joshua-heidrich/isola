@@ -45,7 +45,6 @@ import Quickshell.Io
 import Quickshell.Wayland
 import Quickshell.Hyprland
 import "./theme"
-import "./scenes"
 import "./services"
 import "./liquid"
 import "./modules"
@@ -151,7 +150,7 @@ ShellRoot {
         // (with a second screen the sheet may stand on that one)
         coveredBySheet: Theme.milk && modalOpen && Quickshell.screens.length === 1
         onCoveredChanged: sheetState.setText(covered ? "covered\n" : "open\n")
-        sheetOpen: !Theme.liquid && modalOpen
+        sheetOpen: !Looks.current?.scenes && modalOpen
             || powerConfirm.action !== "" || (authPrompt.active && !authPrompt.inSheet)
         notifStore: notifStore
         auditor: securityAudit
@@ -238,12 +237,12 @@ ShellRoot {
     SpeedTest { id: speedTest; onDismissed: root.goBack(speedTest) }
     Shortcuts { id: shortcuts; onDismissed: root.goBack(shortcuts) }    // keyboard cheat sheet (SUPER+K)
     Monitor { id: monitor; onDismissed: root.goBack(monitor) }        // system monitor (CTRL SHIFT ESC)
-    // In glass those sheets are scenes that grow out of the bar as well
-    SheetStage { id: monitorStage; owner: monitor; bar: bar; part: monitor.vital; scene: Component { MonitorScene { panel: monitorStage } } }
-    SheetStage { id: systemStage; owner: softwareUpdate; bar: bar; part: softwareUpdate.tab === "security" ? "security" : "system"; scene: Component { SystemScene { panel: systemStage } } }
-    SheetStage { id: shortcutStage; owner: shortcuts; bar: bar; part: "shortcuts"; scene: Component { ShortcutScene { panel: shortcutStage } } }
-    SheetStage { id: speedStage; owner: speedTest; bar: bar; part: "net"; scene: Component { SpeedScene { panel: speedStage } } }
-    SheetStage { id: wallpaperStage; owner: wallpaperPicker; bar: bar; scene: Component { WallpaperScene { panel: wallpaperStage } } }
+    // The same sheets, for a look that has scenes for them
+    SheetStage { id: monitorStage; owner: monitor; bar: bar; part: monitor.vital; scene: "monitor" }
+    SheetStage { id: systemStage; owner: softwareUpdate; bar: bar; part: softwareUpdate.tab === "security" ? "security" : "system"; scene: "system" }
+    SheetStage { id: shortcutStage; owner: shortcuts; bar: bar; part: "shortcuts"; scene: "shortcuts" }
+    SheetStage { id: speedStage; owner: speedTest; bar: bar; part: "net"; scene: "speed" }
+    SheetStage { id: wallpaperStage; owner: wallpaperPicker; bar: bar; scene: "wallpaper" }
     SecurityAudit { id: securityAudit }   // audits and how vulnerabilities get fixed
     SoftwareUpdate {               // System sheet: updates + security (health pill, quick settings)
         id: softwareUpdate
@@ -340,7 +339,7 @@ ShellRoot {
     IpcHandler {
         target: "shortcuts"
         function toggle(): void { root.modalToggle(shortcuts); }
-        function scene(): bool { return shortcutStage.expanded; }          // debug: is it open as a scene (glass)
+        function scene(): bool { return shortcutStage.expanded; }          // debug: is it open as the scene of a look
     }
     IpcHandler {
         target: "activity"

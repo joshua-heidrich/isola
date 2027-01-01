@@ -21,7 +21,6 @@ import QtQuick.Layouts
 import Quickshell
 import "../theme"
 import "../liquid"
-import "../scenes"
 import "../services"
 import "./quicksettings"
 
@@ -29,8 +28,8 @@ IslandPanel {
     id: qsPanel
     sign: page === "net" || page === "bt" ? page : "settings"
 
-    scene: Component { SettingsScene { panel: qsPanel } }
-    // For the glass scene, which draws the same state itself
+    scene: "settings"
+    // For a look that draws the same state itself (Looks.scene)
     readonly property alias links: linkState
     readonly property alias sound: soundState
     readonly property alias look: lookPage
@@ -54,7 +53,7 @@ IslandPanel {
         : page === "sound" ? soundPage : page === "look" ? lookPage : mainPage
     function togglePage(name) { page = page === name ? "" : name; }
 
-    panelWidth: Theme.liquid ? 660 : 600
+    panelWidth: 600
     // Never taller than the space above the screen edge; the page scrolls
     // when it outgrows that
     panelHeight: Math.min((host ? host.height : 1600) - 120, pageItem.fullHeight)
@@ -241,16 +240,16 @@ IslandPanel {
 
                 // The colors the wallpaper gave the theme
                 Row {
-                    spacing: Theme.liquid ? 8 : -9
+                    spacing: -9
                     Repeater {
-                        model: Theme.liquid ? [Theme.accent, Theme.text, Theme.textDim] : [Theme.accent, Theme.textDim, Theme.surfaceAlt]
+                        model: [Theme.accent, Theme.textDim, Theme.surfaceAlt]
                         Rectangle {
                             required property color modelData
-                            width: Theme.liquid ? 20 : 26
+                            width: 26
                             height: width
                             radius: Theme.pill
                             color: modelData
-                            border.width: Theme.liquid ? 0 : 2
+                            border.width: 2
                             border.color: Theme.themeBg
                         }
                     }

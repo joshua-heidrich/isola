@@ -1,14 +1,13 @@
 #!/usr/bin/env bash
-# Surface look for windows and the shell (Quick Settings > Appearance):
-#   surface-set.sh glass|blur|solid|flat   switch
-#   surface-set.sh apply                   re-apply the saved mode (login,
-#                                          contrast toggle, after a reload)
+# What windows and the shell are made of: glass. Materials that were added
+# (docs/desktop.md, "Looks") can take its place.
+#   surface-set.sh glass|<name>   switch
+#   surface-set.sh apply          re-apply the saved one (login, contrast
+#                                 toggle, after a reload)
 # State: ~/.local/state/quickshell/surface-mode (Theme.qml watches it).
-#   glass  clear liquid glass, kitty background_opacity 0.16 on pure base
-#          (milk: 0.30, the plugin draws the terminals listed in surfaces.lua)
-#   blur   frosted glass, kitty background_opacity 0.55 on pure base
-#   solid  opaque, 4px accent frame on active windows and open islands
-#   flat   opaque, frameless
+#   glass   milk: kitty background_opacity 0.30, the plugin draws the terminals
+#           listed in surfaces.lua. Under a look with panes of its own: 0.16
+#   <name>  what "terminal" in its material.json says, 1 when it says nothing
 # The Hyprland side (hyprglass values, border, dimming) lives in
 # config/hypr/surfaces.lua; kitty picks its opacity up live via SIGUSR1
 # (dynamic_background_opacity).
@@ -21,17 +20,15 @@ mkdir -p "$(dirname "$MODE_CONF")"
 
 arg=${1:-apply}
 case "$arg" in
-  apply) mode=$(state_get surface-mode blur) ;;
-  glass|blur|solid|flat) mode=$arg ;;
-  *) echo "usage: surface-set.sh glass|blur|solid|flat|apply" >&2; exit 2 ;;
+  apply) mode=$(surface_now) ;;
+  *) mode=$arg
+     [ "$mode" = glass ] || [ -e "$LOOKS/materials/$mode/material.json" ] || { echo "usage: surface-set.sh glass|<an added material>|apply" >&2; exit 2; } ;;
 esac
-case "$mode" in glass|blur|solid|flat) ;; *) mode=blur ;; esac
 state_set surface-mode "$mode"
 if [ "$arg" != apply ] && [ -z "${SURFACE_FOLLOWS:-}" ]; then
-  # Chosen by hand: nothing to go back to. Scenes only exist in glass, on anything else they are the
-  # plain shell (bar-style.sh)
+  # Chosen by hand: nothing to go back to. A look that cannot be made of it gives way to Isola's own
   state_set surface-before ""
-  [ "$mode" != glass ] && [ "$(state_get bar-style pills)" = scenes ] && state_set bar-style pills
+  [[ " $(look_materials "$(look_now)") " == *" $mode "* ]] || state_set bar-style pills
 fi
 
 hl_eval "dofile('$SURFACES') surface_apply('$mode')"
@@ -70,11 +67,10 @@ case "$mode" in
     # (scheme_base, lib.sh): black stays black behind the terminal
     printf 'background_opacity 0.16\nbackground #%s\n' "$(scheme_base)" > "$MODE_CONF"
   fi ;;
-  blur)
-    printf 'background_opacity 0.55\nbackground #%s\n' "$(scheme_base)" > "$MODE_CONF"
-    ;;
   *)
-    if [ "$(state_get contrast-mode high)" = "normal" ]; then
+    if surface_translucent; then
+      printf 'background_opacity %s\nbackground #%s\n' "$(material_says "$mode" terminal)" "$(scheme_base)" > "$MODE_CONF"
+    elif [ "$(state_get contrast-mode high)" = "normal" ]; then
       # Normal contrast: the wallpaper theme bg from kitty-colors.conf stays
       printf 'background_opacity 1.0\n' > "$MODE_CONF"
     else

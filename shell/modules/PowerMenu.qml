@@ -7,12 +7,10 @@ import QtQuick
 import QtQuick.Layouts
 import Quickshell
 import "../theme"
-import "../scenes"
 
 IslandPanel {
     id: menu
     sign: "power"
-    scene: Component { PowerScene { panel: menu } }
 
     panelWidth: 640
     panelHeight: 176
@@ -114,7 +112,7 @@ IslandPanel {
                                 ? (btn.danger ? Theme.dangerFg : Theme.accentFg)
                                 : Theme.idle
                             Behavior on color { ColorAnimation { duration: Theme.animBase; easing.type: Easing.OutCubic } }
-                            font.pixelSize: Theme.liquid ? 58 : 28
+                            font.pixelSize: 28
                             font.family: Theme.font
                         }
 

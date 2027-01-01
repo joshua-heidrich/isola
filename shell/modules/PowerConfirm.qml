@@ -10,8 +10,8 @@ import QtQuick.Layouts
 import Quickshell
 import Quickshell.Wayland
 import "../theme"
+import "../services"
 import "../liquid"
-import "../scenes"
 
 Scope {
     id: pc
@@ -56,11 +56,11 @@ Scope {
             exclusionMode: ExclusionMode.Ignore
             WlrLayershell.namespace: Theme.clearType ? "glass-sheet" : "power-confirm"
             WlrLayershell.layer: WlrLayer.Overlay
-            WlrLayershell.keyboardFocus: linger.on || Theme.liquid ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
+            WlrLayershell.keyboardFocus: linger.on || Looks.scene("confirm") ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
 
             Arrival { id: way; z: 1; Component.onCompleted: open = Qt.binding(() => linger.on) }
 
-            // Glass: a scene, the sign grows out of the middle of the desk
+            // The scene of a look, if it has one: it grows out of the middle of the desk
             QtObject {
                 id: place
                 readonly property var owner: pc
@@ -69,26 +69,23 @@ Scope {
                 readonly property rect originRect: Qt.rect(win.width / 2 - 20, win.height / 2 - 20, 40, 40)
                 function close() { pc.cancel(); }
             }
-            Loader {
+            SceneLoader {
+                id: staged
                 anchors.fill: parent
                 focus: true
-                active: Theme.liquid
-                sourceComponent: Item {
-                    Focus { amount: place.expanded ? 1 : 0; Behavior on amount { NumberAnimation { duration: 260; easing.type: Easing.OutCubic } } }
-                    ConfirmScene { panel: place }
-                    Component.onCompleted: Qt.callLater(() => place.started = true)
-                }
+                name: "confirm"; panel: place
+                onLoaded: Qt.callLater(() => place.started = true)
             }
 
             Item {
                 id: face
                 anchors.fill: parent
-                visible: !Theme.liquid
-                focus: !Theme.liquid
+                visible: staged.url === ""
+                focus: visible
                 opacity: Theme.milk ? 1 : 0
                 Component.onCompleted: {
                     opacity = 1;
-                    if (!Theme.liquid) forceActiveFocus();
+                    if (visible) forceActiveFocus();
                 }
                 Behavior on opacity { NumberAnimation { duration: Theme.animSheet; easing.type: Easing.OutCubic } }
 
@@ -98,10 +95,6 @@ Scope {
                     ev.accepted = true;
                 }
 
-                Focus {
-                    Component.onCompleted: amount = 1
-                    Behavior on amount { NumberAnimation { duration: Theme.animSheet; easing.type: Easing.OutCubic } }
-                }
                 // Dark scrim; clicking it means "not confirmed"
                 Rectangle {
                     anchors.fill: parent
@@ -203,7 +196,7 @@ Scope {
                                 anchors.centerIn: parent
                                 text: pc.current.icon
                                 color: pc.current.danger ? Theme.dangerFg : Theme.accentFg
-                                font { family: Theme.headFont; pixelSize: Theme.liquid ? 150 : 72; weight: Theme.liquid ? Font.Bold : Font.Normal }
+                                font { family: Theme.headFont; pixelSize: 72; weight: Font.Normal }
                             }
                             MouseArea {
                                 id: confirmArea

@@ -70,7 +70,7 @@ Plate {
                 preferredRendererType: Shape.CurveRenderer
                 ShapePath {   // track
                     strokeColor: Theme.trace(Theme.text, 0.10)
-                    strokeWidth: Theme.liquid ? 2 : dial.line
+                    strokeWidth: dial.line
                     fillColor: "transparent"
                     capStyle: ShapePath.RoundCap
                     PathAngleArc { centerX: dial.width / 2; centerY: dial.height / 2; radiusX: dial.r; radiusY: dial.r; startAngle: 135; sweepAngle: 270 }

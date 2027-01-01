@@ -1,6 +1,6 @@
-// Detail page: how everything looks. First what the shell is (its look, services/Looks.qml),
-// then only what that look leaves open: its material, its colors; last the screen itself: scale
-// (whole desktop, like GNOME's setting), HDR, rounded corners, the CRT filter. State comes from
+// Detail page: how everything looks. Its colors, then the screen: scale (whole desktop, like
+// GNOME's setting), HDR, rounded corners, the CRT filter, night light. Above that, only when some
+// were added (services/Looks.qml): the look of the shell and its material. State comes from
 // the watched state files; the scripts set it.
 // HDR and scale end up in the one monitor rule (monitor_apply in lib.sh).
 import QtQuick
@@ -25,12 +25,12 @@ QsPage {
     // What the pointer is on, for the big preview
     property string peekKind: ""
     property string peekMaterial: ""
-    function materialName(m, look) {
-        return ({ glass: (look ?? Looks.name) === "pills" ? "Milk glass" : "Clear glass", blur: "Frosted", solid: "Solid", flat: "Flat" })[m];
-    }
-    // For the card that leads here: "Milk glass · Dark · 125 %"
+    // (one that cannot be loaded is none)
+    readonly property var looks: held && Looks.names.length > 1 ? Looks.names.filter(n => Looks.label(n) !== "") : []
+    readonly property bool choice: looks.length > 1
+    // For the card that leads here: "Dark · 125 %"
     readonly property string summary: [
-        Theme.liquid ? "Glass" : materialName(Theme.surfaceMode),     // (Scenes: there is only one, and little room)
+        Looks.drawn ? lookName : "",
         Theme.lightScheme ? "Light" : "Dark",
         scales.find(s => s.key === displayScale)?.label ?? ""
     ].filter(s => s !== "").join("  ·  ")
@@ -82,16 +82,16 @@ QsPage {
     component Four: GridLayout { Layout.fillWidth: true; columns: 4; columnSpacing: 12; rowSpacing: 14; uniformCellWidths: true }
 
     // ---- What the shell is ----
-    Group { text: "LOOK" }
+    Group { visible: page.choice; text: "LOOK" }
     Four {
+        visible: page.choice
         Repeater {
-            model: page.held ? Looks.names : []
+            model: page.choice ? page.looks : []
             LookTile {
                 required property string modelData
                 kind: modelData
                 wall: page.wall
                 look: Looks.load(modelData)
-                visible: label !== ""
                 label: Looks.label(modelData)
                 noted: true; note: Looks.experimental(modelData) ? "Experimental" : ""
                 on: Looks.on(modelData)
@@ -101,15 +101,17 @@ QsPage {
         }
         // (the last row keeps the width of the others)
         Repeater {
-            model: page.held ? (4 - Looks.names.filter(n => Looks.label(n) !== "").length % 4) % 4 : 0
+            model: (4 - page.looks.length % 4) % 4
             Item { Layout.fillWidth: true; Layout.preferredWidth: 1 }
         }
     }
 
     // ---- What it is made of ----
-    // (what does not apply is not there, but its room is: nothing below it moves)
-    Group { opacity: page.materials.length > 1 ? 1 : 0; text: "MATERIAL" }
+    // (what does not apply to one look is not there, but its room is: nothing below it moves)
+    readonly property bool made: Object.keys(Looks.ownMaterials).length > 0
+    Group { visible: page.made; opacity: page.materials.length > 1 ? 1 : 0; text: "MATERIAL" }
     Four {
+        visible: page.made
         Layout.preferredHeight: 116
         Repeater {
             model: page.materials.length > 1 ? page.materials : []
@@ -118,7 +120,7 @@ QsPage {
                 kind: modelData
                 wall: page.wall
                 milky: Looks.name === "pills"
-                label: page.materialName(modelData)
+                label: Looks.materialName(modelData, Looks.name)
                 on: Theme.surfaceMode === modelData
                 onHoveredChanged: page.peekMaterial = hovered ? modelData : page.peekMaterial === modelData ? "" : page.peekMaterial
                 onClicked: page.pickSurface(modelData)

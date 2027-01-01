@@ -184,11 +184,9 @@ if hl.plugin.hyprglass then
 end
 
 ---------------------------------------------------------------- surface ----
--- Surface look: glass | blur | solid | flat (Quick Settings > Appearance,
--- surface-set.sh) - hyprglass values, window frame and dimming per mode,
--- defined in surfaces.lua, plus the
--- shell presets it registers. Applied from the saved state on start and
--- on every reload; pcall keeps a missing link from breaking the config.
+-- Glass: the values of hyprglass, the window frame and the shell presets, in
+-- surfaces.lua. Applied on start and on every reload; pcall keeps a missing
+-- link from breaking the config.
 if pcall(dofile, os.getenv("HOME") .. "/.config/hypr/surfaces.lua") then
   if hl.plugin.hyprglass then surface_presets(hl.plugin.hyprglass) end
   surface_apply(surface_saved())

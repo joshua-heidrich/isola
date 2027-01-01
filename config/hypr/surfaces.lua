@@ -1,22 +1,19 @@
--- Surface looks (Quick Settings > Appearance > Surface):
---   glass  liquid glass, drawn by our own optics (../../liquid-glass). Windows
---          are calm, tinted panes with a thick rounded rim that bends what is
---          behind it and splits it into a spectrum. The shell has no panes at
---          all: its letters, digits and signs are the glass
---   blur   frosted material: deep saturated blur with a fine grain and
---          rainbow fringes along the edges, no light (glow, shine, dome)
---   solid  opaque, accent frame on the active window and open islands
---   flat   opaque and frameless; inactive windows dim a touch instead
+-- What windows and the shell are made of: liquid glass, drawn by our own optics
+-- (../../liquid-glass). Windows are calm, tinted panes with a thick rounded rim that
+-- bends what is behind it and splits it into a spectrum; the shell is milk glass, and
+-- its type a window to the wallpaper.
 --
--- Linked to ~/.config/hypr/surfaces.lua. hyprland.lua applies
--- the saved mode on start and on every config reload; surface-set.sh loads
--- this file through `hyprctl eval` to switch live, so edits here apply
--- without a rebuild.
+-- Linked to ~/.config/hypr/surfaces.lua. hyprland.lua applies it on start and on every
+-- config reload; surface-set.sh loads this file through `hyprctl eval`, so edits here
+-- apply without a rebuild.
+--
+-- Another material can be added (docs/desktop.md, "Looks"):
+-- ~/.config/isola/looks/materials/<name>/material.lua returns { glass = the values of
+-- hyprglass, nil turns it off; frame = like `frame` below }.
 --
 -- Only global hyprglass values on purpose: the plugin commits presets and
 -- layer rules on a config reload only, so they cannot switch at runtime.
--- Both glass looks set the same full key set, so nothing of the other one
--- lingers after a switch, and the tint follows the look (tints below).
+-- A material has to set every key that OWN has, or something of it lingers.
 --
 -- The CRT filter (Appearance > Filter > CRT) rides along here, because this
 -- file is applied on start, on every reload and after every theme change:
@@ -31,45 +28,14 @@ local DYES = os.getenv("HOME") .. "/.local/state/theme/terminal-dyes"
 local CRT_STATE = os.getenv("HOME") .. "/.local/state/quickshell/crt-filter"
 local CRT_SHADER = os.getenv("HOME") .. "/.config/hypr/crt.frag"
 
-local GLASS = {
-  blur = {
-    -- drawn_region: the shell's layer covers the whole screen, but only the
-    -- parts it draws in (Bar.qml) are ever redrawn. liquid: our own optics
-    enabled = true, liquid = false, drawn_region = true, terminals = "",
-    -- Frosted material in the spirit of Apple's: a deep, even blur, the
-    -- backdrop saturated so it reads as color instead of gray, a fine
-    -- grain that keeps the blur gradients from banding, and rainbow
-    -- fringes along the edges. No light: no edge glow or specular shine,
-    -- no lens dome.
-    blur_strength = 3.0, blur_iterations = 5, noise_strength = 0.05,
-    -- The fringes: chromatic aberration splits the refraction offset into
-    -- red and blue, so it needs refraction to work on. Under a 36 px blur
-    -- small offsets wash out: 4.0 on 0.4 barely showed, 6.0 on 1.2 was
-    -- too much, 5.0 on 0.8 still a bit strong (edge colorfulness measured
-    -- on the desktop: 16 without, 17 / 21 / 25 for the three); 4.5 on 0.6
-    -- sits between the lower two. A fractional edge zone scales with
-    -- the surface: ~130 px on a big window, a hairline on the 44 px bar
-    -- pills, which stay clean (a pixel-wide zone would make them mush)
-    refraction_strength = 0.6, refraction_flow = 0.0, refraction_spread = 1.0,
-    lens_distortion = 0.0, chromatic_aberration = 4.5,
-    edge_thickness = 0.08, edge_thickness_px = 0.0, edge_height = 0.0, fresnel_reflection = 0.0,
-    specular_strength = 0.0, specular_angle = 0.0,
-    fresnel_strength = 0.0, fresnel_tint = 0.0,
-    bevel_strength = 0.0, focus_light = 0.0, frost = 0.0,
-    -- Vibrant but calm: saturation lifts the colors behind the pane,
-    -- vibrancy_darkness keeps that boost out of the blacks (no gray
-    -- haze), adaptive_dim holds bright wallpapers down under text
-    dark  = { brightness = 1.0, contrast = 1.0, saturation = 1.4, vibrancy = 0.2, vibrancy_darkness = 0.6, adaptive_dim = 0.25, adaptive_boost = 0.0 },
-    light = { brightness = 1.03, contrast = 1.0, saturation = 1.3, vibrancy = 0.15, vibrancy_darkness = 0.0, adaptive_dim = 0.0, adaptive_boost = 0.15 },
-    -- The shell takes the same material as the windows ("default" = the
-    -- global values above, no preset); glass cut to the drawn shapes
-    layers = { enabled = true, mask_mode = "alpha", preset = "default" },
-  },
+local LOOKS = os.getenv("HOME") .. "/.config/isola/looks"
+
+local OWN = {
   glass = {
     -- milk: islands and chips of milk glass, type a window to the wallpaper
-    -- (liquid-glass/milk.frag), the look "pills". matter: no panes at all, every
-    -- letter and sign is a piece of glass (matter.frag), the look "scenes".
-    -- Off for the designs, which have panes of their own (surface_apply)
+    -- (liquid-glass/milk.frag). matter: no panes at all, every letter and sign is a
+    -- piece of glass (matter.frag), for a look that asks for it. Both are off for
+    -- one with panes of its own (surface_apply)
     enabled = true, liquid = true, milk = true, matter = false, drawn_region = true,
     -- Terminals in milk as well, by window class, separated by commas: their type is clear
     -- glass (liquid-glass/terminal.frag). They need a ground that lets something through
@@ -91,7 +57,7 @@ local GLASS = {
     bevel_strength = 0.9, bevel_size = 1.2, bevel_angle = 315.0,
     bevel_color = 0xffffff00, bevel_tint = 0.0,
     specular_strength = 0.22, specular_angle = 0.0, fresnel_strength = 0.35, fresnel_tint = 0.0,
-    -- The shadow under pills and islands (windows: FRAME below)
+    -- The shadow under pills and islands (windows: `frame` below)
     bevel_shadow = 0.38,
     -- Focus without a frame: more light along the active window's edge
     focus_light = 0.45,
@@ -103,45 +69,54 @@ local GLASS = {
     light = { brightness = 0.92, contrast = 1.0, saturation = 1.35, vibrancy = 0.28, vibrancy_darkness = 0.0, adaptive_dim = 0.62, adaptive_boost = 0.0 },
     layers = { enabled = true, mask_mode = "alpha", preset = "shell_glass" },
   },
+  -- The window frame. Its color comes from theme-apply.sh
+  frame = {
+    border = 0, inactive_opacity = 0.9, dim = false,
+    -- Wide and soft, falling down: the pane floats. Anything tight
+    -- or dark reads as a border around the window
+    shadow = { range = 44, render_power = 3, offset = { 0, 12 }, color = "rgba(00000066)", color_inactive = "rgba(00000033)" },
+  },
 }
 
 -- Shell presets (quickshell bar + islands, the qs-bar layer). A preset
 -- value beats every global one, so each holds only what the shell does
--- differently from the windows; the rest follows the look above (blur
--- needs none: its shell uses the windows' values). Presets
+-- differently from the windows; the rest follows the values above. Presets
 -- commit on a config reload only, so hyprland.lua registers them while
--- loading, and the looks pick one live through layers.preset (the qs-bar
+-- loading, and a material picks one live through layers.preset (the qs-bar
 -- layer rule must not name a preset, it would win).
 function surface_presets(hg)
   -- Glass pills: a rim scaled to their 44px height, so most of a pill is lens
   hg.preset("shell_glass", { edge_thickness_px = 17.0, edge_height = 34.0 })
 end
 
--- Window frame per mode. border_size 4 matches the island frame
--- (IslandPanel); the accent color itself comes from theme-apply.sh.
-local FRAME = {
-  glass = { border = 0, inactive_opacity = 0.9, dim = false,
-            -- Wide and soft, falling down: the pane floats. Anything tight
-            -- or dark reads as a border around the window
-            shadow = { range = 44, render_power = 3, offset = { 0, 12 }, color = "rgba(00000066)", color_inactive = "rgba(00000033)" } },
-  blur  = { border = 0, inactive_opacity = 0.9, dim = false },
-  solid = { border = 4, inactive_opacity = 1.0, dim = false },
-  flat  = { border = 0, inactive_opacity = 1.0, dim = true },
-}
-
 -- First word of a state file, nil when it is missing
 local function state_word(path)
   local f = io.open(path, "r")
   if not f then return nil end
-  local word = (f:read("*l") or ""):match("^%s*(%a+)")
+  local word = (f:read("*l") or ""):match("^%s*([%w-]+)")
   f:close()
   return word
 end
 
--- The saved mode (surface-set.sh writes it), blur when unset or unknown
+-- What an added material is like; nil when there is none of that name
+local function added(mode)
+  local ok, material = pcall(dofile, LOOKS .. "/materials/" .. mode .. "/material.lua")
+  return ok and type(material) == "table" and material.frame and material or nil
+end
+
+-- The saved mode (surface-set.sh writes it), glass when unset or not there
 function surface_saved()
   local mode = state_word(STATE)
-  return FRAME[mode] and mode or "blur"
+  return mode and added(mode) and mode or "glass"
+end
+
+-- The look that was added and is in use, as the text of its Look.qml; nil for Isola's own
+local function look_added()
+  local f = io.open(LOOKS .. "/" .. (state_word(DESIGN) or "pills") .. "/Look.qml", "r")
+  if not f then return nil end
+  local text = f:read("*a") or ""
+  f:close()
+  return text
 end
 
 -- CRT filter on or off (toggle-crt.sh writes the state). Its glow reaches
@@ -155,8 +130,8 @@ function crt_apply()
   })
 end
 
--- Tints for dark and light glass from the wallpaper's palette. Frosted blur
--- takes a veil of the background. Liquid glass is dyed through with a deep
+-- Tints for dark and light glass from the wallpaper's palette. An added
+-- material takes a veil of the background. Liquid glass is dyed through with a deep
 -- (light: a pale) shade of the accent: white behind it turns into the
 -- theme's hue; with a near-black tint it would turn gray
 local function tints(mode)
@@ -198,16 +173,18 @@ local function known(look)
 end
 
 function surface_apply(mode)
-  if not FRAME[mode] then mode = "blur" end
+  local other = mode ~= "glass" and added(mode) or nil
+  if not other then mode = "glass" end
   local hg = hl.plugin and hl.plugin.hyprglass
   if hg then
-    local look = GLASS[mode]
+    local look = (other or OWN).glass
     -- A blur behind milk need not keep up with a video in full
     if look then look.layers.live_resample_fps = 30 end
-    if look and look.liquid then
-      local design = state_word(DESIGN) or "pills"
-      look.milk, look.matter = design == "pills", design == "scenes"
-      -- Contour: every pill and island of a design is a pane of its own
+    if not other then
+      -- Isola is milk. A look has panes of its own, or none: property string optics: "matter"
+      local design = look_added()
+      look.milk, look.matter = not design, design ~= nil and design:find('optics: "matter"', 1, true) ~= nil
+      -- Contour: every pill and island of a look is a pane of its own
       -- (alpha would make the whole bar layer one)
       look.layers.mask_mode = (look.milk or look.matter) and "alpha" or "contour"
       if look.milk then look.layers.live_resample_fps = 15 end
@@ -220,13 +197,13 @@ function surface_apply(mode)
     local dark, light = tints(mode)
     if dark then hg.config({ dark = { tint_color = dark }, light = { tint_color = light } }) end
   end
-  local frame = FRAME[mode]
+  local frame = (other or OWN).frame
   hl.config({
     general = { border_size = frame.border },
     decoration = {
       inactive_opacity = frame.inactive_opacity, dim_inactive = frame.dim, dim_strength = 0.12,
       -- hyprglass forces shadows on for its window glass and nothing turns
-      -- them off again: keep them invisible in every look but glass, or
+      -- them off again: keep them invisible where a material has none, or
       -- Hyprland's default 4px dark shadow reads as a border
       shadow = frame.shadow or { range = 0, offset = { 0, 0 }, color = "rgba(00000000)", color_inactive = "rgba(00000000)" },
     },

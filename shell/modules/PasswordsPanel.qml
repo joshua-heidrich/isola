@@ -14,13 +14,12 @@ import QtQuick.Layouts
 import Quickshell
 import Quickshell.Io
 import "../theme"
-import "../scenes"
+import "../services"
 
 IslandPanel {
     id: vault
     readonly property alias results: filtered
     sign: "passwords"
-    scene: Component { PasswordScene { panel: vault } }
 
     readonly property int rowH: 60
     readonly property int maxRows: 7
@@ -42,7 +41,7 @@ IslandPanel {
     property real drain: 0            // 1 -> 0 while the clipboard holds the password
     property int clearAfter: 30
 
-    property Item stageList: null        // the one of the glass scene
+    property Item stageList: null        // the one of a scene (Looks.scene)
     readonly property var current: (stageList ?? list).currentItem?.modelData ?? null
     readonly property int rows: Math.min(maxRows, Math.max(1, filtered.values.length))
 

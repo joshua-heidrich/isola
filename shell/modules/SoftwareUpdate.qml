@@ -456,7 +456,7 @@ Scope {
 
     Linger { id: linger; on: upd.shown }
     LazyLoader {
-        active: linger.live && !Theme.liquid     // glass: scenes/SystemScene.qml
+        active: linger.live && Looks.scene("system") === ""
 
         ModalSheet {
             id: win
