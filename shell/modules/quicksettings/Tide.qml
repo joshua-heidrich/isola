@@ -13,8 +13,10 @@ Shape {
     property color color: Theme.fill
 
     readonly property real r: height / 2
-    readonly property real heel: Math.min(r, front / 2)
-    readonly property real nose: Math.max(0.01, Math.min(front - heel, r))
+    // When the two round ends overlap, join their arcs where the circles
+    // intersect. Both keep the track's radius all the way down to zero.
+    readonly property real cap: Math.max(0, Math.min(r, front / 2))
+    readonly property real inset: r - Math.sqrt(cap * (2 * r - cap))
 
     visible: front > 0.5
     preferredRendererType: Shape.CurveRenderer
@@ -22,10 +24,10 @@ Shape {
         strokeColor: "transparent"
         strokeWidth: -1
         fillColor: tide.color
-        startX: tide.heel; startY: 0
-        PathLine { x: tide.front - tide.nose; y: 0 }
-        PathArc { x: tide.front - tide.nose; y: tide.height; radiusX: tide.nose; radiusY: tide.r }
-        PathLine { x: tide.heel; y: tide.height }
-        PathArc { x: tide.heel; y: 0; radiusX: Math.max(0.01, tide.heel); radiusY: tide.r }
+        startX: tide.cap; startY: tide.inset
+        PathLine { x: tide.front - tide.cap; y: tide.inset }
+        PathArc { x: tide.front - tide.cap; y: tide.height - tide.inset; radiusX: tide.r; radiusY: tide.r }
+        PathLine { x: tide.cap; y: tide.height - tide.inset }
+        PathArc { x: tide.cap; y: tide.inset; radiusX: tide.r; radiusY: tide.r }
     }
 }
