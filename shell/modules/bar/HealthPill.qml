@@ -50,6 +50,7 @@ GroupPill {
             0.35 + 0.3 * Math.min(1, pending / 200),
             days < 7 ? 0.35 + 0.3 * Math.max(0, days) / 7 : 0.65 + 0.35 * (days - 7) / 23)
         busy: health.updater?.working ?? false
+        building: !!health.updater?.fillMoving && (health.updater.phase === "fixing" || health.updater.job?.kind === "build")
         filled: work.visible
         waiting: health.updater?.waiting ?? false
         activityIcon: health.updater?.activity[0] ?? ""

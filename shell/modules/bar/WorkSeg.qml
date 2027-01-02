@@ -31,6 +31,7 @@ Rectangle {
     property color tailFg: Theme.text
     property color fg: Theme.text
     property bool busy: false
+    property bool building: false
     property bool waiting: false
     property bool filled: false       // the progress lies behind it, or still fades there
     // What the first icon turns into under the pointer; "" = not clickable now
@@ -96,7 +97,7 @@ Rectangle {
             implicitWidth: seg.busy ? actRow.implicitWidth : 0
             implicitHeight: actRow.implicitHeight
             width: implicitWidth
-            clip: true
+            clip: width < actRow.implicitWidth - 0.5
             opacity: seg.busy ? 1 : 0
             visible: width > 0.5
             Behavior on implicitWidth { NumberAnimation { duration: Theme.animSheet; easing.type: Easing.OutCubic } }
@@ -111,6 +112,23 @@ Rectangle {
                     text: act.icon
                     color: Theme.accent
                     font { family: Theme.font; pixelSize: Theme.fontSize + 1 }
+                    // Swing about the grip. Only the live build glyph moves,
+                    // never a pending fix or the adjacent package name.
+                    transform: Rotation {
+                        id: hammer
+                        origin.x: actGlyph.width * 0.45
+                        origin.y: actGlyph.height * 0.78
+                        SequentialAnimation on angle {
+                            running: seg.building && seg.busy && !seg.waiting && actGlyph.visible && Theme.glide
+                            loops: Animation.Infinite
+                            onStopped: hammer.angle = 0
+                            NumberAnimation { to: 24; duration: 310; easing.type: Easing.InOutSine }
+                            NumberAnimation { to: -32; duration: 140; easing.type: Easing.InQuad }
+                            NumberAnimation { to: -12; duration: 110; easing.type: Easing.OutQuad }
+                            NumberAnimation { to: 0; duration: 180; easing.type: Easing.InOutSine }
+                            PauseAnimation { duration: 410 }
+                        }
+                    }
                     SequentialAnimation on opacity {
                         running: seg.waiting
                         loops: Animation.Infinite
