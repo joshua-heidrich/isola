@@ -1,6 +1,6 @@
 // =============================================================================
-// System pill, the way into the quick settings: the link (ethernet / wifi /
-// offline) opens them on the internet page, Bluetooth (while powered) on its
+// System pill: the speaker opens the sound island. The link (ethernet / wifi /
+// offline) opens quick settings on the internet page, Bluetooth (while powered) on its
 // page, both green when all is well; the gear opens the main page. The gear is
 // a large, muted watermark behind the right end, clipped by the capsule itself
 // (GroupPill.backdrop, so it reaches the pill's edge). Under the pointer its
@@ -18,6 +18,8 @@ GroupPill {
     id: sys
 
     signal clicked(string page)       // net | bt | "" for the main page
+    signal soundRequested()
+    required property var devices
     easeWidth: false
 
     // Watermark gear: oversized, mostly outside the capsule, muted
@@ -108,6 +110,31 @@ GroupPill {
             font { family: Theme.font; pixelSize: Theme.fontSize + 1; bold: true }
         }
         Hotspot { onClicked: sys.clicked(glyph.page) }
+    }
+    // Keep the speaker in one place when a Bluetooth device connects.
+    Item {
+        id: speaker
+        readonly property var audio: sys.devices?.sink?.audio ?? null
+        readonly property real level: audio?.volume ?? 0
+        implicitWidth: link.implicitWidth
+        implicitHeight: link.implicitHeight
+        anchors.verticalCenter: parent.verticalCenter
+
+        Text {
+            anchors.centerIn: parent
+            text: !speaker.audio || speaker.audio.muted ? "󰝟"
+                : speaker.level < 0.005 ? "󰕿" : speaker.level < 0.5 ? "󰖀" : "󰕾"
+            color: !speaker.audio || speaker.audio.muted ? Theme.textDim : Theme.text
+            font { family: Theme.font; pixelSize: Theme.fontSize + 1; bold: true }
+        }
+        Hotspot {
+            acceptedButtons: Qt.LeftButton | Qt.MiddleButton
+            onClicked: ev => {
+                if (ev.button === Qt.LeftButton) sys.soundRequested();
+                else if (speaker.audio) speaker.audio.muted = !speaker.audio.muted;
+            }
+            onWheel: ev => sys.devices?.adjustOutput(ev.angleDelta.y)
+        }
     }
     Glyph {
         id: link

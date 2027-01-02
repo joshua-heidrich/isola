@@ -27,6 +27,7 @@
 //   calendar       toggle
 //   weather        toggle
 //   media          toggle
+//   sound          toggle
 //   capture        toggle
 //   passwords      toggle | search <q>
 //   speedtest      toggle
@@ -97,6 +98,7 @@ ShellRoot {
         if (except && Theme.milk) handOver(except);
         if (except !== launcher) launcher.close();
         if (except !== quickSettings) quickSettings.close();
+        if (except !== soundPanel) soundPanel.close();
         if (except !== notifCenter) notifCenter.close();
         if (except !== wallpaperPicker) wallpaperPicker.shown = false;
         if (except !== powerMenu) powerMenu.close();
@@ -130,7 +132,7 @@ ShellRoot {
     // True while any island is open (incl. the collapse animation)
     readonly property bool islandOpen:
         launcher.shown || powerMenu.shown || calendarPanel.shown
-        || weatherPanel.shown || mediaPanel.shown
+        || weatherPanel.shown || mediaPanel.shown || soundPanel.shown
         || (quickSettings.shown && !quickSettings.sheet) || capturePanel.shown || passwordsPanel.shown
         || notifCenter.shown || stages.some(x => x.shown)
     readonly property var stages: [monitorStage, systemStage, shortcutStage, speedStage, wallpaperStage]
@@ -158,6 +160,8 @@ ShellRoot {
         onSystemRequested: root.modalToggle(softwareUpdate)
         onSecurityRequested: { root.closeOverlays(softwareUpdate); softwareUpdate.toggleTab("security"); }
         onLauncherRequested: root.launcherToggle()
+        sound: quickSettings.sound
+        onSoundRequested: root.modalToggle(soundPanel, "right", "settings")
         onSettingsRequested: page => {
             quickSettings.startPage = page;
             root.modalToggle(quickSettings, "right", page);
@@ -181,17 +185,18 @@ ShellRoot {
             : (calendarPanel.covers || weatherPanel.covers) ? "center"
             : mediaPanel.covers ? "center"
             : (capturePanel.covers || passwordsPanel.covers) ? "capture"
-            : (powerMenu.covers || quickSettings.covers) ? "right"
+            : (powerMenu.covers || quickSettings.covers || soundPanel.covers) ? "right"
             : notifCenter.covers ? "center"
             : ""
         openPill: [[launcher, "center"], [calendarPanel, "center"], [weatherPanel, "center"], [mediaPanel, "center"], [notifCenter, "center"],
-            [capturePanel, "capture"], [passwordsPanel, "capture"], [powerMenu, "right"], [quickSettings, "right"]].find(x => x[0].expanded && !x[0].sheet)?.[1] ?? ""
+            [capturePanel, "capture"], [passwordsPanel, "capture"], [powerMenu, "right"], [soundPanel, "right"], [quickSettings, "right"]].find(x => x[0].expanded && !x[0].sheet)?.[1] ?? ""
         hiddenParts: [[calendarPanel, "calendar"], [weatherPanel, "weather"], [mediaPanel, "media"], [notifCenter, "notifications"], [launcher, "launcher"],
-            [capturePanel, "capture"], [passwordsPanel, "passwords"], [powerMenu, "settings"],
+            [capturePanel, "capture"], [passwordsPanel, "passwords"], [powerMenu, "settings"], [soundPanel, "settings"],
             [quickSettings, ["net", "bt"].includes(quickSettings.startPage) ? quickSettings.startPage : "settings"], ...root.stages.map(x => [x, x.part])]
             .filter(x => x[0].shown).map(x => x[1])
         // The pills left of an open right island slide out of its way
         rightIslandWidth: quickSettings.expanded && !quickSettings.sheet ? quickSettings.panelWidth
+            : soundPanel.expanded ? soundPanel.panelWidth
             : powerMenu.expanded ? powerMenu.panelWidth : 0
         quickSettingsOpen: quickSettings.expanded
         captureIslandWidth: capturePanel.expanded ? capturePanel.panelWidth
@@ -227,6 +232,7 @@ ShellRoot {
         onSecurityRequested: root.lead(() => bar.securityRequested())
         onConfirmRequested: action => root.lead(() => { root.confirm(action); quickSettings.close(); })
     }
+    SoundPanel { id: soundPanel; host: bar.overlayLayer; devices: quickSettings.sound }
     CapturePanel { id: capturePanel; host: bar.overlayLayer }
     PasswordsPanel { id: passwordsPanel; host: bar.overlayLayer }
     CalendarPanel { id: calendarPanel; host: bar.overlayLayer }
@@ -320,6 +326,11 @@ ShellRoot {
     IpcHandler {
         target: "power"
         function toggle(): void { root.modalToggle(powerMenu, "right"); }
+    }
+    IpcHandler {
+        target: "sound"
+        function toggle(): void { bar.soundRequested(); }
+        function opened(): bool { return soundPanel.expanded; }
     }
     IpcHandler {
         target: "quicksettings"

@@ -12,7 +12,7 @@
 
 let
   targets = {
-    islands = [ "launcher" "calendar" "weather" "media" "notifications" "quicksettings" "capture" "power" ];
+    islands = [ "launcher" "calendar" "weather" "media" "notifications" "quicksettings" "capture" "power" "sound" ];
     looks = [ ];
     sheets = [ "shortcuts" "activity" "update" "wallpaper" "speedtest" ];
   }.${part};
@@ -145,8 +145,13 @@ pkgs.testers.runNixOSTest {
             user(f"qs ipc call {target} toggle")
             machine.sleep(3)
             machine.screenshot(f"2-{n}-{target}")
+            if target == "sound":
+                assert "true" in user("qs ipc call sound opened")
+                assert "glass-sheet" not in user("hyprctl layers")
             user(f"qs ipc call {target} toggle")
             machine.sleep(1)
+            if target == "sound":
+                assert "false" in user("qs ipc call sound opened")
 
   '' + pkgs.lib.optionalString (part == "designs") ''
     def state(name):
@@ -247,7 +252,7 @@ pkgs.testers.runNixOSTest {
         machine.sleep(2)
         assert "glass-sheet" not in user("hyprctl layers"), "the sheet of the quick settings stays"
         machine.screenshot("2-glass-terminal")
-        for target in ["shortcuts", "activity", "update", "wallpaper", "speedtest"]:
+        for target in ["shortcuts", "activity", "update", "audit", "wallpaper", "speedtest"]:
             user(f"qs ipc call {target} toggle")
             machine.sleep(3)
             machine.screenshot(f"2-glass-{target}")

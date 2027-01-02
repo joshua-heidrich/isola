@@ -22,6 +22,7 @@ Scope {
     id: bar
 
     signal launcherRequested()
+    signal soundRequested()
     signal settingsRequested(string page)     // quick settings: net | bt | "" (main page)
     signal calendarRequested()
     signal weatherRequested()
@@ -70,6 +71,7 @@ Scope {
     property var updater: null
     // Notification backend for the bell's count and glow
     property var notifStore: null
+    property var sound: null
     // Islands are parented into this fullscreen layer by the shell, so pill
     // and panel share ONE surface and the morph is a genuine transformation.
     // Null while the window is being re-created (see winLoader).
@@ -389,7 +391,13 @@ Scope {
                     id: sysPill
                     part: "system"
                     name: "right"
-                    pill: Component { SystemPill { onClicked: page => bar.settingsRequested(page) } }
+                    pill: Component {
+                        SystemPill {
+                            devices: bar.sound
+                            onSoundRequested: bar.soundRequested()
+                            onClicked: page => bar.settingsRequested(page)
+                        }
+                    }
                 }
             }
 

@@ -138,11 +138,6 @@ Plate {
                     color: labels.accented ? Theme.accentFg : Theme.text
                     Behavior on color { ColorAnimation { duration: Theme.animBase; easing.type: Easing.OutCubic } }
                     font { family: Theme.headFont; pixelSize: Theme.fontTitle }
-                    MouseArea {
-                        anchors.fill: parent
-                        enabled: !labels.onFill   // one mute target, not two
-                        onClicked: { if (lp.node?.audio) lp.node.audio.muted = !lp.node.audio.muted; }
-                    }
                 }
                 Text {
                     Layout.fillWidth: true
@@ -178,6 +173,14 @@ Plate {
         }
     }
 
+    // Both label layers are clipped to their part of the track. Keep
+    // the mute target outside them so it works at every volume.
+    MouseArea {
+        anchors { left: parent.left; top: parent.top; bottom: parent.bottom }
+        width: 44
+        cursorShape: Qt.PointingHandCursor
+        onClicked: { if (lp.node?.audio) lp.node.audio.muted = !lp.node.audio.muted; }
+    }
     MouseArea {
         id: slider
         anchors.fill: parent

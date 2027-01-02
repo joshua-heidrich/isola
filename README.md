@@ -48,6 +48,7 @@ Sukashi is opinionated. These are the choices, and the reasons for them.
 | **Notifications** | <kbd>SUPER</kbd> <kbd>N</kbd> | There are no popups. They wait behind the bell, stacked by app |
 | **Media** | | Follows any MPRIS player except browsers, or the one named in `sukashi.player` |
 | **Spotify** | | Playlists and search over the Web API, with your own client ID (needs Premium). The app does the playing |
+| **Sound** | | Scroll over the speaker for volume, middle-click to mute, click to choose output and input |
 | **Quick settings** | | Network, Bluetooth, sound, look, display scale, HDR, power |
 | **Capture** | <kbd>PRINT</kbd> | grim and wf-recorder: JPEG or PNG, small MP4 or lossless MKV |
 | **Activity** | <kbd>CTRL</kbd> <kbd>SHIFT</kbd> <kbd>ESC</kbd> | CPU, memory, GPU, disk and network per process, from `/proc` and `/sys`, without root. The kernel keeps no UDP count per process, so a small BPF program does |

@@ -17,7 +17,8 @@ Plate {
     Layout.fillWidth: true
     implicitHeight: 42
     radius: Theme.pill
-    color: Theme.card
+    glassRole: Plate.Reading
+    color: Theme.milk && active ? Theme.chosen : Theme.card
     HoverGlow { reach: 170 }
 
     RowLayout {
