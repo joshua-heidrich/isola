@@ -10,6 +10,7 @@ import "../monitor"
 
 Plate {
     id: card
+    glassRole: Plate.Plot
 
     property string label: ""
     property var lane: null          // SpeedLane

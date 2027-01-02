@@ -354,6 +354,7 @@ IslandPanel {
             // Milk: what is written stands on clear glass
             readonly property bool written: Theme.milk && input.text !== ""
             id: field
+            glassRole: Plate.Reading
             color: written ? Theme.fill : Theme.veil(Theme.textDim, 0.10)
             Behavior on color { enabled: Theme.milk; ColorAnimation { duration: Theme.animBase; easing.type: Easing.OutCubic } }
 

@@ -270,11 +270,12 @@ IslandPanel {
                         // Letter disc: the site's initial, becomes a check while copied
                         Plate {
                             Layout.preferredWidth: 40
+                            glassSelected: row.copied || selectionFade.running
                             Layout.preferredHeight: 40
                             radius: Theme.corner(13)
                             color: row.copied ? Theme.fill
                                 : Theme.veil(Theme.accent, row.current ? 0.22 : 0.12)
-                            Behavior on color { ColorAnimation { duration: Theme.animBase; easing.type: Easing.OutCubic } }
+                            Behavior on color { ColorAnimation { id: selectionFade; duration: Theme.animBase; easing.type: Easing.OutCubic } }
                             scale: row.copied ? 1.08 : 1
                             Behavior on scale { Spring { kind: "press" } }
 

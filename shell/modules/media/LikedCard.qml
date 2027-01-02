@@ -10,6 +10,7 @@ import ".."
 
 ClippingRectangle {
     id: card
+    readonly property int glassRole: Plate.RowLabel
 
     property bool current: false
     readonly property bool on: current || area.containsMouse

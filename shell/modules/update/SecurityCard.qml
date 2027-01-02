@@ -80,6 +80,7 @@ Plate {
                 }
             }
             Plate {
+                glassRole: Plate.Reading
                 visible: card.scannable
                 implicitWidth: 44
                 implicitHeight: 44

@@ -7,7 +7,9 @@ Rectangle {
     id: plate
     // Content classes shared with profile.frag. The default suits ordinary
     // controls, including nested selections, sliders and action buttons.
-    enum Content { Control, PairedRows, Caption, Reading, Plot }
+    enum Content { Control, PairedRows, Caption, Reading, Plot, RowLabel, Dense }
+    // A selected colour can be in flight on either edge of a hover.
+    property bool glassSelected: false
     property int glassRole: Plate.Control
     property string kind: ""        // sunk: a recess (track, text field) | fill: the filled part of a track
     // For looks whose surfaces carry their icon themselves, large and cut by the

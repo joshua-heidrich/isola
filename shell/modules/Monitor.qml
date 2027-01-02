@@ -258,7 +258,8 @@ Scope {
                     // Milk: the chosen vital lies on a pane like the one its page is on, and it glides
                     Plate {
                         visible: Theme.milk
-                        glassRole: Plate.Reading
+                        // This tile carries a sparkline as well as a value.
+                        glassRole: Plate.Plot
                         y: tiles.y + passage.rear
                         width: win.railW - win.tileGap
                         height: Math.max(0, passage.front - passage.rear)

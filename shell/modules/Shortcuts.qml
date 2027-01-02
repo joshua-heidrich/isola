@@ -157,6 +157,7 @@ Scope {
                 SegmentedPill {
                     visible: Theme.milk
                     Layout.alignment: Qt.AlignVCenter
+                    glassRole: Plate.Dense
                     implicitWidth: 300
                     implicitHeight: 56
                     options: [{ key: "keyboard", label: "Keyboard" }, { key: "list", label: "List" }]
@@ -197,6 +198,8 @@ Scope {
             }
             Flickable {
                 id: body
+                // Anchor the profile to the viewport while keycaps scroll.
+                readonly property int glassRole: Plate.Dense
                 enabled: !sc.drawn
                 visible: opacity > 0
                 opacity: sc.drawn ? 0 : 1
@@ -249,6 +252,7 @@ Scope {
                                 model: column.modelData
                                 delegate: Plate {
                                     id: card
+                                    readonly property bool skipGlassMap: true
                                     required property var modelData
                                     Layout.fillWidth: true
                                     implicitHeight: cardCol.implicitHeight + (Theme.milk ? 16 : 40)

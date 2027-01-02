@@ -166,6 +166,7 @@ Plate {
                         spacing: 18
                         Plate {
                             id: dot
+                            glassRole: Plate.Dense
                             implicitWidth: 26
                             implicitHeight: 26
                             radius: Theme.corner(13)

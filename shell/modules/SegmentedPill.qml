@@ -32,6 +32,7 @@ Plate {
 
     Plate {
         id: thumb
+        glassRole: seg.glassRole
         // Appears in place, glides from then on
         property bool settled: false
         Component.onCompleted: Qt.callLater(() => settled = true)

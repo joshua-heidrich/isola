@@ -55,6 +55,7 @@ IslandPanel {
         // Big mode tile: icon + label, accent fill when chosen, spring on tap
         component ModeTile: Plate {
             id: mt
+            glassRole: Plate.Caption
             property string icon: ""
             property string label: ""
             property bool on: false

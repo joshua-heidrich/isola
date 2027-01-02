@@ -8,6 +8,7 @@ import "../monitor"
 
 Plate {
     id: row
+    glassRole: Plate.Reading
 
     property var job: ({})
     property real now: Date.now() / 1000
@@ -23,7 +24,7 @@ Plate {
         height: parent.height
         radius: Theme.slab(24)
         width: row.job.total > 0 ? Math.max(48, parent.width * row.job.done / row.job.total) : 0
-        color: Theme.veil(Theme.accent, 0.14)
+        color: Theme.milk ? Theme.chosen : Theme.veil(Theme.accent, 0.14)
         Behavior on width { NumberAnimation { duration: 700; easing.type: Easing.OutCubic } }
     }
 

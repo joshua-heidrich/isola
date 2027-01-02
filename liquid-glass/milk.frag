@@ -531,6 +531,20 @@ float seenThrough(vec2 at, out vec3 seen, out float y, out vec2 slope) {
     return mix(t,.5,.055*blur+.45*smoothstep(5.4,6.4,blur));
 }
 
+// Island chips start with the soft live backdrop. When detail competes
+// with their content, bring its tones closer to the local average. Only
+// the ink may still transmit sharp detail.
+vec3 islandChip(vec3 wallPixel, float detail) {
+    vec3 base = texture(chipTex, v_texcoord).rgb;
+    if (anchor.w < 0. && treatment.x > 0.) {
+        float y = dot(material.rgb,LUMA);
+        float tone = light > .5 ? .90 : .23+.19*y;
+        vec3 quiet = fit(tone + (material.rgb-y)*mix(.48,.16,light));
+        base = mix(base,calm(quiet,light),.55*smoothstep(0.,5.6,treatment.x));
+    }
+    return transmit(base, wallPixel, .10*detail);
+}
+
 // What is not on is a window too, with the light out: the same picture in the same place, in its own colors, as dark
 // as white type needs it. (In the light scheme a pale one, a little darker than the sheet)
 const vec2 DIM = vec2(0.085, 0.37), DIM_LIGHT = vec2(0.67, 0.90);
@@ -643,6 +657,16 @@ vec3 relief(vec3 base, vec2 at, vec3 accent) {
         float disc = (1.-sheet)*(1.-smoothstep(1.,1.4,bounds.z/bounds.w));
         vec3 coloured = fit(value + .095*disc + dye*(.30-.12*disc)/max(length(dye),.45));
         body = mix(body,coloured,depth);
+        // A small state marker sits beside ink, often on top of a live
+        // window. Borrow colour from that soft pane as well as the wall.
+        float compact = (1.-sheet)*(1.-smoothstep(48.,96.,max(bounds.z,bounds.w)/scale));
+        if (compact > 0.) {
+            vec3 pane = texture(paneTex,v_texcoord).rgb;
+            vec3 hue = pane-dot(pane,LUMA);
+            float tone = mix(.76,.67,light) + .13*(.5-uv.y);
+            vec3 marker = fit(tone + hue*(.16/max(length(hue),.16)));
+            body = mix(body,marker,.65*compact);
+        }
     }
     // Keep the outside bevel fine even on a large, flat card.
     body += (skyLight-.55)*.060*slope;
@@ -924,7 +948,7 @@ void main() {
         float detail = max(sheet * (1. - smoothstep(0.,4.,treatment.x)), c.type);
         vec3  wallPixel = detail > 0.0 ? wallpaper(uv) : vec3(0.0);
         vec3  milk = transmit(tone.rgb, wallPixel, 0.045 * detail);
-        if (c.chip > 0.0) milk = mix(milk, sheet > 0.5 ? dimmed(at) : transmit(texture(chipTex, v_texcoord).rgb, wallPixel, 0.10 * detail), c.chip);
+        if (c.chip > 0.0) milk = mix(milk, sheet > 0.5 ? dimmed(at) : islandChip(wallPixel, detail), c.chip);
         // Chips have a body: the light comes in at the upper edge and fades on the way down
         float above = 0.0;
         // (none far inside)

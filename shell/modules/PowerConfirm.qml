@@ -58,7 +58,12 @@ Scope {
             WlrLayershell.layer: WlrLayer.Overlay
             WlrLayershell.keyboardFocus: linger.on || Looks.scene("confirm") ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
 
-            Arrival { id: way; z: 1; Component.onCompleted: open = Qt.binding(() => linger.on) }
+            Arrival {
+                id: way
+                z: 1
+                glassRoots: [face]
+                Component.onCompleted: open = Qt.binding(() => linger.on)
+            }
 
             // The scene of a look, if it has one: it grows out of the middle of the desk
             QtObject {

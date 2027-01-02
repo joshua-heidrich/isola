@@ -67,6 +67,10 @@ def profiles():
             wall[y<200,:3]=[.26,.24,.39]
         noise=(y>208)&(y<292)&(x>64)&(x<280)
         wall[noise,:3]=np.random.default_rng(42).random((noise.sum(),1))
+        # A band of alternating colours beside a flat area of the same size.
+        if areas is not None:
+            bars=(y>318)&(y<402)&(x>110)&(x<310)
+            wall[bars,:3]=np.where((x[bars,None]%16)<8,[.8,.46,.17],[.09,.18,.33])
         use(p); vp(0,0,64,39)
         for i,(name,source) in enumerate([(b'drawnTex',px),(b'wallTex',wall)]):
             act(0x84C0+i); tex(b8(source),True); u1i(loc(p,name),i)
@@ -96,7 +100,16 @@ def profiles():
         assert list(table[3+4,10,:2])==[1,2] and table[3+4,32,0]==2
         assert table[1,3,0]>2 and table[1,4,0]>=5.59
         bar=read_profile(scale,False,areas=areas)
-        assert bar[1,5,1]>.8 and not bar[1,1:,3].any()
+        assert bar[1,5,1]>.93 and not bar[1,1:,3].any()
+        keys=read_profile(scale,areas=[(65,210,48,48,10,6),(40,110,550,300,0,6)])
+        assert np.all(keys[1,1:3,0]>=4.19) and keys[1,1,1]>=.73
+        assert list(keys[3+17,9,:2])==[1,2]
+        assert bar[1,3,0]>2 and bar[1,4,0]>=5.59
+        # Both left-aligned text and centred captions can compete with
+        # repeated edges. Preserve detail in the adjacent quiet control.
+        for role in [2,5]:
+            labels=read_profile(scale,areas=[(110,318,200,84,12,role),(330,318,200,84,12,role)])
+            assert labels[1,1,0]>3 and labels[1,2,0]==0,labels[1,1:3]
         assert not read_profile(scale,marked=False).any()
     print("Wallpaper profiles passed",flush=True)
 

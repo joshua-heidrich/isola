@@ -26,6 +26,7 @@ Item {
         spacing: 14
 
         ClippingRectangle {
+            readonly property int glassRole: Plate.Control
             implicitWidth: 44
             implicitHeight: 44
             radius: Theme.corner(10)

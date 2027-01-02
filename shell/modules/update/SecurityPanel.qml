@@ -62,6 +62,7 @@ Item {
             // ---- A scan on its own (not as part of an update) ----
             Plate {
                 Layout.fillWidth: true
+                glassRole: Plate.Reading
                 visible: panel.auditor.running
                 implicitHeight: scanCol.implicitHeight + 40
                 radius: Theme.slab(18)

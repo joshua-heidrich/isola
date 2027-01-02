@@ -70,10 +70,13 @@ float calm(Region a) {
 
 // A colourful shape need not hide its detail unless it crosses the caption.
 // Sample across the text band of a short control.
-float labelTexture(vec4 box, float unit) {
+float labelTexture(vec4 box, float unit, bool row) {
+    // An icon tile has a centred caption below the icon. A navigation
+    // row has two lines of type starting just beyond the leading icon.
+    vec4 band = row ? vec4(.16,.24,.34,.52) : vec4(.4,.645,.20,.16);
     float lo = 1., hi = 0., diff = 0.;
     for (int i=0; i<48; i++) {
-        vec2 p = box.xy + box.zw * (vec2(.4,.645)+vec2(.20,.16)*(vec2(i%12,i/12)+.5)/vec2(12.,4.));
+        vec2 p = box.xy + box.zw * (band.xy+band.zw*(vec2(i%12,i/12)+.5)/vec2(12.,4.));
         float a = dot(sampleAt(p,0.),LUMA);
         diff += abs(a-dot(sampleAt(p+vec2(unit,0.),0.),LUMA));
         lo = min(lo,a);
@@ -83,7 +86,7 @@ float labelTexture(vec4 box, float unit) {
 }
 
 // Plate.Content. Apply the same rules across pages and wallpaper changes.
-const int CONTROL = 0, PAIRED_ROWS = 1, CAPTION = 2, READING = 3, PLOT = 4;
+const int CONTROL = 0, PAIRED_ROWS = 1, CAPTION = 2, READING = 3, PLOT = 4, ROW_LABEL = 5, DENSE = 6;
 vec4 treatment(vec4 box, int role) {
     bool pair = sheet > .5 && role == PAIRED_ROWS;
     float unit = scale / 1.25;
@@ -100,18 +103,23 @@ vec4 treatment(vec4 box, int role) {
                              smoothstep(.018,.040,fine)*smoothstep(.105,.20,chroma));
     float bold = smoothstep(.135,.19,.5*(a.edge+b.edge))*smoothstep(.09,.20,chroma);
     float blur = max(3.8*textureLevel,5.37*bold);
+    // Give measurements the same protection on either kind of surface.
+    if (role == PLOT) blur = 5.6 + .8*max(smoothstep(.04,.24,a.span),textureLevel);
+    if (role == READING) blur = max(blur,3.8*smoothstep(.04,.18,a.span));
+    // Many short labels read as one group. Hold a common focus across
+    // them and leave enough colour to distinguish an active filter.
+    if (role == DENSE) {
+        blur = 4.2 + 1.4*max(smoothstep(.08,.30,a.span),textureLevel);
+        frost = max(frost,.74);
+    }
     // Islands only use this to increase their existing blur. Sharp
     // wallpaper is reserved for lettering and never for an active surface.
     if (sheet < .5) {
         // Compact selections need a clear edge even above a noisy scene.
         float compact = 1.-smoothstep(48.,96.,max(box.z,box.w)/scale);
-        frost = max(frost,.84*compact);
+        frost = max(frost,.94*compact);
         return vec4(blur,frost,tint,0.);
     }
-    // A trace needs a quiet ground along its entire length, even over
-    // large shapes with few edges. Keep small gauges legible as well.
-    if (role == PLOT) blur = 5.6 + .8*max(smoothstep(.04,.24,a.span),textureLevel);
-    if (role == READING) blur = max(blur,3.8*smoothstep(.04,.18,a.span));
     // A group of small dark branches can cross several lines even with
     // little average colour variation. Keep broad silhouettes intact.
     if (role == CONTROL)
@@ -128,12 +136,19 @@ vec4 treatment(vec4 box, int role) {
             frost *= 1.-keep;
             shine *= 1.-keep;
         }
-    } else if (role == CAPTION && blur > 0.) {
+    } else if (role == CAPTION || role == ROW_LABEL) {
         // One large silhouette can stay visible where a mass of small,
         // competing colours would interfere with a short label.
         blur *= max(smoothstep(.025,.046,fine),smoothstep(.06,.14,chroma));
         float color = smoothstep(.91,.97,a.coherence)*smoothstep(.40,.56,a.saturation);
-        blur *= 1.-color*(1.-smoothstep(.04,.055,fine))*(1.-labelTexture(box,unit));
+        float crossing = labelTexture(box,unit,false);
+        blur *= 1.-color*(1.-smoothstep(.04,.055,fine))*(1.-crossing);
+        // Repeated, differently coloured edges at the scale of the letters
+        // can compete with them even if the image has a coherent palette.
+        if (role == ROW_LABEL) crossing = max(crossing,labelTexture(box,unit,true));
+        float busy = smoothstep(.025,.038,fine)*smoothstep(.06,.10,chroma);
+        float interference = role == ROW_LABEL ? crossing : smoothstep(.16,.19,a.edge)*smoothstep(.90,1.,crossing);
+        blur = max(blur,3.8*busy*interference);
     }
     return vec4(blur,frost,tint,shine);
 }

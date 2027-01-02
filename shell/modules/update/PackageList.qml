@@ -105,6 +105,7 @@ Item {
             model: list.scopes
             delegate: Plate {
                 id: chip
+                glassRole: Plate.Dense
                 required property var modelData
                 readonly property bool on: list.scope === modelData.k
                 implicitWidth: chipRow.implicitWidth + (tools.tight ? 34 : 44)

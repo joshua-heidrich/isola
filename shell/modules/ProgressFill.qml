@@ -53,6 +53,9 @@ Rectangle {
         width: fill.width * fill.front; height: fill.height
         clip: true
         Rectangle {
+            // The edge is clipped, but only the visible fill samples the scene.
+            readonly property int glassRole: Plate.Control
+            readonly property real glassWidth: parent.width
             width: fill.width; height: fill.height; radius: fill.radius
             color: Qt.colorEqual(fill.tone, Theme.accent) ? Theme.fill : Theme.says(fill.tone)
         }

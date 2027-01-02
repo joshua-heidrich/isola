@@ -9,6 +9,9 @@ import ".."
 
 Item {
     id: view
+    // A single backdrop for all legends, including the auxiliary keys.
+    // Held modifiers can still claim their own light above it.
+    readonly property int glassRole: Plate.Dense
 
     required property KeyMap map
     readonly property real gap: 10
@@ -20,6 +23,9 @@ Item {
         model: view.map.keys
         Plate {
             id: key
+            readonly property bool skipGlassMap: !mod || (!held && !change.running)
+            glassSelected: true
+            glassRole: Plate.Dense
             required property var modelData
             readonly property string sign: modelData.key
             readonly property bool mod: view.map.mods.includes(sign)
@@ -31,7 +37,7 @@ Item {
             height: modelData.h * (view.keyH + view.gap) - view.gap
             radius: Theme.slab(18)
             color: held ? Theme.fill : entry !== null || mod ? Theme.card : Qt.rgba(0, 0, 0, 0)
-            Behavior on color { ColorAnimation { duration: Theme.animBase; easing.type: Easing.OutCubic } }
+            Behavior on color { ColorAnimation { id: change; duration: Theme.animBase; easing.type: Easing.OutCubic } }
             scale: area.pressed ? 0.95 : 1
             Behavior on scale { Spring { kind: "press" } }
             HoverGlow { active: key.mod || key.entry !== null; onAccent: key.held }
@@ -85,6 +91,7 @@ Item {
                 spacing: 12
                 height: 40
                 Plate {
+                    readonly property bool skipGlassMap: true
                     width: cap.implicitWidth + 24; height: 40
                     radius: Theme.slab(12)
                     color: Theme.card

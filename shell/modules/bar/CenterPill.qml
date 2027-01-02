@@ -147,9 +147,12 @@ GroupPill {
                     }
                     Rectangle {
                         anchors.verticalCenter: parent.verticalCenter
+                        readonly property int glassRole: Plate.Control
+                        readonly property real glassFront: osdSeg.m ? 0 : volume.front
                         width: 200; height: 16; radius: 8
                         color: Theme.cardTrack
                         Tide {
+                            id: volume
                             property real to: parent.width * Math.min(1, osdSeg.v)
                             width: parent.width; height: parent.height
                             front: to

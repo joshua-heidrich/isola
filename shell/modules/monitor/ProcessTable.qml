@@ -113,6 +113,7 @@ ColumnLayout {
 
         delegate: Rectangle {
             id: prow
+            readonly property int glassRole: Plate.Dense
             required property int pid
             required property string name
             required property string user
@@ -126,7 +127,7 @@ ColumnLayout {
             width: list.width
             height: 46
             radius: Theme.slab(14)
-            color: selected ? Theme.veil(Theme.accent, 0.18)
+            color: selected ? (Theme.milk ? Theme.card : Theme.veil(Theme.accent, 0.18))
                 : "transparent"
             Behavior on color { ColorAnimation { duration: Theme.animFast; easing.type: Easing.OutCubic } }
             HoverField { active: pHover.hovered && !prow.selected }

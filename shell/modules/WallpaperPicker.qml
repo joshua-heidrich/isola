@@ -138,7 +138,12 @@ Scope {
             WlrLayershell.namespace: Theme.clearType ? "glass-sheet" : "wallpaper-picker"
             WlrLayershell.layer: WlrLayer.Overlay
             WlrLayershell.keyboardFocus: picker.shown ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
-            Arrival { id: way; z: 1; Component.onCompleted: open = Qt.binding(() => picker.shown) }
+            Arrival {
+                id: way
+                z: 1
+                glassRoots: [page]
+                Component.onCompleted: open = Qt.binding(() => picker.shown)
+            }
 
             readonly property int count: grid.count
 
@@ -360,6 +365,7 @@ Scope {
 
                                     // Badge on the wallpaper in use
                                     Plate {
+                                        readonly property bool skipGlassMap: true
                                         anchors { left: parent.left; bottom: parent.bottom; margins: 14 }
                                         width: badge.implicitWidth + 24
                                         height: 30
@@ -465,12 +471,22 @@ Scope {
                                 }
                             }
 
-                            // Name below the tile; the selection reads in full ink
+                            // Keep photographs and their badges literal. Put the glass
+                            // selection on the caption, outside the masked picture.
+                            Plate {
+                                visible: Theme.milk && cell.selected
+                                anchors.centerIn: caption
+                                width: Math.min(grid.tileW, caption.implicitWidth + 32)
+                                height: caption.height + 12
+                                radius: Theme.pill
+                                color: Theme.fill
+                            }
                             Text {
+                                id: caption
                                 anchors { top: tile.bottom; topMargin: 14; horizontalCenter: parent.horizontalCenter }
-                                width: grid.tileW
+                                width: grid.tileW - (Theme.milk && cell.selected ? 32 : 0)
                                 text: picker.prettyName(cell.modelData.name)
-                                color: Theme.milk ? (cell.selected ? Theme.text : Theme.textDim) : cell.selected ? Theme.scrimInk : Theme.scrimInkDim
+                                color: Theme.milk ? (cell.selected ? Theme.onDye : Theme.textDim) : cell.selected ? Theme.scrimInk : Theme.scrimInkDim
                                 Behavior on color { ColorAnimation { duration: Theme.animFast; easing.type: Easing.OutCubic } }
                                 font { family: Theme.font; pixelSize: Theme.fontCaption; weight: cell.selected ? Font.DemiBold : Font.Normal }
                                 horizontalAlignment: Text.AlignHCenter

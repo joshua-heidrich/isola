@@ -570,6 +570,7 @@ Scope {
                         id: actBtn
                         opacity: !upd.busy || upd.pausable ? 1 : 0.5
                         Behavior on opacity { NumberAnimation { duration: Theme.animBase } }
+                        glassRole: Plate.Dense
                         color: quiet ? win.cardOn : Theme.fill
                         Behavior on color { ColorAnimation { duration: Theme.animBase; easing.type: Easing.OutCubic } }
                         Behavior on implicitWidth { Spring { kind: "snappy" } }

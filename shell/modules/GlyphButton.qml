@@ -27,13 +27,14 @@ Text {
     // The button's surface: a disc, or a capsule around a word
     Plate {
         id: disc
+        glassSelected: glyph.active || selectionFade.running
         z: -1
         anchors.centerIn: parent
         height: glyph.implicitHeight + 10
         width: Math.max(height, glyph.implicitWidth + 24)
         radius: height / 2
         color: Theme.milk && glyph.active ? Theme.fill : Theme.veil(Theme.textDim, 0.10)
-        Behavior on color { ColorAnimation { duration: Theme.animBase; easing.type: Easing.OutCubic } }
+        Behavior on color { ColorAnimation { id: selectionFade; duration: Theme.animBase; easing.type: Easing.OutCubic } }
         HoverGlow { watch: glyph; margin: glyph.hitMargin; reach: 70 }
     }
     MouseArea {

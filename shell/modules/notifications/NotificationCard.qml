@@ -12,6 +12,7 @@ import ".."
 
 Plate {
     id: card
+    glassRole: Plate.Reading
 
     required property var entry      // { n: Notification, at: Date }
     property var store: null
@@ -178,11 +179,12 @@ Plate {
     Plate {
         anchors { top: parent.top; right: parent.right; topMargin: 12; rightMargin: 12 }
         width: 28
+        glassSelected: closeArea.containsMouse || selectionFade.running
         height: 28
         radius: Theme.corner(14)
         color: closeArea.containsMouse ? Theme.fill
             : Theme.veil(Theme.textDim, 0.18)
-        Behavior on color { ColorAnimation { duration: Theme.animBase; easing.type: Easing.OutCubic } }
+        Behavior on color { ColorAnimation { id: selectionFade; duration: Theme.animBase; easing.type: Easing.OutCubic } }
         opacity: hover.hovered ? 1 : 0
         scale: !hover.hovered ? 0.6 : closeArea.pressed ? 0.85 : 1
         Behavior on opacity { NumberAnimation { duration: Theme.animBase; easing.type: Easing.OutCubic } }

@@ -10,6 +10,7 @@ import ".."
 
 Plate {
     id: tile
+    glassRole: Plate.Reading
 
     property string icon: ""
     property string label: ""

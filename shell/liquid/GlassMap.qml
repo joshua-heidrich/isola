@@ -42,18 +42,26 @@ Item {
         function add(item, width, role, active) {
             const b = mapped(item, width);
             if (!b || b.width < 5 || b.height < 5) return;
-            const r = Math.min(item.radius * b.height / item.height, b.height / 2, b.width / 2);
+            const r = Math.min((item.radius ?? 0) * b.height / item.height, b.height / 2, b.width / 2);
             result.push({ box: b, radius: r, role: role, active: active });
         }
+        // Layout items can describe a shared region for a whole grid,
+        // without painting another background behind its individual keys.
         for (const item of surfaces) {
-            if (!item || item.width < 5 || item.height < 5 || item.color.a <= 0) continue;
-            const role = item.glassRole;
-            const active = role !== Plate.Control || Qt.colorEqual(item.color, Theme.fill);
-            if ((!island || active) && !(item.glassFront >= item.width)) add(item, item.width, role, active);
-            if (item.glassFront > 0) add(item, item.glassFront, 0, true);
+            if (!item || item.width < 5 || item.height < 5 || item.color?.a <= 0) continue;
+            const width = Math.min(item.width, item.glassWidth ?? item.width);
+            const front = Math.min(width, item.glassFront ?? 0);
+            // Plain island chips already have a soft backdrop. Only opt in
+            // selections and controls with an explicit reading role.
+            const active = item.glassSelected || (item.color !== undefined && Qt.colorEqual(item.color, Theme.fill));
+            if (front < width && (!island || active || item.glassRole !== Plate.Control))
+                add(item, width, item.glassRole, active);
+            if (front > 0) add(item, front, Plate.Control, true);
         }
-        // Inner controls (e.g. the assistant selection) win over their track.
+        // Keep the selection even on a full keyboard. Then reserve space
+        // for content with a specific reading need before ordinary tracks.
         result.sort((a,b) => Number(b.active) - Number(a.active)
+            || Number(b.role !== Plate.Control) - Number(a.role !== Plate.Control)
             || a.box.width*a.box.height - b.box.width*b.box.height);
         return result;
     }

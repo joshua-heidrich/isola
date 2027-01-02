@@ -23,6 +23,7 @@ Item {
 
     Rectangle {
         id: capsule
+        readonly property int glassRole: Plate.Control
         // Stays where it was while it fades, and appears in place
         property int last: 0
         x: last * ctl.field

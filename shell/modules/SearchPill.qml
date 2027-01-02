@@ -13,6 +13,7 @@ import "../theme"
 Plate {
     kind: "sunk"
     id: pill
+    glassRole: Plate.Reading
 
     property string placeholder: "Search…"
     readonly property string text: input.text
