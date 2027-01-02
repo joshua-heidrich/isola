@@ -1,5 +1,5 @@
-// Icon, title and disclosure arrow open the details. Only the separate
-// switch changes state, including while a detail page is already open.
+// The card opens the details, as the arrow at its end says. Only the
+// switch before it changes state, including while a detail page is open.
 import QtQuick
 import QtQuick.Layouts
 import "../../theme"
@@ -50,7 +50,7 @@ Plate {
         id: opening
         on: card.open
         color: card.sharedFill ? "transparent" : Theme.fill
-        from: card.height / 2; across: card.switchable ? card.width - 44 : 37
+        from: card.height / 2; across: card.switchable ? line.x + toggle.x + toggle.width / 2 : 37 + 6 * card.signing
         above: card.grouped && card.place > 0
         below: card.grouped && card.place < card.parent.children.length - 1
     }
@@ -76,34 +76,32 @@ Plate {
     MouseArea {
         id: area
         anchors.fill: parent
-        anchors.rightMargin: toggle.visible ? toggle.width + 14 : 0
         hoverEnabled: true
         cursorShape: Qt.PointingHandCursor
         onClicked: card.clicked()
     }
 
     RowLayout {
+        id: line
         anchors.fill: parent
-        anchors.leftMargin: card.glyphic ? 28 : 14
+        anchors.leftMargin: (card.glyphic ? 28 : 14) + 6 * card.signing
         anchors.rightMargin: 14
         spacing: 12
 
         Item {
-            implicitWidth: 46
+            implicitWidth: 46 + 8 * card.signing
             implicitHeight: 46
             IconDisc {
-                anchors.fill: parent
                 icon: card.icon
                 on: card.on
                 sunk: card.inked || Theme.milk && card.written
                 opacity: card.glyphic ? 0 : 1 - card.signing
             }
-            LineSign {
-                anchors.centerIn: parent
+            LinkSign {
+                x: 23 - width / 2
+                anchors.verticalCenter: parent.verticalCenter
                 name: card.sign
-                size: 42
-                line: 4.2
-                color: card.written ? Theme.onDye : Theme.text
+                color: card.written ? Theme.onDye : Theme.idle
                 opacity: color.a * card.signing
                 visible: opacity > 0
             }
@@ -113,7 +111,7 @@ Plate {
             spacing: 1
             Text {
                 Layout.fillWidth: true
-                text: card.title + (card.sign !== "" ? " 󰅂" : "")
+                text: card.title
                 color: card.inked || card.written ? Theme.accentFg : Theme.text
                 elide: Text.ElideRight
                 font { family: Theme.font; pixelSize: Theme.islandFontSize - 2; bold: true }
@@ -127,43 +125,30 @@ Plate {
             }
         }
         Row { id: extra; visible: children.length > 0 }
-        // The entire end of the row belongs to the switch. Keep a gap
-        // between its target and the disclosure cue beside the title.
+        // Its target is the whole height of the row, with a gap to the arrow
         Item {
             id: toggle
             visible: card.switchable
-            implicitWidth: 60
+            implicitWidth: 50
             Layout.fillHeight: true
-            readonly property color ink: card.written ? Theme.onDye : card.on ? Theme.accent : Theme.textDim
-            Rectangle {
+            RadioSwitch {
                 anchors.centerIn: parent
-                width: 44; height: 24; radius: 12
-                color: "transparent"
-                antialiasing: true
-                border.width: 2
-                border.color: toggle.ink
+                on: card.on
+                color: card.written ? Theme.onDye : card.on ? Theme.accent : Theme.idle
                 scale: toggleArea.pressed ? 0.94 : toggleArea.containsMouse ? 1.06 : 1
                 Behavior on scale { Spring { kind: "press" } }
-                Rectangle {
-                    width: 14; height: 14; radius: 7
-                    antialiasing: true
-                    x: card.on ? parent.width - width - 5 : 5
-                    y: 5
-                    color: toggle.ink
-                    Behavior on x { Spring { kind: "snappy" } }
-                }
             }
             MouseArea {
                 id: toggleArea
                 anchors.fill: parent
-                anchors.rightMargin: -14
+                anchors.leftMargin: -10
+                anchors.rightMargin: -6
                 hoverEnabled: true
                 cursorShape: Qt.PointingHandCursor
                 onClicked: card.switched()
             }
         }
         Text {
-            visible: card.sign === ""
             text: "󰅂"
             color: card.inked || card.written ? Theme.accentFg : Theme.textDim
             font { family: Theme.font; pixelSize: Theme.fontBody }

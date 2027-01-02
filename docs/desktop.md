@@ -194,9 +194,11 @@ three steps and no more: island, chip, type. Nothing is painted on.
 - What is not on is a window as well, on a sheet: a chip there shows the same wallpaper in
   the same place, dark (`dimmed()` in `milk.frag`; pale in the light scheme). On and off are
   two lights on one picture, and nothing has a bulge. On an island a chip stays milk.
-- In Connections the line icon and the title with its chevron lead to the
-  detail page. The trailing switch alone controls the radio. A wired link
-  always leads to Internet. Wi-Fi can still be controlled on that page.
+- In Connections the row leads to the detail page, with the arrow at its end
+  as on every other row. The switch before it alone controls the radio. Its knob
+  is a window in a solid track, and the signs (`LinkSign.qml`) are as solid as
+  those on the tiles below. A wired link always leads to Internet.
+  Wi-Fi can still be controlled on that page.
 - Clear glass opens from the switch that was pressed
   (`quicksettings/Opening.qml`), a choice runs over (`SegmentedPill`), the
   pane under the chosen vital and the mark of a list glide (`Glide.qml`). A slider does not: held, its end is where the pointer is (`Tide.qml`). Under it type is inked dark by the shader, pixel
