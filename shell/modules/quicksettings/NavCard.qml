@@ -1,6 +1,5 @@
-// Quick settings card that leads somewhere: icon disc, title, a line of
-// state, an arrow. The disc can be a switch of its own (`switchable`); a
-// click anywhere else opens the page behind the card.
+// Icon, title and disclosure arrow open the details. Only the separate
+// switch changes state, including while a detail page is already open.
 import QtQuick
 import QtQuick.Layouts
 import "../../theme"
@@ -8,7 +7,7 @@ import ".."
 
 Plate {
     id: card
-    glassRole: grouped ? Plate.Control : Plate.Caption
+    glassRole: grouped ? Plate.Control : Plate.RowLabel
 
     property string icon: ""
     property string title: ""
@@ -38,9 +37,6 @@ Plate {
     }
     Behavior on color { ColorAnimation { duration: Theme.animBase; easing.type: Easing.OutCubic } }
 
-    // Milk, with a `sign` (LineSign): the card says by its light whether it is on. The sign stands in the same place
-    // either way, large; what is on is clear glass as a whole, written on in black, and the sign is engraved in it
-    // (a list beside a page only leads there, and which one is open is what it has to say: there it has its disc)
     property string sign: ""
     property bool listed: false
     readonly property bool signed: Theme.milk && sign !== "" && !listed
@@ -54,13 +50,13 @@ Plate {
         id: opening
         on: card.open
         color: card.sharedFill ? "transparent" : Theme.fill
-        from: card.height / 2; across: 37 + 13 * card.signing
+        from: card.height / 2; across: card.switchable ? card.width - 44 : 37
         above: card.grouped && card.place > 0
         below: card.grouped && card.place < card.parent.children.length - 1
     }
     readonly property bool written: open || Theme.milk && opening.way > 0.2
     readonly property bool glyphic: Theme.skin.glyphic ?? false
-    emblem: glyphic ? icon : ""; emblemAt: "left"; emblemLit: on ? 1 : 0; near: area.containsMouse || head.lit
+    emblem: glyphic ? icon : ""; emblemAt: "left"; emblemLit: on ? 1 : 0; near: area.containsMouse || toggleArea.containsMouse
     scale: area.pressed ? 0.98 : 1
     Behavior on scale { Spring { kind: "press" } }
     HoverGlow { active: !card.grouped; reach: 170 }
@@ -74,64 +70,50 @@ Plate {
         bottomLeftRadius: opening.bottomLeftRadius; bottomRightRadius: opening.bottomRightRadius
         color: Theme.hoverOn(card)
         visible: opacity > 0
-        opacity: card.open && opening.way > 0.98 && (area.containsMouse || graver.containsMouse) ? 1 : 0
+        opacity: card.open && opening.way > 0.98 && area.containsMouse ? 1 : 0
         Behavior on opacity { NumberAnimation { duration: Theme.animBase; easing.type: Easing.OutCubic } }
     }
-    // (where the card has a switch the sign is that)
-    Item {
-        id: mark
-        x: 22; width: 56; height: 56
-        anchors.verticalCenter: parent.verticalCenter
-        visible: card.signing > 0
-        scale: graver.pressed ? 0.90 : graver.containsMouse ? 1.07 : 1
-        Behavior on scale { Spring { kind: "press" } }
-        // Written first and last, engraved as soon as there is glass all around it. What is written lies on the
-        // engraving and gives it free: two that fade into each other would be neither on the way
-        LineSign {
-            name: card.sign
-            color: Theme.etched
-            visible: opening.way > 0.3
-        }
-        LineSign {
-            name: card.sign
-            property color ink: card.written ? Theme.accentFg : Theme.idle
-            Behavior on ink { ColorAnimation { duration: Theme.animFast; easing.type: Easing.OutCubic } }
-            color: ink
-            opacity: color.a * card.signing * Math.max(0, Math.min(1, 1 - (opening.way - 0.35) / 0.45))
-            visible: opacity > 0
-        }
-    }
-    MouseArea { id: area; anchors.fill: parent; hoverEnabled: true; onClicked: card.clicked() }
     MouseArea {
-        id: graver
-        width: 88; height: card.height
-        enabled: card.signed && card.switchable
-        visible: enabled
+        id: area
+        anchors.fill: parent
+        anchors.rightMargin: toggle.visible ? toggle.width + 14 : 0
         hoverEnabled: true
-        onClicked: card.switched()
+        cursorShape: Qt.PointingHandCursor
+        onClicked: card.clicked()
     }
 
     RowLayout {
         anchors.fill: parent
-        anchors.leftMargin: (card.glyphic ? 28 : 14) + 24 * card.signing
+        anchors.leftMargin: card.glyphic ? 28 : 14
         anchors.rightMargin: 14
         spacing: 12
 
-        IconDisc {
-            id: head
-            icon: card.icon
-            on: card.on
-            sunk: card.inked || Theme.milk && card.written
-            clickable: card.switchable && !card.signed
-            onClicked: card.switched()
-            opacity: card.glyphic ? 0 : (1 - card.signing) * (card.sign === "" ? 1 : Math.max(0, 1 - opening.way / 0.14))      // the emblem stands in its place
+        Item {
+            implicitWidth: 46
+            implicitHeight: 46
+            IconDisc {
+                anchors.fill: parent
+                icon: card.icon
+                on: card.on
+                sunk: card.inked || Theme.milk && card.written
+                opacity: card.glyphic ? 0 : 1 - card.signing
+            }
+            LineSign {
+                anchors.centerIn: parent
+                name: card.sign
+                size: 42
+                line: 4.2
+                color: card.written ? Theme.onDye : Theme.text
+                opacity: color.a * card.signing
+                visible: opacity > 0
+            }
         }
         ColumnLayout {
             Layout.fillWidth: true
             spacing: 1
             Text {
                 Layout.fillWidth: true
-                text: card.title
+                text: card.title + (card.sign !== "" ? " 󰅂" : "")
                 color: card.inked || card.written ? Theme.accentFg : Theme.text
                 elide: Text.ElideRight
                 font { family: Theme.font; pixelSize: Theme.islandFontSize - 2; bold: true }
@@ -145,7 +127,43 @@ Plate {
             }
         }
         Row { id: extra; visible: children.length > 0 }
+        // The entire end of the row belongs to the switch. Keep a gap
+        // between its target and the disclosure cue beside the title.
+        Item {
+            id: toggle
+            visible: card.switchable
+            implicitWidth: 60
+            Layout.fillHeight: true
+            readonly property color ink: card.written ? Theme.onDye : card.on ? Theme.accent : Theme.textDim
+            Rectangle {
+                anchors.centerIn: parent
+                width: 44; height: 24; radius: 12
+                color: "transparent"
+                antialiasing: true
+                border.width: 2
+                border.color: toggle.ink
+                scale: toggleArea.pressed ? 0.94 : toggleArea.containsMouse ? 1.06 : 1
+                Behavior on scale { Spring { kind: "press" } }
+                Rectangle {
+                    width: 14; height: 14; radius: 7
+                    antialiasing: true
+                    x: card.on ? parent.width - width - 5 : 5
+                    y: 5
+                    color: toggle.ink
+                    Behavior on x { Spring { kind: "snappy" } }
+                }
+            }
+            MouseArea {
+                id: toggleArea
+                anchors.fill: parent
+                anchors.rightMargin: -14
+                hoverEnabled: true
+                cursorShape: Qt.PointingHandCursor
+                onClicked: card.switched()
+            }
+        }
         Text {
+            visible: card.sign === ""
             text: "󰅂"
             color: card.inked || card.written ? Theme.accentFg : Theme.textDim
             font { family: Theme.font; pixelSize: Theme.fontBody }

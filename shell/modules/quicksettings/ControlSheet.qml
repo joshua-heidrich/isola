@@ -168,10 +168,12 @@ ModalSheet {
                         sharedFill: connections.sharedFill
                         leads: "net"
                         icon: links.netLines.length > 0 ? links.netLines[0].icon : "󰤮"
-                        sign: links.netLines.length > 0 && links.netLines[0].label !== "Wired" ? "wifi" : "globe"
-                        title: "Internet"
-                        subtitle: links.netSummary
-                        on: links.netLines.length > 0
+                        sign: links.wifiRow ? "wifi" : "globe"
+                        title: links.wifiRow ? "Wi-Fi" : "Internet"
+                        subtitle: links.wifiRow && !links.wifiEnabled ? "Off" : links.netSummary
+                        on: links.wifiRow ? links.wifiEnabled : links.netLines.length > 0
+                        switchable: links.wifiRow
+                        onSwitched: links.setWifi(!links.wifiEnabled)
                     }
                     Card {
                         readonly property var links: sheet.panel.links
@@ -182,7 +184,7 @@ ModalSheet {
                         title: "Bluetooth"
                         subtitle: links.btSummary
                         on: links.btPowered
-                        switchable: links.btAvailable
+                        switchable: links.btKnown && links.btAvailable
                         onSwitched: links.setBluetooth(!links.btPowered)
                     }
                 }

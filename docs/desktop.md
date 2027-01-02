@@ -181,6 +181,12 @@ three steps and no more: island, chip, type. Nothing is painted on.
   Internet and Bluetooth share a treatment. A separate check around the
   label on a switch keeps legible details clear. Status colours keep their
   stronger tint.
+- Small selections borrow the hue of the soft pane around them. Set
+  `Plate.glassSelected` during a colour transition so the material follows
+  both edges of a hover. Use `Plate.Reading` for small values, `Plate.Plot`
+  for traces and `Plate.Dense` for related controls that share a backdrop.
+  The shortcut keyboard and list each reserve one region for their labels,
+  with held modifiers sampled separately.
 - What does something right away when it is clicked in the bar (the update button) has the
   hover of all the others, but dyed in its own color, and icon and number are holes in it
   through which the wallpaper is seen (`Hotspot.tone`, `Theme.dye()`). While progress fills
@@ -188,11 +194,10 @@ three steps and no more: island, chip, type. Nothing is painted on.
 - What is not on is a window as well, on a sheet: a chip there shows the same wallpaper in
   the same place, dark (`dimmed()` in `milk.frag`; pale in the light scheme). On and off are
   two lights on one picture, and nothing has a bulge. On an island a chip stays milk.
-- A card with a `sign` (`quicksettings/LineSign.qml`: Internet, Bluetooth) has it large on
-  the left, on or off. Off it is written, on it is engraved in the glass: `Theme.etched`, a
-  whole chip on a window, which `milk.frag` gives a shade at the upper edge
-  and a light behind the lower.
-- Clear glass moves instead of changing color: a switch opens from its sign
+- In Connections the line icon and the title with its chevron lead to the
+  detail page. The trailing switch alone controls the radio. A wired link
+  always leads to Internet. Wi-Fi can still be controlled on that page.
+- Clear glass opens from the switch that was pressed
   (`quicksettings/Opening.qml`), a choice runs over (`SegmentedPill`), the
   pane under the chosen vital and the mark of a list glide (`Glide.qml`). A slider does not: held, its end is where the pointer is (`Tide.qml`). Under it type is inked dark by the shader, pixel
   by pixel, so nothing in the shell has to time that.
@@ -590,6 +595,11 @@ is (0 to 1); `terminal`, the same for kitty; `framed` for an accent frame around
   unseen and swings once per new notification; Do not disturb
   (`Super+Ctrl+,`, persisted in `notifications-dnd`) keeps it quiet. There
   are no popups.
+- The speaker in the system pill opens Sound (`qs ipc call sound toggle`).
+  Scroll over the speaker to change output by five percentage points per
+  detent, up to 100%. Middle-click to mute or unmute. The island has both
+  level sliders, mute buttons and the available output and input devices.
+  Settings and the island share the same PipeWire defaults.
 - System pill (link, Bluetooth, gear) — quick settings island. The link opens
   it on the internet page, Bluetooth on its page, the gear (its outline
   lights up under the pointer) on the main page, a control center: CPU, memory and GPU as rings (a click opens the Activity sheet on

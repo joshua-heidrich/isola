@@ -11,9 +11,9 @@ Image {
     property real line: 4.6             // of 64
 
     readonly property var lines: ({
-        globe: "M7 32a25 25 0 1 0 50 0a25 25 0 1 0-50 0M32 7c-15 13-15 37 0 50c15-13 15-37 0-50M9.5 23.5h45M9.5 40.5h45",
+        globe: "M7 32a25 25 0 1 0 50 0a25 25 0 1 0-50 0M32 7C18 20 18 44 32 57C46 44 46 20 32 7ZM7 32H57",
         wifi: "M6 25c15-14 37-14 52 0M15 35c10-9.500 24-9.500 34 0M24 45c5-4.500 11-4.500 16 0M32 54v0.010",
-        bluetooth: "M18 19.500L46 44.500L32 57V7L46 19.500L18 44.500"
+        bluetooth: "M17 18L46 44L32 57V7L46 20L17 46"
     })
     width: size; height: size
     // (twice as fine as it is shown: a sheet has a scale of its own)

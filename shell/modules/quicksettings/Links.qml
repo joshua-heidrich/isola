@@ -10,6 +10,9 @@ Scope {
 
     // ---- Network ----
     property bool wifiEnabled: false
+    property bool wifiAvailable: false
+    // A Wi-Fi switch must never look like it disconnects a wired link.
+    readonly property bool wifiRow: wifiAvailable && !netLines.some(l => l.wired)
     property bool netKnown: false // nmcli has answered at least once
     property var netLines: []     // [{ icon, label }] - active connections
     readonly property string netSummary: netLines.length > 0 ? netLines.map(l => l.label).join(" · ")
@@ -61,20 +64,23 @@ Scope {
     Process {
         id: netProc
         command: ["sh", "-c",
-            "nmcli -t -f TYPE,STATE,CONNECTION device status 2>/dev/null; echo \"RADIO:$(nmcli radio wifi 2>/dev/null)\""]
+            "export LC_ALL=C; nmcli -t -f TYPE,STATE,CONNECTION device status 2>/dev/null; echo \"RADIO:$(nmcli radio wifi 2>/dev/null)\""]
         stdout: StdioCollector {
             onStreamFinished: {
                 const lines = [];
+                let wifi = false;
                 for (const line of text.split("\n")) {
                     if (line.startsWith("RADIO:")) {
                         net.wifiEnabled = line.includes("enabled");
                         continue;
                     }
                     const f = line.split(":");
+                    if (f[0] === "wifi" && f[1] !== "unmanaged") wifi = true;
                     if (f.length < 3 || f[1] !== "connected") continue;
-                    if (f[0] === "ethernet") lines.push({ icon: "󰈀", label: "Wired" });
+                    if (f[0] === "ethernet") lines.push({ icon: "󰈀", label: "Wired", wired: true });
                     else if (f[0] === "wifi") lines.push({ icon: "󰖩", label: f.slice(2).join(":") });
                 }
+                net.wifiAvailable = wifi;
                 net.netLines = lines;
                 net.netKnown = true;
             }

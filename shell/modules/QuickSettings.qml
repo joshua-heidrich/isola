@@ -153,17 +153,21 @@ IslandPanel {
                     spacing: 10
                     NavCard {
                         icon: linkState.netLines.length > 0 ? linkState.netLines[0].icon : "󰤮"
-                        title: "Internet"
-                        subtitle: linkState.netSummary
-                        on: linkState.netLines.length > 0
+                        sign: linkState.wifiRow ? "wifi" : "globe"
+                        title: linkState.wifiRow ? "Wi-Fi" : "Internet"
+                        subtitle: linkState.wifiRow && !linkState.wifiEnabled ? "Off" : linkState.netSummary
+                        on: linkState.wifiRow ? linkState.wifiEnabled : linkState.netLines.length > 0
+                        switchable: linkState.wifiRow
+                        onSwitched: linkState.setWifi(!linkState.wifiEnabled)
                         onClicked: qsPanel.page = "net"
                     }
                     NavCard {
                         icon: linkState.btPowered ? "󰂯" : "󰂲"
+                        sign: "bluetooth"
                         title: "Bluetooth"
                         subtitle: linkState.btSummary
                         on: linkState.btPowered
-                        switchable: linkState.btAvailable
+                        switchable: linkState.btKnown && linkState.btAvailable
                         onClicked: qsPanel.page = "bt"
                         onSwitched: linkState.setBluetooth(!linkState.btPowered)
                     }
