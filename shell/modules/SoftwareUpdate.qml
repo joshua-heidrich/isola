@@ -651,6 +651,7 @@ Scope {
                         Plate {
                             anchors.fill: parent
                             radius: Theme.slab(24)
+                            glassRole: Plate.Plot
                             color: win.cardBg
                             opacity: upd.logOpen ? 1 : 0
                             visible: opacity > 0

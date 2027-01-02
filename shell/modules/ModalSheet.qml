@@ -131,5 +131,9 @@ PanelWindow {
     property alias glassBox: way.glassBox
     property alias glassStrength: way.glassStrength
     readonly property real magnification: way.near
-    Arrival { id: way; Component.onCompleted: open = Qt.binding(() => modal.open) }
+    Arrival {
+        id: way
+        glassRoots: modal.sign !== "" ? [sheetBody] : []
+        Component.onCompleted: open = Qt.binding(() => modal.open)
+    }
 }

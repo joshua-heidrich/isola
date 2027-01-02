@@ -165,16 +165,22 @@ three steps and no more: island, chip, type. Nothing is painted on.
   where the color means something). Its code
   is a dye with a channel that is 0. How strong the tint is stands at the top of
   `milk.frag`; `Theme.windows = false` makes colored chips of all of them again.
-- The selected workspace and the first column of quick settings adapt to the
-  wallpaper beneath them. `GlassRegion.qml` uses three corners of the arrival
-  mark for the selection or connection card bounds. The centre still carries
-  the fade. Without this mark the renderer keeps the usual material.
-- `profile.frag` measures fine detail, broad changes in brightness and colour
-  on the GPU. It writes one rectangle and one set of material parameters per
-  column in a 5 × 2 texture. Internet and Bluetooth share a treatment. The four
-  switches below them use separate samples, so one busy patch can soften while
-  its neighbour stays clear. Keep their geometry in sync with `ControlSheet.qml`.
-  Quiet active surfaces pick up a fine rim and a gradient from the wider scene.
+- `GlassMap.qml` measures visible controls on islands and sheets, including
+  moving selections and the filled portion of a volume slider. The desktop
+  module enables this with `glassRegions` when the renderer supports the
+  extended arrival mark. Older installations keep the eight-pixel mark for
+  the workspace and the first column of quick settings.
+- The strip holds 63 rectangles in layout coordinates. The centre of the
+  original mark still carries the fade. `profile.frag` uses the first three
+  rows of a 64 × 39 texture for bounds, treatment and colour. Each cell of
+  the remaining 64 × 36 grid points to up to four overlapping controls.
+  Active selections and smaller controls take priority over their tracks.
+- The material samples the wallpaper under each control. On busy sheets it
+  softens fine detail. Active islands always stay blurred. Quiet, tinted
+  surfaces pick up the local hue, while pale fog gives a cooler light edge.
+  Internet and Bluetooth share a treatment. A separate check around the
+  label on a switch keeps legible details clear. Status colours keep their
+  stronger tint.
 - What does something right away when it is clicked in the bar (the update button) has the
   hover of all the others, but dyed in its own color, and icon and number are holes in it
   through which the wallpaper is seen (`Hotspot.tone`, `Theme.dye()`). While progress fills

@@ -83,7 +83,13 @@ Singleton {
     readonly property color headline: milk ? Qt.rgba(0, 1, 0, 0.9) : text
     // A large reading: the picture as long as all is well (`t` as in level()), then the color that warns. A look
     // without clear type shows it in `plain`
-    function reading(t, plain) { return !milk ? plain : t > 0.3 ? loud(status(t)) : figure; }
+    // A compact reading needs consistent ink across all its digits. Only
+    // display-sized values have room to show a wider part of the picture.
+    function reading(t, plain, pixels) {
+        if (!milk) return plain;
+        if (pixels < 48) return t > 0.3 ? level(t) : text;
+        return t > 0.3 ? loud(status(t)) : figure;
+    }
     // Type on a dyed chip: the material inks it dark, whatever it is painted in
     readonly property color onDye: Qt.rgba(1, 1, 1, 0.9)
     // A headline that leans toward a color, and a sign as large as a figure, through which the

@@ -9,6 +9,7 @@ let
   # What the shell and the scripts have to know (shell/services/Settings.qml)
   settings = {
     inherit (cfg) weather player;
+    glassRegions = true; # The matching renderer reserves the extended arrival mark.
     keyboard = config.services.xserver.xkb.layout;
     ai = cfg.ai.enable;
     passwords = cfg.chrome.enable;

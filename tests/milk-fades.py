@@ -44,31 +44,39 @@ def target(w,h): t=tex(np.zeros((h,w,4),np.uint8)); f=U(); gf(1,C.byref(f)); bf(
 # have the same mean light, with fine detail in the first switch only.
 def profiles():
     p=program(open(sys.argv[3]).read())
-    t=tex(np.zeros((2,5,4),np.float32),fl=True)
+    t=tex(np.zeros((39,64,4),np.float32),fl=True)
     f=U(); gf(1,C.byref(f)); bf(0x8D40,f); ft(0x8D40,0x8CE0,0x0DE1,t,0)
-    def read_profile(scale,sheet=True,marked=True):
+    def read_profile(scale,sheet=True,marked=True,areas=None):
         w,h=round(640*scale),round(480*scale)
         y,x=(np.mgrid[:h,:w]+.5)/scale
         px=np.ones((h,w,4))
         # As in GlassRegion: key, coarse x/y and width, fine x/y and height
-        if marked:
+        if areas is not None:
+            px[(y>=5)&(y<8)&(x<3),:3]=[.5,1,len(areas)/255]
+            for i,(left,top,width,height,radius,role) in enumerate(areas):
+                col=(x>=8+4*i)&(x<12+4*i)
+                for j,(value,extra) in enumerate([(1024+left,radius/128),(1024+top,role/255),(width,0),(height,0)]):
+                    px[col&(y>=2*j)&(y<2*j+2),:3]=[int(value//32)/255,value%32/32,extra]
+        elif marked:
             px[(y>=5)&(y<8)&(x<3),:3]=[0,1,1]
             px[(x>=5)&(x<8)&(y<3),:3]=[4/255,2/255,444/765]
             px[(x>=5)&(x<8)&(y>=5)&(y<8),:3]=[0,0,164/255]
         wall=np.ones((h,w,4))
         wall[:,:,:3]=[.8,.85,.9]
+        if areas is not None:
+            wall[y<200,:3]=[.26,.24,.39]
         noise=(y>208)&(y<292)&(x>64)&(x<280)
         wall[noise,:3]=np.random.default_rng(42).random((noise.sum(),1))
-        use(p); vp(0,0,5,2)
+        use(p); vp(0,0,64,39)
         for i,(name,source) in enumerate([(b'drawnTex',px),(b'wallTex',wall)]):
             act(0x84C0+i); tex(b8(source),True); u1i(loc(p,name),i)
         for name,value in [('scale',scale),('sheet',sheet),('white',0.),('fade',1.)]:
             u1(loc(p,name.encode()),float(value))
         da(5,0,4)
-        result=np.empty((2,5,4),np.float32)
-        rp(0,0,5,2,0x1908,0x1406,result.ctypes.data_as(V))
+        result=np.empty((39,64,4),np.float32)
+        rp(0,0,64,39,0x1908,0x1406,result.ctypes.data_as(V))
         assert not err() and np.isfinite(result).all()
-        return result
+        return result if areas is not None else result[:2,:5]
     for scale in [1.,1.25,2.]:
         boxes,style=read_profile(scale)
         assert np.allclose(boxes[0]/scale,[64,32,444,164],atol=1)
@@ -78,6 +86,18 @@ def profiles():
         assert not read_profile(scale,marked=False).any()
         island=read_profile(scale,False)
         assert not island[:,1:].any() and island[1,0,3]==0.
+        # A partial slider above a chart, a gauge, and a nested active tab.
+        areas=[(64,32,151.5,56,28,0),(64,32,444,56,28,0),(64,208,216,84,11,3),
+               (292,208,216,220,15,4),(54,318,44,44,22,0)]
+        table=read_profile(scale,areas=areas)
+        assert np.allclose(table[0,1:6]/scale,np.array(areas)[:,:4],atol=.4)
+        assert np.allclose(table[2,1,:3],[.26,.24,.39],atol=.01)
+        assert abs(table[2,1,3]/scale-28)<.4
+        assert list(table[3+4,10,:2])==[1,2] and table[3+4,32,0]==2
+        assert table[1,3,0]>2 and table[1,4,0]>=5.59
+        bar=read_profile(scale,False,areas=areas)
+        assert bar[1,5,1]>.8 and not bar[1,1:,3].any()
+        assert not read_profile(scale,marked=False).any()
     print("Wallpaper profiles passed",flush=True)
 
 if len(sys.argv)>3:

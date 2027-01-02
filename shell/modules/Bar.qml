@@ -244,7 +244,7 @@ Scope {
             width: Theme.milk ? 0 : win.width
             height: Theme.milk ? 0 : Theme.barHeight
             // Milk: pill by pill, so that the glass knows what has a window behind it
-            Region { width: mark.visible ? 8 : 0; height: mark.visible ? 8 : 0 }
+            Region { width: mark.visible ? 8 + 4 * controls.count : 0; height: mark.visible ? 8 : 0 }
             Part { at: wsPills }
             Part { at: centerPill }
             Part { at: toolsPill }
@@ -430,7 +430,7 @@ Scope {
             readonly property real way: (open.find(c => c.focused) ?? open[0])?.pictures ?? 1
             width: 8; height: 8
             antialiasing: false
-            visible: Theme.milk && (way < 1 || focusRegion.box.width > 0)
+            visible: Theme.milk && (way < 1 || focusRegion.box.width > 0 || controls.count > 0)
             GlassRegion {
                 id: focusRegion
                 box: {
@@ -438,6 +438,12 @@ Scope {
                     if (!r || r.width <= 0 || !Theme.milk || bar.covered) return Qt.rect(0, 0, 0, 0);
                     return Qt.rect(pillRow.x + wsPills.x + r.x, wsPills.y + r.y - 14 * bar.veil, r.width, r.height);
                 }
+            }
+            GlassMap {
+                id: controls
+                island: true
+                roots: [strip, islandHost]
+                visible: count > 0
             }
             // (green: where the pill's own cover stands, which is not the island's)
             property real cover: 0

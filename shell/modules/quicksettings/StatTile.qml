@@ -6,6 +6,7 @@ import ".."
 
 Plate {
     id: tile
+    glassRole: Plate.Reading
 
     property string label: ""
     property string value: ""
@@ -40,7 +41,7 @@ Plate {
             visible: Theme.milk
             text: visible ? tile.value : ""
             still: !Theme.glide
-            color: Theme.reading(tile.alarm, tile.tone)
+            color: Theme.reading(tile.alarm, tile.tone, font.pixelSize)
             font { family: Theme.headFont; pixelSize: 34; weight: Font.ExtraBold }
         }
         Text {

@@ -6,6 +6,7 @@ import "../theme"
 
 Rectangle {
     id: exit
+    readonly property int glassRole: Plate.Control
 
     property string action: ""
     property string icon: ""

@@ -60,7 +60,7 @@ struct SFilm {
     SP<Render::IFramebuffer> quarter, eighth;
     SP<Render::IFramebuffer> between, far, line, middle; // 1/16
     SP<Render::IFramebuffer> pane, chip;           // 1/8
-    SP<Render::IFramebuffer> profile; // rectangles and wallpaper treatment, 5 by 2
+    SP<Render::IFramebuffer> profile; // bounds, treatment, tint and spatial index
     CBox                     box;
     CRegion                  parts;        // where the layer drew the last time, framebuffer px
     uint64_t                 toned = 0; // a sheet: the capture its tones are from, they depend on nothing else

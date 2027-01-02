@@ -1,9 +1,10 @@
 #version 300 es
 precision highp float;
 
-// Two texels per surface. Measure the actual captured wallpaper, never
-// the application below the pane. Row 0 holds framebuffer rectangles,
-// row 1 the focus level, amount of frost, accent share and local detail.
+// The first three rows hold rectangles, material parameters and the local
+// colour with its corner radius. The remaining 64 x 36 cells index the
+// overlapping surfaces, so even a long list costs a bounded number of
+// lookups per pixel in milk.frag.
 uniform highp sampler2D drawnTex, wallTex;
 uniform float scale, white, sheet, fade;
 out vec4 fragColor;
@@ -67,8 +68,8 @@ float calm(Region a) {
     return (1.-smoothstep(.065,.19,a.span))*(1.-smoothstep(.008,.028,a.fine));
 }
 
-// A colourful shape need not hide its detail unless it crosses the label.
-// Measure that strip separately on the active scheme switch.
+// A colourful shape need not hide its detail unless it crosses the caption.
+// Sample across the text band of a short control.
 float labelTexture(vec4 box, float unit) {
     float lo = 1., hi = 0., diff = 0.;
     for (int i=0; i<48; i++) {
@@ -81,8 +82,10 @@ float labelTexture(vec4 box, float unit) {
     return max(smoothstep(.018,.035,diff/48.),smoothstep(.36,.65,hi-lo));
 }
 
-vec4 treatment(vec4 box, int column) {
-    bool pair = sheet > .5 && column == 0;
+// Plate.Content. Apply the same rules across pages and wallpaper changes.
+const int CONTROL = 0, PAIRED_ROWS = 1, CAPTION = 2, READING = 3, PLOT = 4;
+vec4 treatment(vec4 box, int role) {
+    bool pair = sheet > .5 && role == PAIRED_ROWS;
     float unit = scale / 1.25;
     vec4 part = box;
     if (pair) part.w *= .5;
@@ -92,13 +95,27 @@ vec4 treatment(vec4 box, int column) {
     float y = .5*(a.mean+b.mean);
     float frost = min(calm(a),calm(b));
     float tint = 1.-smoothstep(.42,.85,y);
-    // The workspace keeps the blurred island background even on a busy scene.
-    if (sheet < .5) return vec4(0.,frost,tint,0.);
     float fine = .5*(a.fine+b.fine), chroma = .5*(a.chroma+b.chroma);
     float textureLevel = max(smoothstep(.030,.055,fine),
                              smoothstep(.018,.040,fine)*smoothstep(.105,.20,chroma));
     float bold = smoothstep(.135,.19,.5*(a.edge+b.edge))*smoothstep(.09,.20,chroma);
     float blur = max(3.8*textureLevel,5.37*bold);
+    // Islands only use this to increase their existing blur. Sharp
+    // wallpaper is reserved for lettering and never for an active surface.
+    if (sheet < .5) {
+        // Compact selections need a clear edge even above a noisy scene.
+        float compact = 1.-smoothstep(48.,96.,max(box.z,box.w)/scale);
+        frost = max(frost,.84*compact);
+        return vec4(blur,frost,tint,0.);
+    }
+    // A trace needs a quiet ground along its entire length, even over
+    // large shapes with few edges. Keep small gauges legible as well.
+    if (role == PLOT) blur = 5.6 + .8*max(smoothstep(.04,.24,a.span),textureLevel);
+    if (role == READING) blur = max(blur,3.8*smoothstep(.04,.18,a.span));
+    // A group of small dark branches can cross several lines even with
+    // little average colour variation. Keep broad silhouettes intact.
+    if (role == CONTROL)
+        blur = max(blur, 3.8*smoothstep(.009,.021,fine)*smoothstep(.044,.12,a.span));
     float shine = 0.;
     if (pair) {
         blur = max(blur,3.8*smoothstep(.18,.32,max(a.edge,b.edge)));
@@ -111,20 +128,78 @@ vec4 treatment(vec4 box, int column) {
             frost *= 1.-keep;
             shine *= 1.-keep;
         }
-    } else if (column == 4 && blur > 0.) {
+    } else if (role == CAPTION && blur > 0.) {
+        // One large silhouette can stay visible where a mass of small,
+        // competing colours would interfere with a short label.
+        blur *= max(smoothstep(.025,.046,fine),smoothstep(.06,.14,chroma));
         float color = smoothstep(.91,.97,a.coherence)*smoothstep(.40,.56,a.saturation);
         blur *= 1.-color*(1.-smoothstep(.04,.055,fine))*(1.-labelTexture(box,unit));
     }
     return vec4(blur,frost,tint,shine);
 }
 
+// GlassMap.qml uses a two-byte position and size, plus radius and role.
+vec4 rectangle(int index, out float radius, out int role) {
+    float x = 10. + 4.*float(index-1);
+    vec3 a = mark(vec2(x,1.)).rgb, b = mark(vec2(x,3.)).rgb;
+    vec2 c = mark(vec2(x,5.)).rg, d = mark(vec2(x,7.)).rg;
+    radius = a.b * 128. * scale;
+    role = int(round(255.*b.b));
+    return (32.*(round(255.*vec4(a.r,b.r,c.r,d.r))+vec4(a.g,b.g,c.g,d.g))
+            - vec4(1024.,1024.,0.,0.))*scale;
+}
+
+void mapped(int column, int row, int count) {
+    if (row >= 3) {
+        vec2 cell = vec2(textureSize(wallTex,0))/vec2(64.,36.);
+        vec2 center = (gl_FragCoord.xy-vec2(0.,3.))*cell;
+        vec4 candidates = vec4(0.);
+        int n = 0;
+        for (int i=1; i<=count; i++) {
+            float radius;
+            int role;
+            vec4 r = rectangle(i,radius,role);
+            if (all(lessThanEqual(abs(center-r.xy-.5*r.zw),.5*(cell+r.zw)+2.))) {
+                candidates[n++] = float(i);
+                if (n == 4) break;
+            }
+        }
+        fragColor = candidates;
+        return;
+    }
+    if (column == 0) { fragColor.w = -1.; return; }
+    if (column > count) return;
+    float radius;
+    int role;
+    vec4 box = rectangle(column,radius,role);
+    if (min(box.z,box.w) < 4.*scale) return;
+    if (row == 0) fragColor = box;
+    else if (row == 1) {
+        fragColor = treatment(box,role);
+        fragColor.xyw *= smoothstep(.55,1.,fade);
+    } else {
+        vec3 avg = vec3(0.);
+        float lod = max(1.,log2(min(box.z,box.w)*.25));
+        for (int i=0; i<16; i++)
+            avg += sampleAt(box.xy+box.zw*((vec2(i%4,i/4)+.5)*.25),lod);
+        fragColor = vec4(avg/16.,radius);
+    }
+}
+
 void main() {
     fragColor = vec4(0.);
     int column = int(gl_FragCoord.x);
-    if ((sheet < .5 && column != 0) || fade < .5) return;
-    // GlassRegion.qml. A missing mark (including older shells) is a no-op.
+    if (fade < .5) return;
+    int row = int(gl_FragCoord.y);
     vec4 key = mark(vec2(1.5,6.5));
-    if (key.a < .95 || key.r > .03 || key.g < .97 || key.b < .005) return;
+    if (key.a < .95 || key.g < .97) return;
+    if (abs(key.r-.5) < .03) {
+        mapped(column,row,clamp(int(round(255.*key.b)),0,63));
+        return;
+    }
+    if (row > 1 || column >= 5 || (sheet < .5 && column != 0)) return;
+    // GlassRegion.qml. A missing mark (including older shells) is a no-op.
+    if (key.r > .03 || key.b < .005) return;
     vec3 coarse = mark(vec2(6.5,1.5)).rgb;
     vec3 fine = mark(vec2(6.5)).rgb;
     vec4 box = vec4(16.*(round(255.*coarse.xy)+fine.xy),765.*coarse.z,255.*fine.z)*scale;
@@ -141,7 +216,7 @@ void main() {
         fragColor = box;
         return;
     }
-    vec4 style = treatment(box,column);
+    vec4 style = treatment(box,column == 0 ? PAIRED_ROWS : CAPTION);
     style.xyw *= clamp(key.b,0.,1.)*smoothstep(.55,1.,fade);
     fragColor = style;
 }

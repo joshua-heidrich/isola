@@ -34,7 +34,7 @@ ColumnLayout {
         visible: Theme.milk
         text: visible ? hero.value : ""
         still: !Theme.glide
-        color: Theme.reading(hero.alarm, Theme.text)
+        color: Theme.reading(hero.alarm, Theme.text, font.pixelSize)
         font { family: Theme.headFont; pixelSize: 80; weight: Font.ExtraBold }
     }
     BigText {

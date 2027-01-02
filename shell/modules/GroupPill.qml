@@ -180,6 +180,7 @@ Rectangle {
     // ---- Gliding selection capsule ----
     Rectangle {
         id: thumb
+        readonly property int glassRole: Plate.Control
         // The last selected segment. When the selection leaves this pill
         // the capsule shrinks away where it was instead of jumping.
         property Item target: null

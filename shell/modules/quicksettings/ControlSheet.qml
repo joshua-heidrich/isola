@@ -160,6 +160,7 @@ ModalSheet {
                 Group { text: sheet.front ? "CONNECTIONS" : "SETTINGS" }
                 CardGroup {
                     id: connections
+                    glassRole: sheet.front ? Plate.PairedRows : Plate.Control
                     seamless: true
                     bare: !sheet.front
                     Card {

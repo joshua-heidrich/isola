@@ -57,7 +57,7 @@ Item {
                 visible: Theme.milk
                 text: visible ? tile.value : ""
                 still: !Theme.glide
-                color: tile.on || tile.alarm > 0.3 ? Theme.reading(tile.alarm, Theme.text) : Theme.textDim
+                color: tile.on || tile.alarm > 0.3 ? Theme.reading(tile.alarm, Theme.text, font.pixelSize) : Theme.textDim
                 font { family: Theme.headFont; pixelSize: 42; weight: Font.ExtraBold }
             }
             BigText {

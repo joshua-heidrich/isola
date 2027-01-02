@@ -55,7 +55,7 @@ Plate {
             spacing: 14
             Text {
                 text: card.latest ? card.latest.score : "–"
-                color: card.latest ? Theme.reading(card.auditor.scoreAlarm(card.latest.score), card.tone) : card.tone
+                color: card.latest ? Theme.reading(card.auditor.scoreAlarm(card.latest.score), card.tone, font.pixelSize) : card.tone
                 Behavior on color { enabled: !Theme.milk; ColorAnimation { duration: 400 } }
                 font { family: Theme.headFont; pixelSize: Theme.milk ? 56 : 44; weight: Theme.milk ? Font.ExtraBold : Font.Bold }
             }

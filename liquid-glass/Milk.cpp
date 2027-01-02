@@ -135,7 +135,7 @@ bool film(Render::CRenderContext& ctx, const SDraw& data, const CRegion& damage,
     const int w = static_cast<int>(data.box.w), h = static_cast<int>(data.box.h);
     const auto at = [](int size, int by) { return std::max((size + by - 1) / by, 1); };
     const bool fresh = f.box != data.box || !f.quarter;
-    if (!allocate(f.profile, 5, 2, DRM_FORMAT_ABGR16161616F) || !allocate(f.quarter, at(w, 4), at(h, 4), DRM_FORMAT_ABGR8888) || !allocate(f.eighth, at(w, 8), at(h, 8), DRM_FORMAT_ABGR8888) ||
+    if (!allocate(f.profile, 64, 39, DRM_FORMAT_ABGR16161616F) || !allocate(f.quarter, at(w, 4), at(h, 4), DRM_FORMAT_ABGR8888) || !allocate(f.eighth, at(w, 8), at(h, 8), DRM_FORMAT_ABGR8888) ||
         !allocate(f.between, at(w, 16), at(h, 16), DRM_FORMAT_ABGR16161616F) || !allocate(f.far, at(w, 16), at(h, 16), DRM_FORMAT_ABGR16161616F) ||
         !allocate(f.line, at(w, 16), at(h, 16), DRM_FORMAT_ABGR16161616F) || !allocate(f.middle, at(w, 16), at(h, 16), DRM_FORMAT_ABGR16161616F) || !allocate(f.pane, at(w, 8), at(h, 8), DRM_FORMAT_ABGR16161616F) ||
         !allocate(f.chip, at(w, 8), at(h, 8), DRM_FORMAT_ABGR16161616F))
@@ -156,7 +156,7 @@ bool film(Render::CRenderContext& ctx, const SDraw& data, const CRegion& damage,
             glClear(GL_COLOR_BUFFER_BIT);
         });
     }
-    CRegion source = region.copy().expand(16.0 * std::max(scale, 1.0f)).intersect(data.box).add(CBox{0, 0, 8.0 * scale, 8.0 * scale}); // MILK_VERT and GlassRegion
+    CRegion source = region.copy().expand(16.0 * std::max(scale, 1.0f)).intersect(data.box).add(CBox{0, 0, 260.0 * scale, 8.0 * scale}); // MILK_VERT and GlassMap
     region.translate(-data.box.pos());
 
     scissorOff();

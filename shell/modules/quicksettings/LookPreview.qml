@@ -6,6 +6,7 @@ import "../../services"
 
 WallThumb {
     id: desk
+    readonly property bool skipGlassMap: true
 
     property string wall: ""
     property string kind: "pills"

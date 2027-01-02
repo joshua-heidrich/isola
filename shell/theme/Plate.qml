@@ -5,6 +5,10 @@
 import QtQuick
 Rectangle {
     id: plate
+    // Content classes shared with profile.frag. The default suits ordinary
+    // controls, including nested selections, sliders and action buttons.
+    enum Content { Control, PairedRows, Caption, Reading, Plot }
+    property int glassRole: Plate.Control
     property string kind: ""        // sunk: a recess (track, text field) | fill: the filled part of a track
     // For looks whose surfaces carry their icon themselves, large and cut by the
     // edge (skin.glyphic, drawn by the trim)

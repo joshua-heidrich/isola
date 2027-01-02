@@ -72,7 +72,7 @@ vec4 painted(vec2 uv) {
 }
 
 // The mark itself, with what its edge could touch
-bool marked(vec2 at, float scale) { return way.w > 0.5 && max(at.x, at.y) < 9.0 * scale; }
+bool marked(vec2 at, float scale) { return way.w > 0.5 && at.y < 9.0 * scale && at.x < 261.0 * scale; }
 
 float lum(vec3 c) { return dot(pow(max(c, 0.0), vec3(2.2)), LUMA); }
 
@@ -459,13 +459,33 @@ vec3 transmit(vec3 base, vec3 wall, float amount) {
     return mix(base, mix(vec3(dot(wall, LUMA)), wall, 0.45), amount);
 }
 
-// Only two shell elements opt in via GlassRegion: the selection in the
-// bar and the first column of quick settings. Both drawing passes agree.
-vec4 anchor, bounds, treatment;
+// The two drawing passes resolve the same surface. Smaller selections
+// precede the surrounding track in each cell of the spatial index.
+vec4 anchor, bounds, treatment, material;
 void locate(vec2 at) {
-    treatment = vec4(0.);
+    anchor = bounds = treatment = vec4(0.);
+    material = vec4(0.);
     if (way.w < .5) return;
     anchor = texelFetch(profileTex,ivec2(0,0),0);
+    if (anchor.w < 0.) {
+        ivec2 cell = clamp(ivec2(at/frame*vec2(64.,36.)),ivec2(0),ivec2(63,35));
+        vec4 candidates = texelFetch(profileTex,cell+ivec2(0,3),0);
+        for (int j=0; j<4; j++) {
+            int id = int(candidates[j]);
+            if (id == 0) break;
+            vec4 b = texelFetch(profileTex,ivec2(id,0),0);
+            if (any(greaterThan(abs(at-b.xy-.5*b.zw),.5*b.zw+1.))) continue;
+            vec4 m = texelFetch(profileTex,ivec2(id,2),0);
+            vec2 d = abs(at-b.xy-.5*b.zw)-.5*b.zw+m.w;
+            if (length(max(d,vec2(0.))) > m.w+1.) continue;
+            bounds = b;
+            material = m;
+            treatment = texelFetch(profileTex,ivec2(id,1),0);
+            return;
+        }
+        return;
+    }
+    // A shell with only the original eight-pixel mark.
     if (anchor.w <= 0.) return;
     vec2 p = at-anchor.xy;
     if (p.x < -2. || p.x > anchor.z+2. || p.y < -2. || p.y > 2.2*anchor.w) return;
@@ -508,7 +528,7 @@ float seenThrough(vec2 at, out vec3 seen, out float y, out vec2 slope) {
     y = dot(seen, LUMA);
     // All its tones, moved to where they can be written on
     float t = clamp(mix((y - best.z) / max(best.w - best.z, 0.12), 0.5, 0.25) + 1.5 * (y - dot(far, LUMA)), 0.0, 1.0);
-    return mix(t,.5,.055*blur);
+    return mix(t,.5,.055*blur+.45*smoothstep(5.4,6.4,blur));
 }
 
 // What is not on is a window too, with the light out: the same picture in the same place, in its own colors, as dark
@@ -520,6 +540,7 @@ vec3 dimmed(vec2 at) {
     float y, t = seenThrough(at, seen, y, slope);
     vec2  range = light > 0.5 ? DIM_LIGHT : DIM;
     float tone = mix(range.x, range.y, t);
+    seen = mix(seen,vec3(y),.52*smoothstep(5.4,6.4,treatment.x));
     vec3  c = fit(tone + (seen - y) * clamp(tone / max(y, 0.08), 0.25, 1.6) * mix(1.0, 0.70, light));
     // (paled, the shadows of a wood are gray: there the sheet lends its color)
     if (light > 0.5) { vec3 pane = texture(paneTex, v_texcoord).rgb; c = mix(c, pane * tone / max(dot(pane, LUMA), 0.2), 0.55); }
@@ -584,7 +605,7 @@ float etched(vec4 d) {
 // Keep the original colour for semantic controls and never sharpen an island.
 vec3 relief(vec3 base, vec2 at, vec3 accent) {
     if (treatment.y <= 0. && treatment.w <= 0.) return base;
-    float cornerPx = sheet > .5 ? 11. * anchor.w / 164. : bounds.w * .5;
+    float cornerPx = anchor.w < 0. ? material.w : (sheet > .5 ? 11. * anchor.w / 164. : bounds.w * .5);
     vec2 halfSize = .5*bounds.zw;
     vec2 pos = at-(bounds.xy+halfSize);
     vec2 q=abs(pos)-halfSize+cornerPx;
@@ -604,12 +625,25 @@ vec3 relief(vec3 base, vec2 at, vec3 accent) {
     vec3 glass=vec3(.831,.870,.901) + vec3(.085,.028,-.010)*(.5-smoothstep(.04,.75,uv.y));
     glass+=.18*(sky-vec3(skyLight))+.078*(skyLight-.65);
     glass+=.035*(.5-uv.x);
-    // Keep the intensity of the chosen material, change its hue only.
+    // A bright mist can be nearly neutral. Over darker coloured regions
+    // pick up their hue and keep depth instead of laying white over them.
     vec3 axis=accent-dot(accent,LUMA);
     float y=dot(glass,LUMA);
     float amplitude=length(glass-y);
     vec3 warm=fit(y+axis*(amplitude/max(length(axis),.0001)));
     vec3 body=mix(glass,warm,treatment.z);
+    if (anchor.w < 0.) {
+        float luminance = dot(material.rgb,LUMA);
+        vec3 local = material.rgb-luminance;
+        float chroma = length(local);
+        float depth = (1.-smoothstep(.26,.72,luminance))*smoothstep(.025,.105,chroma);
+        depth *= 1.-.94*treatment.w; // keep the light of a starry sky
+        vec3 dye = mix(axis/max(length(axis),.001),local/max(chroma,.001),.64);
+        float value = .655 + .62*(y-.84) + .10*(.5-uv.y);
+        float disc = (1.-sheet)*(1.-smoothstep(1.,1.4,bounds.z/bounds.w));
+        vec3 coloured = fit(value + .095*disc + dye*(.30-.12*disc)/max(length(dye),.45));
+        body = mix(body,coloured,depth);
+    }
     // Keep the outside bevel fine even on a large, flat card.
     body += (skyLight-.55)*.060*slope;
     body -= vec3(.12,.091,.068)*slope*(.22+.46*bottom);
@@ -633,6 +667,18 @@ vec3 through(vec3 q, float low, vec2 at, float above) {
     vec2  range = light > 0.5 ? vec2(0.50, 0.88) : vec2(0.53, 0.95);
     vec3  own   = (seen - y) * clamp(mix(range.x, range.y, t) / max(y, 0.12), 0.8, 1.9);
     vec3  c     = untinted ? fit(mix(range.x, range.y, t) + own) : tinted(t, own, hueOf(q, low, mid), mid > 0.51 ? TINT_SAYS : TINT_ON, range);
+    // Let ordinary selections share the local colour even when the
+    // picture has too much detail for a full frosted gradient. Warning
+    // colours and untinted windows keep their original meaning.
+    if (!untinted && mid <= .51 && anchor.w < 0. && bounds.w > 0.) {
+        vec3 local = material.rgb-dot(material.rgb,LUMA);
+        float amount = smoothstep(.035,.18,length(local));
+        vec3 dye = hueOf(q,low,mid);
+        dye -= dot(dye,LUMA);
+        vec3 shade = mix(dye*.24,local*.85,amount*.65);
+        vec3 glass = fit(dot(c,LUMA)+shade+.24*own);
+        c = mix(c,glass,.42*(1.-treatment.y)*(1.-treatment.w));
+    }
     // the upper edge throws a breath of shade, the lower one catches the light
     c *= 1.0 - 0.08 * above;
     c  = mix(c, vec3(1.0), 0.16 * clamp(-1.6 * slope.y, 0.0, 1.0));

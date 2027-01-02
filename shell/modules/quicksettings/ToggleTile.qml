@@ -9,6 +9,7 @@ import ".."
 
 Plate {
     id: tile
+    glassRole: Plate.Caption
 
     property string icon: ""
     property string label: ""

@@ -8,6 +8,7 @@ import ".."
 
 Plate {
     id: card
+    glassRole: grouped ? Plate.Control : Plate.Caption
 
     property string icon: ""
     property string title: ""

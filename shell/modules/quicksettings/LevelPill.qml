@@ -17,6 +17,7 @@ import ".."
 Plate {
     kind: "sunk"
     id: lp
+    readonly property real glassFront: muted ? 0 : fillWidth
 
     required property var node       // Pipewire node (sink or source)
     property real maxVol: 1.0
