@@ -7,7 +7,7 @@
 #   nix build .#checks.x86_64-linux.milk-fades -L
 # Software rendering (llvmpipe): no graphics card, no compositor. It sees neither
 # damage, nor the first and last frame of a layer, nor HDR.
-#   milk-fades.py <directory of libEGL.so.1> <milk.frag>
+#   milk-fades.py <directory of libEGL.so.1> <milk.frag> [profile.frag]
 # Codes here and in Theme.qml have to agree.
 # =============================================================================
 import ctypes as C, numpy as np, sys, itertools
@@ -40,6 +40,49 @@ def tex(px,mips=False,near=False,fl=False):
     tp(0x0DE1,0x2801,0x2703 if mips else 0x2600 if near else 0x2601); tp(0x0DE1,0x2800,0x2600 if near else 0x2601); tp(0x0DE1,0x2802,0x812F); tp(0x0DE1,0x2803,0x812F); return t.value
 def b8(x): return np.rint(np.clip(x,0,1)*255).astype(np.uint8)
 def target(w,h): t=tex(np.zeros((h,w,4),np.uint8)); f=U(); gf(1,C.byref(f)); bf(0x8D40,f); ft(0x8D40,0x8CE0,0x0DE1,t,0); return f.value,t
+# The same program that reads GlassRegion.qml in the plugin. Two areas
+# have the same mean light, with fine detail in the first switch only.
+def profiles():
+    p=program(open(sys.argv[3]).read())
+    t=tex(np.zeros((2,5,4),np.float32),fl=True)
+    f=U(); gf(1,C.byref(f)); bf(0x8D40,f); ft(0x8D40,0x8CE0,0x0DE1,t,0)
+    def read_profile(scale,sheet=True,marked=True):
+        w,h=round(640*scale),round(480*scale)
+        y,x=(np.mgrid[:h,:w]+.5)/scale
+        px=np.ones((h,w,4))
+        # As in GlassRegion: key, coarse x/y and width, fine x/y and height
+        if marked:
+            px[(y>=5)&(y<8)&(x<3),:3]=[0,1,1]
+            px[(x>=5)&(x<8)&(y<3),:3]=[4/255,2/255,444/765]
+            px[(x>=5)&(x<8)&(y>=5)&(y<8),:3]=[0,0,164/255]
+        wall=np.ones((h,w,4))
+        wall[:,:,:3]=[.8,.85,.9]
+        noise=(y>208)&(y<292)&(x>64)&(x<280)
+        wall[noise,:3]=np.random.default_rng(42).random((noise.sum(),1))
+        use(p); vp(0,0,5,2)
+        for i,(name,source) in enumerate([(b'drawnTex',px),(b'wallTex',wall)]):
+            act(0x84C0+i); tex(b8(source),True); u1i(loc(p,name),i)
+        for name,value in [('scale',scale),('sheet',sheet),('white',0.),('fade',1.)]:
+            u1(loc(p,name.encode()),float(value))
+        da(5,0,4)
+        result=np.empty((2,5,4),np.float32)
+        rp(0,0,5,2,0x1908,0x1406,result.ctypes.data_as(V))
+        assert not err() and np.isfinite(result).all()
+        return result
+    for scale in [1.,1.25,2.]:
+        boxes,style=read_profile(scale)
+        assert np.allclose(boxes[0]/scale,[64,32,444,164],atol=1)
+        assert np.allclose(boxes[4]/scale,[292,304,216,84],atol=1)
+        assert style[0,1]>.95 and style[0,2]<.05,style
+        assert style[1,0]>2. and style[2,0]==0.,style
+        assert not read_profile(scale,marked=False).any()
+        island=read_profile(scale,False)
+        assert not island[:,1:].any() and island[1,0,3]==0.
+    print("Wallpaper profiles passed",flush=True)
+
+if len(sys.argv)>3:
+    profiles()
+
 W,H,TOP=128,352,128; SC=1.25   # (a sheet fades out over its last 188 px: only the first 128 rows are judged)
 class Milk:
     def __init__(s,path):

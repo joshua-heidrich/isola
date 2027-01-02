@@ -128,5 +128,8 @@ PanelWindow {
         Component.onDestruction: Theme.attended = true
     }
 
+    property alias glassBox: way.glassBox
+    property alias glassStrength: way.glassStrength
+    readonly property real magnification: way.near
     Arrival { id: way; Component.onCompleted: open = Qt.binding(() => modal.open) }
 }

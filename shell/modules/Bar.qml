@@ -430,10 +430,18 @@ Scope {
             readonly property real way: (open.find(c => c.focused) ?? open[0])?.pictures ?? 1
             width: 8; height: 8
             antialiasing: false
-            visible: Theme.milk && way < 1
+            visible: Theme.milk && (way < 1 || focusRegion.box.width > 0)
+            GlassRegion {
+                id: focusRegion
+                box: {
+                    const r = wsPills.item?.selection;
+                    if (!r || r.width <= 0 || !Theme.milk || bar.covered) return Qt.rect(0, 0, 0, 0);
+                    return Qt.rect(pillRow.x + wsPills.x + r.x, wsPills.y + r.y - 14 * bar.veil, r.width, r.height);
+                }
+            }
             // (green: where the pill's own cover stands, which is not the island's)
             property real cover: 0
-            onVisibleChanged: if (visible) cover = bar.coverAt() / win.width
+            onWayChanged: if (way < 1) cover = bar.coverAt() / win.width
             color: Qt.rgba(1, cover, way, 1)
         }
         Item {

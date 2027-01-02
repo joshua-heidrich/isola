@@ -35,6 +35,7 @@ hyprlandPlugins.mkHyprlandPlugin {
     variant material.frag LIQUID_LAYER
     variant milk.frag FILM
     variant milk.frag TONE
+    variant milk.frag BARE
     variant terminal.frag TONE
     variant terminal.frag MAP
     variant crystal.frag RANGE

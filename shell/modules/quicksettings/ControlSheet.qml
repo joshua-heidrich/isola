@@ -36,6 +36,15 @@ ModalSheet {
     readonly property int field: sheetWidth - 2 * rim
     sheetWidth: Math.min(1400, roomX - 120) + 2 * rim
     sheetHeight: Math.min(roomY - 164, 860)
+    // The shared connection card anchors the two rows of switches below.
+    // Track the sheet transform as well as layout changes during arrival.
+    glassBox: {
+        const zoom = sheet.magnification * sheet.unit;
+        if (zoom <= 0 || sheet.width <= 0 || sheet.height <= 0 || !Theme.milk)
+            return Qt.rect(0, 0, 0, 0);
+        return connections.mapToItem(null, 0, 0, connections.width, connections.height);
+    }
+    glassStrength: switches.there * leftPage.there
     onDismissed: panel.close()
     onFocusRequested: keys.forceActiveFocus()
 
@@ -139,6 +148,7 @@ ModalSheet {
 
         // ---- Left: what stays, and below it the switches or the other pages ----
         Leaf {
+            id: leftPage
             on: sheet.at !== "look"
             way: -18
             y: head.height
@@ -177,6 +187,7 @@ ModalSheet {
                 }
             }
             Leaf {
+                id: switches
                 on: sheet.front || sheet.at === "look"       // (there all of the column leaves)
                 way: 0
                 y: stay.implicitHeight + sheet.gap

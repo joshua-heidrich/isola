@@ -24,7 +24,10 @@ Rectangle {
     width: 8; height: 8
     antialiasing: false
     color: Qt.rgba(milk, words, pictures, 1)
-    visible: Theme.milk && (milk < 1 || words < 1 || pictures < 1)
+    property rect glassBox: Qt.rect(0, 0, 0, 0)
+    property real glassStrength: 1
+    visible: Theme.milk && (milk < 1 || words < 1 || pictures < 1 || glassBox.width > 0 && glassStrength > 0)
+    GlassRegion { id: region; box: arrival.glassBox; strength: arrival.glassStrength }
     Component.onCompleted: Scenes.pictures = 1
     readonly property bool kept: Scenes.handing
     onKeptChanged: if (!kept && !open && milk > 0 && !go.running) dry.start()

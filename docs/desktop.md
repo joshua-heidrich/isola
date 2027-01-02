@@ -161,10 +161,20 @@ three steps and no more: island, chip, type. Nothing is painted on.
   sheet instead would change every code on it. For the same reason a list that fades does
   it with `CodeFade`, which keeps the codes and thins out the coverage.
 - Active controls, selections and values show the tinted wallpaper in its real place,
-  blurred on islands and sharp on sheets (`Theme.window()`, and `Theme.says()`
+  blurred on islands and normally sharp on sheets (`Theme.window()`, and `Theme.says()`
   where the color means something). Its code
   is a dye with a channel that is 0. How strong the tint is stands at the top of
   `milk.frag`; `Theme.windows = false` makes colored chips of all of them again.
+- The selected workspace and the first column of quick settings adapt to the
+  wallpaper beneath them. `GlassRegion.qml` uses three corners of the arrival
+  mark for the selection or connection card bounds. The centre still carries
+  the fade. Without this mark the renderer keeps the usual material.
+- `profile.frag` measures fine detail, broad changes in brightness and colour
+  on the GPU. It writes one rectangle and one set of material parameters per
+  column in a 5 × 2 texture. Internet and Bluetooth share a treatment. The four
+  switches below them use separate samples, so one busy patch can soften while
+  its neighbour stays clear. Keep their geometry in sync with `ControlSheet.qml`.
+  Quiet active surfaces pick up a fine rim and a gradient from the wider scene.
 - What does something right away when it is clicked in the bar (the update button) has the
   hover of all the others, but dyed in its own color, and icon and number are holes in it
   through which the wallpaper is seen (`Hotspot.tone`, `Theme.dye()`). While progress fills

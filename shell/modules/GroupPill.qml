@@ -27,6 +27,8 @@ Rectangle {
     property alias backdrop: backdropSlot.data
     property bool present: true
     property bool glide: false
+    readonly property rect selection: thumb.visible
+        ? Qt.rect(x + thumb.x, y + thumb.y, thumb.width, thumb.height) : Qt.rect(0, 0, 0, 0)
     // false when the contents already animate their own widths (center pill):
     // easing on top of that lags behind, and labels spill over the edge
     property bool easeWidth: true

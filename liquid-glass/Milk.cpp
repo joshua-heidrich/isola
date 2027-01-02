@@ -57,7 +57,11 @@ const char* const LIGHT_FRAG =
 #include "light.frag.inc"
     ;
 
-SProgram g_milk, g_bare, g_film, g_tone, g_light;
+const char* const PROFILE_FRAG =
+#include "profile.frag.inc"
+    ;
+
+SProgram g_milk, g_bare, g_film, g_tone, g_light, g_profile;
 
 using Clock = std::chrono::steady_clock;
 
@@ -115,7 +119,8 @@ SP<Render::IFramebuffer>                g_plain;   // of draw(), too
 
 bool                                      compileAll() {
     return compile(g_milk, MILK_FRAG, nullptr, MILK_VERT) && compile(g_bare, MILK_FRAG, "BARE", MILK_VERT) &&
-        compile(g_film, MILK_FRAG, "FILM", MILK_VERT) && compile(g_tone, MILK_FRAG, "TONE") && compile(g_light, LIGHT_FRAG, nullptr);
+        compile(g_film, MILK_FRAG, "FILM", MILK_VERT) && compile(g_tone, MILK_FRAG, "TONE") && compile(g_light, LIGHT_FRAG, nullptr) &&
+        compile(g_profile, PROFILE_FRAG, nullptr);
 }
 
 // Framebuffer px -> UV of what was sampled: offset, scale
@@ -130,7 +135,7 @@ bool film(Render::CRenderContext& ctx, const SDraw& data, const CRegion& damage,
     const int w = static_cast<int>(data.box.w), h = static_cast<int>(data.box.h);
     const auto at = [](int size, int by) { return std::max((size + by - 1) / by, 1); };
     const bool fresh = f.box != data.box || !f.quarter;
-    if (!allocate(f.quarter, at(w, 4), at(h, 4), DRM_FORMAT_ABGR8888) || !allocate(f.eighth, at(w, 8), at(h, 8), DRM_FORMAT_ABGR8888) ||
+    if (!allocate(f.profile, 5, 2, DRM_FORMAT_ABGR16161616F) || !allocate(f.quarter, at(w, 4), at(h, 4), DRM_FORMAT_ABGR8888) || !allocate(f.eighth, at(w, 8), at(h, 8), DRM_FORMAT_ABGR8888) ||
         !allocate(f.between, at(w, 16), at(h, 16), DRM_FORMAT_ABGR16161616F) || !allocate(f.far, at(w, 16), at(h, 16), DRM_FORMAT_ABGR16161616F) ||
         !allocate(f.line, at(w, 16), at(h, 16), DRM_FORMAT_ABGR16161616F) || !allocate(f.middle, at(w, 16), at(h, 16), DRM_FORMAT_ABGR16161616F) || !allocate(f.pane, at(w, 8), at(h, 8), DRM_FORMAT_ABGR16161616F) ||
         !allocate(f.chip, at(w, 8), at(h, 8), DRM_FORMAT_ABGR16161616F))
@@ -151,7 +156,7 @@ bool film(Render::CRenderContext& ctx, const SDraw& data, const CRegion& damage,
             glClear(GL_COLOR_BUFFER_BIT);
         });
     }
-    CRegion source = region.copy().expand(16.0 * std::max(scale, 1.0f)).intersect(data.box).add(CBox{0, 0, 8, 8}); // (the corner: MILK_VERT)
+    CRegion source = region.copy().expand(16.0 * std::max(scale, 1.0f)).intersect(data.box).add(CBox{0, 0, 8.0 * scale, 8.0 * scale}); // MILK_VERT and GlassRegion
     region.translate(-data.box.pos());
 
     scissorOff();
@@ -212,6 +217,23 @@ bool film(Render::CRenderContext& ctx, const SDraw& data, const CRegion& damage,
     pass(4, f.far, f.line, 16, 400);
     bindTexture(1, f.far->getTexture());
     pass(8, f.line, f.middle, 16, 400);
+
+    // Geometry can change even on an already toned sheet. Read it on
+    // the GPU with the same fade and colour conversion as the layer itself.
+    scissorOff();
+    into(f.profile);
+    shader = g_pHyprOpenGL->useShader(g_profile.shader);
+    shader->setUniformMatrix3fv(SHADER_PROJ, 1, GL_FALSE, FULLSCREEN);
+    glBindVertexArray(shader->getUniformLocation(SHADER_SHADER_VAO));
+    bindTexture(0, drawn->getTexture());
+    bindTexture(1, data.wall.sharp->getTexture(), GL_LINEAR_MIPMAP_LINEAR);
+    glUniform1i(g_profile.at("drawnTex"), 0);
+    glUniform1i(g_profile.at("wallTex"), 1);
+    glUniform1f(g_profile.at("sheet"), data.sheet ? 1.0f : 0.0f);
+    glUniform1f(g_profile.at("scale"), scale);
+    glUniform1f(g_profile.at("white"), white);
+    glUniform1f(g_profile.at("fade"), std::max(data.alpha, 0.01f));
+    glDrawArrays(GL_TRIANGLE_STRIP, 0, 4);
 
     if (data.sheet && !fresh && f.toned == data.wall.taken && f.light == light && f.white == white) {
         g_pHyprOpenGL->scissor(ctx, nullptr);
@@ -392,7 +414,7 @@ bool step(SWall& state) {
 
 bool enabled() {
     const auto& config = g_pGlobalState->config;
-    return Liquid::enabled() && config.milk && **config.milk && !g_milk.failed && !g_bare.failed && !g_film.failed && !g_tone.failed && !g_light.failed;
+    return Liquid::enabled() && config.milk && **config.milk && !g_milk.failed && !g_bare.failed && !g_film.failed && !g_tone.failed && !g_light.failed && !g_profile.failed;
 }
 
 void want(PHLMONITOR monitor) {
@@ -583,6 +605,7 @@ bool draw(Render::CRenderContext& ctx, const SDraw& data, const SResolveContext&
         bind("filmTex", data.film.quarter);
         bind("farTex", data.film.far);
         bind("middleTex", data.film.middle);
+        bind("profileTex", data.film.profile);
         g_pHyprOpenGL->setActiveTexture(GL_TEXTURE0);
 
         glUniform2f(at("sizePx"), data.box.w, data.box.h);
@@ -629,7 +652,7 @@ bool draw(Render::CRenderContext& ctx, const SDraw& data, const SResolveContext&
 }
 
 void destroy() {
-    for (auto* program : {&g_milk, &g_bare, &g_film, &g_tone, &g_light}) {
+    for (auto* program : {&g_milk, &g_bare, &g_film, &g_tone, &g_light, &g_profile}) {
         if (program->shader)
             program->shader->destroy();
         *program = {};

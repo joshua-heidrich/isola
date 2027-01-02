@@ -193,7 +193,10 @@ Singleton {
     // (theme-gen.sh), or where the palette is older than that, steps aside to the nearer side
     readonly property color ownAccent: {
         const h = solidAccent.hslHue * 360, off = (h - 4 + 540) % 360 - 180;
-        if (solidAccent.hslSaturation < 0.12 || h < 0 || Math.abs(off) > 20) return solidAccent;
+        // Keep pale rose from the wallpaper. Its blue component separates
+        // it from alarm red, especially in the lightly tinted glass.
+        if (solidAccent.hslSaturation < 0.12 || h < 0 || Math.abs(off) > 20
+                || (off < -15 && solidAccent.hslLightness > 0.75)) return solidAccent;
         return palette.accentNext.a > 0 ? palette.accentNext
             : Qt.hsla(((off < 0 ? 332 : 34) % 360) / 360, solidAccent.hslSaturation, solidAccent.hslLightness, 1);
     }

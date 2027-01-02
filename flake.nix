@@ -58,7 +58,7 @@
         export HOME=$TMPDIR LIBGL_ALWAYS_SOFTWARE=1 GALLIUM_DRIVER=llvmpipe
         export LIBGL_DRIVERS_PATH=${pkgs.mesa}/lib/dri GBM_BACKENDS_PATH=${pkgs.mesa}/lib/gbm
         export __EGL_VENDOR_LIBRARY_FILENAMES=$(echo ${pkgs.mesa}/share/glvnd/egl_vendor.d/*mesa*.json)
-        ${pkgs.python3.withPackages (p: [ p.numpy ])}/bin/python3 ${./tests/milk-fades.py} ${pkgs.libglvnd}/lib ${./liquid-glass/milk.frag} && touch $out
+        ${pkgs.python3.withPackages (p: [ p.numpy ])}/bin/python3 ${./tests/milk-fades.py} ${pkgs.libglvnd}/lib ${./liquid-glass/milk.frag} ${./liquid-glass/profile.frag} && touch $out
       '';
       greeter = greeter "login";
       greeter-fallback = greeter "fallback";

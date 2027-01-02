@@ -15,6 +15,7 @@ import ".."
 Row {
     id: pills
     spacing: 8
+    readonly property rect selection: wsPill.selected ? wsPill.selection : appPill.selection
 
     readonly property int activeId: Spaces.active
 

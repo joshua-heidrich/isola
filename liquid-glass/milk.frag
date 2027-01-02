@@ -335,6 +335,7 @@ void main() {
 
 #else
 
+uniform highp sampler2D profileTex;
 uniform sampler2D wallTex;   // the wallpaper in focus, with its mipmaps
 uniform sampler2D paneTex, chipTex; // the color of a pane and of a chip (TONE)
 uniform sampler2D lightTex;  // x 0: where the wallpaper is brightest and how much; x 1: its mean
@@ -458,6 +459,28 @@ vec3 transmit(vec3 base, vec3 wall, float amount) {
     return mix(base, mix(vec3(dot(wall, LUMA)), wall, 0.45), amount);
 }
 
+// Only two shell elements opt in via GlassRegion: the selection in the
+// bar and the first column of quick settings. Both drawing passes agree.
+vec4 anchor, bounds, treatment;
+void locate(vec2 at) {
+    treatment = vec4(0.);
+    if (way.w < .5) return;
+    anchor = texelFetch(profileTex,ivec2(0,0),0);
+    if (anchor.w <= 0.) return;
+    vec2 p = at-anchor.xy;
+    if (p.x < -2. || p.x > anchor.z+2. || p.y < -2. || p.y > 2.2*anchor.w) return;
+    int i = 0;
+    if (sheet > .5 && p.y > 1.035*anchor.w)
+        i = 1 + (p.x > .5*anchor.z ? 1 : 0) + (p.y > 1.62*anchor.w ? 2 : 0);
+    bounds = texelFetch(profileTex,ivec2(i,0),0);
+    if (all(lessThanEqual(abs(at-bounds.xy-.5*bounds.zw),.5*bounds.zw+2.)))
+        treatment = texelFetch(profileTex,ivec2(i,1),0);
+}
+
+vec3 wallLevel(vec2 uv, float level) {
+    return min(decode(even4(wallTex,uv,level).rgb),1.);
+}
+
 // Focus is independent of lettering, graph strokes and engraved signs.
 float seenThrough(vec2 at, out vec3 seen, out float y, out vec2 slope) {
     // it has a thickness: toward its edge it bends what is behind
@@ -472,13 +495,20 @@ float seenThrough(vec2 at, out vec3 seen, out float y, out vec2 slope) {
     to = frame - 1.0 - abs(frame - 1.0 - to);
     vec2 uv = to / frame;
     // On islands the soft contrast reference is also the entire background of a selected control.
-    vec3 far = min(decode(even4(wallTex, uv, 4.0).rgb), 1.0);
-    seen = sheet > 0.5 ? wallpaper(uv) : far;
+    float blur = treatment.x;
+    vec3 far = wallLevel(uv, 4. + floor(.65 * blur));
+    if (sheet < .5) seen = far;
+    else if (blur <= 0.) seen = wallpaper(uv);
+    else {
+        float level = floor(blur);
+        vec3 first = level < 1. ? wallpaper(uv) : wallLevel(uv,level);
+        seen = mix(first,wallLevel(uv,level+1.),fract(blur));
+    }
     vec4  best  = texelFetch(lightTex, ivec2(2, 0), 0);
     y = dot(seen, LUMA);
     // All its tones, moved to where they can be written on
     float t = clamp(mix((y - best.z) / max(best.w - best.z, 0.12), 0.5, 0.25) + 1.5 * (y - dot(far, LUMA)), 0.0, 1.0);
-    return t;
+    return mix(t,.5,.055*blur);
 }
 
 // What is not on is a window too, with the light out: the same picture in the same place, in its own colors, as dark
@@ -536,6 +566,7 @@ bool bare(vec2 px, vec4 d, vec4 film) {
 
 void main() {
     vec2 px = v_texcoord * sizePx;
+    locate(px + origin);
     if (!bare(px, painted((px + origin) / frame), texture(filmTex, v_texcoord))) discard;
 }
 
@@ -547,6 +578,50 @@ void main() {
 float etched(vec4 d) {
     float m = peak(d.rgb);
     return m > 0.10 && m < 0.21 && least3(d.rgb) < 0.012 && dyeable(d) ? clamp((bareDye(m, 1.0 - d.a).y - 0.66) / 0.30, 0.0, 1.0) : 0.0;
+}
+
+// Calm, active surfaces pick up a fine edge and a gradient from the wider scene.
+// Keep the original colour for semantic controls and never sharpen an island.
+vec3 relief(vec3 base, vec2 at, vec3 accent) {
+    if (treatment.y <= 0. && treatment.w <= 0.) return base;
+    float cornerPx = sheet > .5 ? 11. * anchor.w / 164. : bounds.w * .5;
+    vec2 halfSize = .5*bounds.zw;
+    vec2 pos = at-(bounds.xy+halfSize);
+    vec2 q=abs(pos)-halfSize+cornerPx;
+    float inside = max(0.,cornerPx-length(max(q,vec2(0)))-min(0.,max(q.x,q.y)));
+    vec2 normal = max(q,vec2(0))+4.*exp((q-max(q.x,q.y))*.16);
+    normal=normalize(normal)*sign(pos);
+    vec2 uv=pos/(halfSize*2.)+.5;
+    float small=1.-sheet;
+    float thickness=mix(13.,6.,small);
+    float slope=exp(-inside/thickness);
+    float top=clamp(dot(normal,normalize(vec2(-.28,-1.))),0.,1.);
+    float bottom=clamp(dot(normal,normalize(vec2(.38,1.))),0.,1.);
+    // The wider scene in the glass is out of focus, even on an island.
+    vec2 env=vec2(.15+.65*uv.x, .15+.64*uv.y)+normal*slope*.06;
+    vec3 sky=wallLevel(env,7.);
+    float skyLight=dot(sky,LUMA);
+    vec3 glass=vec3(.831,.870,.901) + vec3(.085,.028,-.010)*(.5-smoothstep(.04,.75,uv.y));
+    glass+=.18*(sky-vec3(skyLight))+.078*(skyLight-.65);
+    glass+=.035*(.5-uv.x);
+    // Keep the intensity of the chosen material, change its hue only.
+    vec3 axis=accent-dot(accent,LUMA);
+    float y=dot(glass,LUMA);
+    float amplitude=length(glass-y);
+    vec3 warm=fit(y+axis*(amplitude/max(length(axis),.0001)));
+    vec3 body=mix(glass,warm,treatment.z);
+    // Keep the outside bevel fine even on a large, flat card.
+    body += (skyLight-.55)*.060*slope;
+    body -= vec3(.12,.091,.068)*slope*(.22+.46*bottom);
+    body += vec3(.042,.044,.045)*slope*top;
+    body=mix(body,vec3(1.),(.24+.54*top+.19*bottom)*exp(-inside/1.45));
+    vec3 pane=mix(base,clamp(body,0.,1.),treatment.y);
+    if(treatment.w<=0. || sheet<.5) return pane;
+    vec2 sampleUV=at/frame;
+    // Keep the tint, light at the rim and mean luminance. Restore local detail only.
+    float contrast=dot(wallpaper(sampleUV)-wallLevel(sampleUV,6.),LUMA);
+    float amount=treatment.w*smoothstep(0.,6.,inside);
+    return fit(pane + amount*clamp(contrast*1.6,-.19,.24));
 }
 
 vec3 through(vec3 q, float low, vec2 at, float above) {
@@ -562,6 +637,7 @@ vec3 through(vec3 q, float low, vec2 at, float above) {
     c *= 1.0 - 0.08 * above;
     c  = mix(c, vec3(1.0), 0.16 * clamp(-1.6 * slope.y, 0.0, 1.0));
     // (ink: 4.5 at least)
+    if (!untinted && mid <= .51) c = relief(c,at,hueOf(q,low,mid));
     float dark = lum(c);
     return dark < 0.215 ? mix(c, vec3(1.0), (0.215 - dark) / (1.0 - dark)) : c;
 }
@@ -584,6 +660,7 @@ vec3 middle() {
 
 void main() {
     vec2 px = v_texcoord * sizePx, at = px + origin, uv = at / frame;
+    locate(at);
     vec4 d  = painted(uv);
     vec4 film = texture(filmTex, v_texcoord);
     if (bare(px, d, film)) return;
@@ -798,7 +875,7 @@ void main() {
         vec4  tone = texture(paneTex, v_texcoord);
         // Keep the original ground for the ink contrast check. On islands its
         // sharp detail follows glyph coverage, including antialiased edges.
-        float detail = max(sheet, c.type);
+        float detail = max(sheet * (1. - smoothstep(0.,4.,treatment.x)), c.type);
         vec3  wallPixel = detail > 0.0 ? wallpaper(uv) : vec3(0.0);
         vec3  milk = transmit(tone.rgb, wallPixel, 0.045 * detail);
         if (c.chip > 0.0) milk = mix(milk, sheet > 0.5 ? dimmed(at) : transmit(texture(chipTex, v_texcoord).rgb, wallPixel, 0.10 * detail), c.chip);
